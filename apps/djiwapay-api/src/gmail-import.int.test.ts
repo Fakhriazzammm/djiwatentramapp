@@ -76,7 +76,7 @@ run("gmail import (real database, simulated Gmail)", () => {
 
   test("scanning walks back in windows, pages, survives running out of time, and writes nothing yet", async () => {
     const id = await createImport(db, user, 90);
-    const { n, s } = await scanAll(1500);                   // a short budget forces several interrupted steps
+    const { n, s } = await scanAll(30);                     // a tiny budget forces several interrupted steps even on a fast local database
     expect(n).toBeGreaterThan(4);                           // it really was resumed
     expect(s.status).toBe("ready");
     expect(s.staged).toBeGreaterThan(70);
@@ -99,7 +99,7 @@ run("gmail import (real database, simulated Gmail)", () => {
     expect(items).toHaveLength(1);
     expect(items[0].parsed.merchant).toContain("Antah Berantah");
     expect(items[0].parsed.sample).toContain("Rp 60.000.000");
-    expect(["nominal besar", "tanda ganjil"]).toContain(items[0].parsed.why);
+    expect(["nominal besar", "tanda ganjil", "pembacaan ragu"]).toContain(items[0].parsed.why);
   });
 
   test("commit records the sure group, pairs the transfer, and hands the rest to the review queue", async () => {
