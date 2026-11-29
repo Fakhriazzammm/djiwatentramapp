@@ -6,6 +6,7 @@ import { heatLevel, monthLabel, summarizeMonth, summaryCategory } from "../../li
 import { paymentMethodLabel, transactionMethodLine, type WalletNotification, type WalletTransaction } from "../../lib/wallet-adapter";
 import { walletQuickActionState } from "../../lib/djiwa-pay-availability";
 import { logout, type CustomerProfile } from "../../lib/identity-adapter";
+import { ResetSheet } from "./reset-sheet";
 
 export const SERVICE_LIST = [
   ["pulsa", "Pulsa", "Semua operator"], ["data", "Paket Data", "Internet & kuota"], ["pln-token", "Token PLN", "Listrik prabayar"],
@@ -143,7 +144,7 @@ export function TxnSheet({ entry, onClose, onHelp }: { entry: WalletTransaction;
 /* ---------- Dompet ---------- */
 /* ---------- Akun, notifikasi, bantuan ---------- */
 export function AccountPage({ profile, unread, customerHome, onBack, nav, onOpenNotifications, embedded, activeSince, onOpenProfile, onOpenSecurity, onOpenApp }: { profile: CustomerProfile; unread: number; customerHome: string; onBack: () => void; nav: Nav; onOpenNotifications: () => void; embedded: boolean; activeSince?: number; onOpenProfile?: () => void; onOpenSecurity?: () => void; onOpenApp?: () => void }) {
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState(false), [resetOpen, setResetOpen] = useState(false);
   const since = activeSince ? new Date(activeSince) : null;
   const days = activeSince ? Math.max(0, Math.floor((Date.now() - activeSince) / 864e5)) : 0;
   return <div className="dpx-page"><Sky><div className="dpx-pad">
@@ -154,8 +155,11 @@ export function AccountPage({ profile, unread, customerHome, onBack, nav, onOpen
     <div className="dpx-glabel">Preferensi</div>
     <div className="dpx-group dpx-flush dpx-white"><Row icon="bell" tone="amber" title="Notifikasi" sub="Aktivitas saldo & transfer" trail={unread ? <span className="dpx-tag dpx-info">{unread} baru</span> : undefined} onClick={onOpenNotifications} /><Row icon="tag" tone="violet" title="Pengaturan keuangan" sub="Kategori, ekspor, cadangan" onClick={() => nav.go("/pengaturan")} /><Row icon="help" tone="cyan" title="Bantuan" sub="FAQ & keamanan" onClick={() => nav.go("/wallet/help")} /></div>
     {embedded ? null : <><div className="dpx-glabel">Lainnya</div><div className="dpx-group dpx-flush dpx-white"><a className="dpx-row" href={customerHome}><span className="dpx-ico dpx-c-orange" style={{ boxShadow: "none" }}><Ic n="link" /></span><span className="dpx-main"><b>Kembali ke Djiwa Tentram</b><span>Pesan makanan & komunitas</span></span><Chev /></a><a className="dpx-row" href="https://djiwatravel.com"><span className="dpx-ico dpx-c-blue" style={{ boxShadow: "none" }}><Ic n="link" /></span><span className="dpx-main"><b>Kembali ke Djiwa Travel</b><span>Pesan perjalanan & tiket</span></span><Chev /></a></div></>}
+    <div className="dpx-glabel">Zona hati-hati</div>
+    <div className="dpx-group dpx-flush dpx-white"><Row icon="trash" tone="rose" title="Reset data keuangan" sub="Hapus semua catatan lalu mulai lagi, termasuk impor email" onClick={() => setResetOpen(true)} /></div>
     {embedded ? null : <Btn type="button" className="dpx-btn dpx-ghost" style={{ width: "100%", marginTop: 16, color: "var(--danger, #c0391b)" }} disabled={leaving} onClick={() => { if (window.confirm("Keluar dari Djiwa Pay di perangkat ini?")) { setLeaving(true); void logout(); } }}>{leaving ? "Keluar…" : "Keluar"}</Btn>}
     <p className="dpx-sub dpx-center" style={{ marginTop: 16 }}>Djiwa Pay · Keuangan tertata, tagihan beres</p>
+    <AnimatePresence>{resetOpen ? <ResetSheet key="reset" profileId={profile.source_id} onClose={() => setResetOpen(false)} /> : null}</AnimatePresence>
   </div></Sky></div>;
 }
 

@@ -37,16 +37,17 @@ export function useFinance(profileId: string, transactions: WalletTransaction[])
     const sent = stateRef.current, body = diffState(snap.current, sent);
     if (!body) { setSync({ status: "ok", at: Date.now() }); return; }
     busy.current = true; setSync((s) => ({ ...s, status: "syncing" }));
-    let conflict = false;
+    let conflict = false, wiped = false;
     try {
-      await pushDiff(body);
-      snap.current = snapshotOf(sent); saveSnapshot(profileId, snap.current);
+      await pushDiff({ ...body, epoch: snap.current.epoch ?? 0 });
+      snap.current = { ...snapshotOf(sent), epoch: snap.current.epoch }; saveSnapshot(profileId, snap.current);
       setSync({ status: "ok", at: Date.now() });
     } catch (error) {
+      wiped = error instanceof Error && error.message === "DATA_RESET";   // reset elsewhere: adopt the server state
       conflict = error instanceof Error && error.message === "LOAN_CHANGED_BY_EMAIL";
       setSync((s) => ({ ...s, status: conflict ? "loan-conflict" : "offline" }));
     }
-    finally { busy.current = false; if (!conflict && diffState(snap.current!, stateRef.current)) timer.current = setTimeout(push, 1500); }
+    finally { busy.current = false; if (wiped) void pullRef.current(); else if (!conflict && diffState(snap.current!, stateRef.current)) timer.current = setTimeout(push, 1500); }
   }, [profileId]);
 
   const pull = useCallback(async () => {
@@ -54,19 +55,22 @@ export function useFinance(profileId: string, transactions: WalletTransaction[])
     busy.current = true; lastPull.current = Date.now(); setSync((s) => ({ ...s, status: "syncing" }));
     try {
       const server = await fetchServerState();
-      const local = stateRef.current, stored = snap.current;
-      const pending = !stored || diffState(stored, local) !== null;
+      // Data reset since this device last synced: its local copy is from before the reset and is dropped, not merged back.
+      const wiped = server.exists && (snap.current?.epoch ?? 0) !== server.resetEpoch;
+      const local = wiped ? server.state : stateRef.current, stored = wiped ? null : snap.current;
+      const pending = !wiped && (!stored || diffState(stored, local) !== null);
       const rebased = server.exists && stored && pending ? rebaseLoanChanges(local, server.state, stored) : null;
       if (rebased?.conflict) setLoanConflict(true);
       const merged = server.exists ? (pending ? mergeStates(rebased?.state ?? local, server.state) : server.state) : local;
-      snap.current = server.exists ? snapshotOf(server.state) : emptySnapshot();
+      snap.current = server.exists ? { ...snapshotOf(server.state), epoch: server.resetEpoch } : emptySnapshot();
       saveSnapshot(profileId, snap.current);
-      if (merged !== local) setState(merged);
+      if (merged !== stateRef.current) setState(merged);
       stateRef.current = merged; ready.current = true;
       busy.current = false;
       await push();
     } catch { busy.current = false; setSync((s) => ({ ...s, status: "offline" })); }
   }, [profileId, push]);
+  const pullRef = useRef(pull); pullRef.current = pull;
 
   useEffect(() => { void pull(); const onVisible = () => { if (document.visibilityState === "visible" && Date.now() - lastPull.current > 20_000) void pull(); }; document.addEventListener("visibilitychange", onVisible); // Edits made in the user's Google Sheet arrive on the server; while the app is open, look for them every minute.
     const poll = window.setInterval(() => { if (document.visibilityState === "visible" && Date.now() - lastPull.current > 55_000) void pull(); }, 60_000);

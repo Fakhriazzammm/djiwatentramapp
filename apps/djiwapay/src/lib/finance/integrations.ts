@@ -108,3 +108,7 @@ export type HookInfo = { available?: boolean; enabled: boolean; url?: string; sc
 export const getHook = () => call<HookInfo & { success: true }>("/inbound/hook");
 export const createHook = (rotate = false) => call<HookInfo & { success: true }>("/inbound/hook", { method: "POST", body: JSON.stringify({ rotate }) });
 export const removeHook = () => call<object>("/inbound/hook", { method: "DELETE" });
+
+export type ResetResult = { epoch: number; removed: Record<string, number>; importId: string | null; importError: string | null };
+/** Wipes all finance data on the server (not the account, wallet or Google link). `importDays` restarts the Gmail import; null skips it. */
+export const resetFinanceData = (importDays: number | null) => call<ResetResult>("/reset", { method: "POST", body: JSON.stringify({ confirm: "RESET", ...(importDays === null ? {} : { importDays }) }) });

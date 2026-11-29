@@ -9,7 +9,7 @@ const iso = (v: unknown) => { const t = Date.parse(String(v)); return Number.isN
 const arr = (v: unknown, max = 5000): any[] => (Array.isArray(v) ? v.slice(0, max) : []);
 const ids = (v: unknown) => arr(v).filter((x) => typeof x === "string" && x.length > 0 && x.length <= 80) as string[];
 
-export type SyncBody = { loanRevisions?: Record<string, number>; upserts?: Record<string, unknown>; deletes?: Record<string, unknown>; profile?: { onboarded?: unknown; overrides?: unknown; pockets?: unknown } };
+export type SyncBody = { epoch?: unknown; loanRevisions?: Record<string, number>; upserts?: Record<string, unknown>; deletes?: Record<string, unknown>; profile?: { onboarded?: unknown; overrides?: unknown; pockets?: unknown } };
 
 const sanitize = {
   accounts: (a: any) => a && a.id && a.name ? { id: str(a.id, 80), name: str(a.name, 60), type: ["cash", "bank", "ewallet", "card", "other"].includes(a.type) ? a.type : "other", opening: money(a.opening), archived: Boolean(a.archived), scope: a.scope === "business" ? "business" : "personal", currency: /^[A-Z]{3}$/.test(String(a.currency ?? "")) && a.currency !== "IDR" ? a.currency : null } : null,
@@ -47,6 +47,9 @@ const TABLES = Object.keys(SQL) as (keyof typeof SQL)[];
 export async function applySync(db: Tx, userId: string, body: SyncBody): Promise<{ version: number }> {
   return db.tx(async (q) => {
     await lockLoanChanges(q, userId);
+    // After a reset, only a device that has adopted the new (empty) state may write; anything else would bring the old data back.
+    const epoch = Number((await q.query("select reset_epoch from finance.profiles where user_id=$1", [userId])).rows[0]?.reset_epoch ?? 0);
+    if (epoch > 0 && Number(body.epoch ?? 0) !== epoch) throw new Error("DATA_RESET");
     const touchedLoans = [...arr(body.upserts?.loans).map((l) => str(l?.id, 80)), ...ids(body.deletes?.loans)];
     if (touchedLoans.length) {
       const loans = (await q.query("select id,mail_revision from finance.loans where user_id=$1 and id=any($2::text[])", [userId, touchedLoans])).rows;
@@ -78,7 +81,7 @@ export async function applySync(db: Tx, userId: string, body: SyncBody): Promise
 const n = (v: unknown) => Number(v);
 export async function loadState(db: Q, userId: string) {
   const [pr, ac, ca, en, bu, go, de, re, bi, as, ln] = await Promise.all([
-    db.query("select version,onboarded,overrides,pockets from finance.profiles where user_id=$1", [userId]),
+    db.query("select version,onboarded,overrides,pockets,reset_epoch from finance.profiles where user_id=$1", [userId]),
     db.query("select id,name,type,opening,archived,scope,currency from finance.accounts where user_id=$1 order by id", [userId]),
     db.query("select id,name,icon,tone,income,custom,parent_id from finance.categories where user_id=$1 order by id", [userId]),
     db.query("select id,kind,amount,category_id,account_id,to_account_id,at,note,tags,source,receipt_id,inbound_id,foreign_currency,foreign_amount,fx_rate,created_at from finance.entries where user_id=$1 order by at desc", [userId]),
@@ -92,7 +95,7 @@ export async function loadState(db: Q, userId: string) {
   ]);
   const p = pr.rows[0];
   return {
-    exists: Boolean(p), version: p ? n(p.version) : 0,
+    exists: Boolean(p), version: p ? n(p.version) : 0, resetEpoch: p ? Number(p.reset_epoch ?? 0) : 0,
     state: {
       v: 1 as const, onboarded: Boolean(p?.onboarded), overrides: p?.overrides ?? {}, pockets: p?.pockets ?? [],
       bills: bi.rows.map((r) => ({ id: r.id, name: r.name, amount: n(r.amount), day: Number(r.day), icon: r.icon, tone: r.tone, paid: r.paid })),

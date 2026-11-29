@@ -22,6 +22,7 @@ import { registerNotifRoutes } from "./notif.js";
 import { registerStatementRoutes } from "./statement.js";
 import { registerPayeeMetaRoutes } from "./payee-meta.js";
 import { registerBackupRoutes } from "./backup.js";
+import { RESET_CONFIRM, removeFiles, resetFinance } from "./reset.js";
 export { poolTx };
 import { attachReceipt, confirmReceipt, findDuplicate, getReceipt, ReceiptProblem } from "./receipt-records.js";
 import { isEmptyRead, locateReceiptText, readReceipt, type ReceiptRead } from "./receipt.js";
@@ -94,9 +95,31 @@ export function createApp(d: Deps) {
       return json(c, { success: true, ...out });
     }
     catch (e) {
-      if (e instanceof Error && ["RECEIPT_CONFIRMATION_REQUIRED", "LOAN_CHANGED_BY_EMAIL"].includes(e.message)) return json(c, { success: false, error: e.message }, 409);
+      if (e instanceof Error && ["RECEIPT_CONFIRMATION_REQUIRED", "LOAN_CHANGED_BY_EMAIL", "DATA_RESET"].includes(e.message)) return json(c, { success: false, error: e.message }, 409);
       console.error("sync failed", e instanceof Error ? e.message : e); return json(c, { success: false, error: "SYNC_FAILED" }, 500);
     }
+  });
+
+  /** Wipes all finance data (not the account, wallet or Google connection) and, when asked and Gmail is connected, starts a fresh import. */
+  app.post("/api/finance/reset", async (c) => {
+    const body = await c.req.json().catch(() => null) as { confirm?: unknown; importDays?: unknown } | null;
+    if (body?.confirm !== RESET_CONFIRM) return json(c, { success: false, error: "CONFIRM_REQUIRED" }, 400);
+    const userId = uid(c);
+    let out;
+    try { out = await resetFinance(d.db, userId); }
+    catch (e) { console.error("reset failed", e instanceof Error ? e.message : e); return json(c, { success: false, error: "RESET_FAILED" }, 500); }
+    console.log("finance reset", userId, JSON.stringify(out.removed));
+    await removeFiles(d.dir, out.files);
+    if (google) later(async () => { if (await connected(userId, "calendar")) await syncCalendar(d.db, google, userId, d.gfetch); });
+    let importId: string | null = null, importError: string | null = null;
+    if (body.importDays !== undefined && body.importDays !== null) {
+      if (!(await connected(userId, "gmail"))) importError = "NOT_CONNECTED";
+      else {
+        try { await enableGmail(d.db, userId); importId = await createImport(d.db, userId, Number(body.importDays)); }
+        catch (e) { importError = "IMPORT_FAILED"; console.error("reset import", e instanceof Error ? e.message : e); }
+      }
+    }
+    return json(c, { success: true, epoch: out.epoch, removed: out.removed, importId, importError });
   });
 
   const analyzeImage = async (userId: string, image: string) => {

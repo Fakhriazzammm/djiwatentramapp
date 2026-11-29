@@ -56,7 +56,7 @@ export async function restoreBackup(db: Tx, userId: string, body: any): Promise<
   const profile: { onboarded: boolean; overrides?: unknown; pockets?: unknown } = { onboarded: true };
   if (!Object.keys((have.state as any).overrides ?? {}).length && body.state.overrides && typeof body.state.overrides === "object") profile.overrides = body.state.overrides;
   if (!((have.state as any).pockets ?? []).length && Array.isArray(body.state.pockets)) profile.pockets = body.state.pockets;
-  if (Object.values(added).some((n) => n > 0) || profile.overrides || profile.pockets) await applySync(db, userId, { upserts, profile });
+  if (Object.values(added).some((n) => n > 0) || profile.overrides || profile.pockets) await applySync(db, userId, { epoch: have.resetEpoch, upserts, profile });
 
   const ex = body.extras ?? {};
   const rules = (Array.isArray(ex.merchantRules) ? ex.merchantRules : []).filter((r: any) => typeof r?.pattern === "string" && typeof r?.categoryId === "string").slice(0, 5000);

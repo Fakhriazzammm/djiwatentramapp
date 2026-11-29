@@ -15,6 +15,7 @@ import { TidyBanner } from "./tidy-banner";
 import { TidySheet } from "./tidy-sheet";
 import { TidyCard } from "./tidy-card";
 import { BackupSheet } from "./backup-sheet";
+import { ResetSheet } from "../shell/reset-sheet";
 import { NewTag } from "../shell/new-badge";
 import { CategoryFilterSheet, FilterBar, FilterSkeleton, FilterWait, NO_FILTER, hasFilter, type RecFilter } from "./records-filter";
 import { analyze, classify, payeeKeyOf, payeeName, periodRange, type PayeeKind } from "../../lib/finance/payees";
@@ -465,8 +466,8 @@ export function FinSettings({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }
       <Row icon="share" tone="blue" title={<>Cadangan dan pemulihan<NewTag id="backup" /></>} sub="Satu berkas berisi semua datamu, dan cara memulihkannya" onClick={() => setBackup(true)} />
     </div>
     <div className="dpx-glabel">Zona hati-hati</div>
-    <div className="dpx-group dpx-flush dpx-white"><Row icon="trash" tone="rose" title="Hapus semua data keuangan" sub="Catatan, anggaran, tujuan, hutang" onClick={() => setConfirmReset(true)} chev={false} /></div>
-    {confirmReset ? <div className="dpx-note dpx-danger" role="alert"><Ic n="warn" /><div><b>Hapus semua data keuangan (perangkat dan server)?</b> Tidak bisa dibatalkan. Transaksi Djiwa Pay tidak terpengaruh.<div className="dpx-flex" style={{ marginTop: 10 }}><Btn type="button" className="dpx-btn dpx-danger dpx-sm" onClick={() => { fin.dispatch({ type: "reset" }); setConfirmReset(false); ctx.notify("Data keuangan dihapus"); onBack(); }}>Hapus semua</Btn><Btn type="button" className="dpx-btn dpx-soft dpx-sm" onClick={() => setConfirmReset(false)}>Batal</Btn></div></div></div> : null}
+    <div className="dpx-group dpx-flush dpx-white"><Row icon="trash" tone="rose" title="Reset data keuangan" sub="Hapus semua catatan lalu mulai lagi, termasuk impor email" onClick={() => setConfirmReset(true)} /></div>
+    <AnimatePresence>{confirmReset ? <ResetSheet key="reset" profileId={fin.profileId} onClose={() => setConfirmReset(false)} /> : null}</AnimatePresence>
   <AnimatePresence>{backup ? <BackupSheet key="backup" ctx={ctx} onClose={() => setBackup(false)} /> : null}</AnimatePresence>
   </div></Sky></div>;
 }

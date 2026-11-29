@@ -6,8 +6,9 @@ export type Table = "accounts" | "categories" | "entries" | "budgets" | "goals" 
 export const TABLES: Table[] = ["accounts", "categories", "entries", "budgets", "goals", "debts", "loans", "bills", "assets"];
 const keyOf: Record<Table, (x: any) => string> = { accounts: (x) => x.id, categories: (x) => x.id, entries: (x) => x.id, budgets: (x) => x.categoryId, goals: (x) => x.id, debts: (x) => x.id, loans: (x) => x.id, bills: (x) => x.id, assets: (x) => x.id };
 
-export type Snapshot = Record<Table, Record<string, string>> & { profile: string };
-export type SyncBody = { loanRevisions?: Record<string, number>; upserts: Partial<Record<Table, unknown[]>>; deletes: Partial<Record<Table, string[]>>; profile?: { onboarded: boolean; overrides: FinanceState["overrides"]; pockets: FinanceState["pockets"] } };
+/** `epoch` is the server reset generation the snapshot belongs to (missing = 0). */
+export type Snapshot = Record<Table, Record<string, string>> & { profile: string; epoch?: number };
+export type SyncBody = { epoch?: number; loanRevisions?: Record<string, number>; upserts: Partial<Record<Table, unknown[]>>; deletes: Partial<Record<Table, string[]>>; profile?: { onboarded: boolean; overrides: FinanceState["overrides"]; pockets: FinanceState["pockets"] } };
 
 const profileOf = (s: FinanceState) => JSON.stringify([s.onboarded, s.overrides, s.pockets]);
 export const emptySnapshot = (): Snapshot => ({ accounts: {}, categories: {}, entries: {}, budgets: {}, goals: {}, debts: {}, loans: {}, bills: {}, assets: {}, profile: "" });
@@ -74,21 +75,24 @@ export function mergeStates(local: FinanceState, server: FinanceState): FinanceS
 }
 
 const BASE = "/api/finance";
-export type ServerState = { exists: boolean; version: number; state: FinanceState };
+export type ServerState = { exists: boolean; version: number; resetEpoch: number; state: FinanceState };
 export class Unauthorized extends Error {}
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, { credentials: "include", ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
   if (res.status === 401) { const m = await import("../identity-adapter"); if (await m.recoverPaySession()) await new Promise<never>(() => {}); throw new Unauthorized(); }
   if (path === "/sync" && res.status === 409) {
     const conflict = await res.json().catch(() => null);
-    if (conflict?.error === "LOAN_CHANGED_BY_EMAIL") throw new Error(conflict.error);
+    if (conflict?.error === "LOAN_CHANGED_BY_EMAIL" || conflict?.error === "DATA_RESET") throw new Error(conflict.error);
   }
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   return res.json() as Promise<T>;
 }
-export const fetchServerState = async (): Promise<ServerState> => { const r = await call<ServerState & { success: boolean }>("/state"); return { exists: r.exists, version: r.version, state: normalize(r.state) }; };
+export const fetchServerState = async (): Promise<ServerState> => { const r = await call<ServerState & { success: boolean }>("/state"); return { exists: r.exists, version: r.version, resetEpoch: Number(r.resetEpoch) || 0, state: normalize(r.state) }; };
 export const pushDiff = (body: SyncBody) => call<{ version: number }>("/sync", { method: "POST", body: JSON.stringify(body) });
 
 export const metaKey = (profileId: string) => `djiwa-finance-sync:v1:${profileId}`;
 export function loadSnapshot(profileId: string): Snapshot | null { try { const raw = window.localStorage.getItem(metaKey(profileId)); return raw ? (JSON.parse(raw) as Snapshot) : null; } catch { return null; } }
 export function saveSnapshot(profileId: string, snap: Snapshot) { try { window.localStorage.setItem(metaKey(profileId), JSON.stringify(snap)); } catch { /* quota: next sync resends */ } }
+
+/** Forgets this device's copy after the data was reset (here or on another device). */
+export function clearLocal(profileId: string) { try { for (const k of [metaKey(profileId), `djiwa-finance:v1:${profileId}`, `djiwa-fin-scope:${profileId}`]) window.localStorage.removeItem(k); } catch { /* storage blocked */ } }
