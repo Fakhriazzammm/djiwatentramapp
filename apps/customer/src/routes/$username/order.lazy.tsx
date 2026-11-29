@@ -561,7 +561,7 @@ function OrderPage() {
 	const canUseWallet = walletAvailable && !walletMaintenance;
 	const showMayarOption = Boolean(siteSettings?.mayarEnabled && mayarConfig?.configured);
 	const maintenanceNote = "Sedang maintenance / dalam perbaikan. Silakan gunakan Bayar Tunai di Kasir (tunai atau QRIS statis).";
-	const loyalty = useLoyaltyCard(isMerchandiseStorefront ? null : customer);
+	const loyalty = useLoyaltyCard(customer);
 	const [selectedLoyaltyId, setSelectedLoyaltyId] = useState<string | null>(() => { try { return localStorage.getItem(LOYALTY_SELECTED_KEY); } catch { return null; } });
 	useEffect(() => {
 		// Hadiah yang sudah terpakai atau kedaluwarsa tidak boleh tersangkut sebagai pilihan.
@@ -684,7 +684,7 @@ function OrderPage() {
 				: 0
 		: 0;
 	const loyaltyRewards = loyalty.card?.rewards ?? [];
-	const loyaltyDisabledReason = isMerchandiseStorefront || !isAuthenticated
+	const loyaltyDisabledReason = !isAuthenticated
 		? "Masuk ke akun untuk memakai hadiah stempel."
 		: paymentChoice === "wallet"
 			? "Hadiah stempel tidak digabung dengan diskon Djiwa Pay. Pilih Bayar Tunai di Kasir atau QRIS untuk memakainya."

@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+// Dijalankan dengan `bun test`.
+declare const describe: (name: string, fn: () => void) => void;
+declare const it: (name: string, fn: () => void) => void;
+declare const expect: (value: unknown) => { toBe: (expected: unknown) => void };
 import { computeLoyaltyDiscount, type LoyaltyReward } from "./loyalty-client";
 
 const base: LoyaltyReward = { id: "r", cardNo: 1, milestone: 5, kind: "percent_discount", label: "Diskon 15%", percent: 15, maxDiscountAmount: 20000, productId: null, productName: null, status: "available", expiresAt: "2099-01-01", revealed: true };
