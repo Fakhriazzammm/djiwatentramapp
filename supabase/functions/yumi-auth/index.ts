@@ -333,6 +333,35 @@ async function loginWithPin(payload: JsonRecord) {
 
 // Sesi Supabase Auth (role `authenticated`) untuk user Yumi. Non-fatal: bila
 // gagal, token Yumi tetap berlaku tetapi akses data browser akan jatuh ke anon.
+// Staff tanpa akun Supabase Auth (atau tanpa email di yumi_users) dulu selalu
+// berjalan sebagai `anon` di POS sehingga pesanan gagal ("Sesi kasir terputus").
+// Pastikan setiap staff punya akun Auth: pakai email akun Auth yang sudah
+// tertaut, atau buat akun staff sintetis (tidak pernah dikirimi email).
+async function ensureStaffAuthEmail(userSourceId: string, record: Record<string, unknown> | undefined): Promise<string> {
+	const authUserId = toTrimmedString(record?.auth_user_id);
+	const email = toTrimmedString(record?.email);
+	if (authUserId) {
+		const authUser = await gotrueAdmin(`users/${authUserId}`) as Record<string, unknown>;
+		const authEmail = toTrimmedString(authUser?.email);
+		if (authEmail) return authEmail;
+		return email;
+	}
+	const safeId = userSourceId.toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 60);
+	const staffEmail = `staff-${safeId}@staff.djiwatentram.web.id`;
+	const password = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
+	const created = await gotrueAdmin("users", {
+		email: staffEmail,
+		password,
+		email_confirm: true,
+		user_metadata: { source_id: userSourceId, kind: "staff" },
+	}) as any;
+	const newId = created?.user?.id ?? created?.id;
+	if (!newId) throw new Error("GoTrue tidak mengembalikan id user");
+	await restUpdate("yumi_users", { auth_user_id: newId }, "source_id", userSourceId);
+	console.info("[yumi-auth] Provisioned staff auth user", userSourceId);
+	return staffEmail;
+}
+
 async function issueSupabaseSessionForUser(userSourceId: string) {
 	try {
 		const authUsers = await restQuery("yumi_users", "auth_user_id, email", {
@@ -340,8 +369,8 @@ async function issueSupabaseSessionForUser(userSourceId: string) {
 			limit: 1,
 		});
 		const userRecord = authUsers?.[0];
-		const email = toTrimmedString(userRecord?.email);
-		if (userRecord?.auth_user_id && email) {
+		const email = await ensureStaffAuthEmail(userSourceId, userRecord);
+		if (email) {
 			const session = await issueSupabaseSession(email);
 			return { supabaseAccessToken: session.accessToken, supabaseRefreshToken: session.refreshToken };
 		}
