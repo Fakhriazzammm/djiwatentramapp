@@ -51,7 +51,7 @@ import {
 	BarChart3,
 	CalendarDays,
 	CheckCircle2,
-	Search, HeartHandshake,
+	Search, HeartHandshake, CakeSlice,
 	Megaphone,
 	MessageSquare,
 	Inbox,
@@ -142,6 +142,7 @@ const PAGE_TITLES: Record<string, string> = {
 	"/admin/customer-service": "Layanan Customer",
 	"/admin/minigames": "Mini Games",
 	"/admin/jumat-berkah": "Jumat Berkah",
+	"/admin/djuni-bakery": "Djuni Bakery",
 	"/admin/manager": "Manager & Supervisor",
 	"/admin/customers": "Pelanggan",
 	"/admin/email-marketing": "Email Marketing",
@@ -201,6 +202,7 @@ const MORE_MENU_PATHS = [
 	"/admin/customer-service",
 	"/admin/minigames",
 	"/admin/jumat-berkah",
+	"/admin/djuni-bakery",
 	"/admin/manager",
 	"/admin/customers",
 	"/admin/email-marketing",
@@ -330,6 +332,7 @@ const QUICK_MENU_SECTIONS = [
 			{ to: "/admin/discounts", icon: Percent, label: "Promosi", permission: "products:manage" },
 			{ to: "/admin/minigames", icon: Gamepad2, label: "Mini Games", permission: "products:manage" },
 			{ to: "/admin/jumat-berkah", icon: HeartHandshake, label: "Jumat Berkah", permission: "orders:view" },
+			{ to: "/admin/djuni-bakery", icon: CakeSlice, label: "Djuni Bakery", permission: "orders:view" },
 			{ to: "/admin/kol-brand", icon: Building2, label: "Brand KOL", permission: "analytics:view" },
 			{ to: "/admin/manager", icon: BookOpen, label: "Manager & Supervisor", permission: "users:manage" },
 		],
@@ -1223,6 +1226,7 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
 					<DesktopNavLink icon={<Percent />} isCollapsed={isCollapsed} label="Promosi" to="/admin/discounts" permission="products:manage" />
 					<DesktopNavLink icon={<Gamepad2 />} isCollapsed={isCollapsed} label="Mini Games" to="/admin/minigames" permission="products:manage" />
 					<DesktopNavLink icon={<HeartHandshake />} isCollapsed={isCollapsed} label="Jumat Berkah" to="/admin/jumat-berkah" permission="orders:view" />
+					<DesktopNavLink icon={<CakeSlice />} isCollapsed={isCollapsed} label="Djuni Bakery" to="/admin/djuni-bakery" permission="orders:view" />
 					<DesktopNavLink icon={<BookOpen />} isCollapsed={isCollapsed} label="Manager & Supervisor" to="/admin/manager" permission="users:manage" />
 				</nav>
 

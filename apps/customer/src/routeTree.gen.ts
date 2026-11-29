@@ -26,6 +26,7 @@ import { Route as UsernameMinigamesRouteImport } from './routes/$username/miniga
 import { Route as UsernameKomunitasRouteImport } from './routes/$username/komunitas'
 import { Route as UsernameJumatBerkahRouteImport } from './routes/$username/jumat-berkah'
 import { Route as UsernameFavoritRouteImport } from './routes/$username/favorit'
+import { Route as UsernameDjuniBakeryRouteImport } from './routes/$username/djuni-bakery'
 import { Route as UsernameKomunitasPostIdRouteImport } from './routes/$username/komunitas/$postId'
 
 const MasukLazyRouteImport = createFileRoute('/masuk')()
@@ -134,6 +135,13 @@ const UsernameFavoritRoute = UsernameFavoritRouteImport.update({
 } as any).lazy(() =>
   import('./routes/$username/favorit.lazy').then((d) => d.Route),
 )
+const UsernameDjuniBakeryRoute = UsernameDjuniBakeryRouteImport.update({
+  id: '/djuni-bakery',
+  path: '/djuni-bakery',
+  getParentRoute: () => UsernameRouteRoute,
+} as any).lazy(() =>
+  import('./routes/$username/djuni-bakery.lazy').then((d) => d.Route),
+)
 const UsernameKomunitasPostIdRoute = UsernameKomunitasPostIdRouteImport.update({
   id: '/$postId',
   path: '/$postId',
@@ -147,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
   '/masuk': typeof MasukLazyRoute
+  '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
   '/$username/jumat-berkah': typeof UsernameJumatBerkahRoute
   '/$username/komunitas': typeof UsernameKomunitasRouteWithChildren
@@ -166,6 +175,7 @@ export interface FileRoutesByTo {
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
   '/masuk': typeof MasukLazyRoute
+  '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
   '/$username/jumat-berkah': typeof UsernameJumatBerkahRoute
   '/$username/komunitas': typeof UsernameKomunitasRouteWithChildren
@@ -186,6 +196,7 @@ export interface FileRoutesById {
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
   '/masuk': typeof MasukLazyRoute
+  '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
   '/$username/jumat-berkah': typeof UsernameJumatBerkahRoute
   '/$username/komunitas': typeof UsernameKomunitasRouteWithChildren
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/$username'
     | '/daftar'
     | '/masuk'
+    | '/$username/djuni-bakery'
     | '/$username/favorit'
     | '/$username/jumat-berkah'
     | '/$username/komunitas'
@@ -226,6 +238,7 @@ export interface FileRouteTypes {
     | '/$username'
     | '/daftar'
     | '/masuk'
+    | '/$username/djuni-bakery'
     | '/$username/favorit'
     | '/$username/jumat-berkah'
     | '/$username/komunitas'
@@ -245,6 +258,7 @@ export interface FileRouteTypes {
     | '/$username'
     | '/daftar'
     | '/masuk'
+    | '/$username/djuni-bakery'
     | '/$username/favorit'
     | '/$username/jumat-berkah'
     | '/$username/komunitas'
@@ -381,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsernameFavoritRouteImport
       parentRoute: typeof UsernameRouteRoute
     }
+    '/$username/djuni-bakery': {
+      id: '/$username/djuni-bakery'
+      path: '/djuni-bakery'
+      fullPath: '/$username/djuni-bakery'
+      preLoaderRoute: typeof UsernameDjuniBakeryRouteImport
+      parentRoute: typeof UsernameRouteRoute
+    }
     '/$username/komunitas/$postId': {
       id: '/$username/komunitas/$postId'
       path: '/$postId'
@@ -403,6 +424,7 @@ const UsernameKomunitasRouteWithChildren =
   UsernameKomunitasRoute._addFileChildren(UsernameKomunitasRouteChildren)
 
 interface UsernameRouteRouteChildren {
+  UsernameDjuniBakeryRoute: typeof UsernameDjuniBakeryRoute
   UsernameFavoritRoute: typeof UsernameFavoritRoute
   UsernameJumatBerkahRoute: typeof UsernameJumatBerkahRoute
   UsernameKomunitasRoute: typeof UsernameKomunitasRouteWithChildren
@@ -418,6 +440,7 @@ interface UsernameRouteRouteChildren {
 }
 
 const UsernameRouteRouteChildren: UsernameRouteRouteChildren = {
+  UsernameDjuniBakeryRoute: UsernameDjuniBakeryRoute,
   UsernameFavoritRoute: UsernameFavoritRoute,
   UsernameJumatBerkahRoute: UsernameJumatBerkahRoute,
   UsernameKomunitasRoute: UsernameKomunitasRouteWithChildren,

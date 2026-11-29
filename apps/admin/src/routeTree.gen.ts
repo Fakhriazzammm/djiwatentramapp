@@ -56,6 +56,7 @@ import { Route as AdminJumatBerkahRouteImport } from './routes/admin/jumat-berka
 import { Route as AdminInventoryRouteImport } from './routes/admin/inventory'
 import { Route as AdminForecastingRouteImport } from './routes/admin/forecasting'
 import { Route as AdminEmailMarketingRouteImport } from './routes/admin/email-marketing'
+import { Route as AdminDjuniBakeryRouteImport } from './routes/admin/djuni-bakery'
 import { Route as AdminDjiwaRunRouteImport } from './routes/admin/djiwa-run'
 import { Route as AdminDjiwaAppRouteImport } from './routes/admin/djiwa-app'
 import { Route as AdminDiscountsRouteImport } from './routes/admin/discounts'
@@ -425,6 +426,13 @@ const AdminEmailMarketingRoute = AdminEmailMarketingRouteImport.update({
   getParentRoute: () => AdminRouteRoute,
 } as any).lazy(() =>
   import('./routes/admin/email-marketing.lazy').then((d) => d.Route),
+)
+const AdminDjuniBakeryRoute = AdminDjuniBakeryRouteImport.update({
+  id: '/djuni-bakery',
+  path: '/djuni-bakery',
+  getParentRoute: () => AdminRouteRoute,
+} as any).lazy(() =>
+  import('./routes/admin/djuni-bakery.lazy').then((d) => d.Route),
 )
 const AdminDjiwaRunRoute = AdminDjiwaRunRouteImport.update({
   id: '/djiwa-run',
@@ -1047,6 +1055,7 @@ export interface FileRoutesByFullPath {
   '/admin/discounts': typeof AdminDiscountsRoute
   '/admin/djiwa-app': typeof AdminDjiwaAppRoute
   '/admin/djiwa-run': typeof AdminDjiwaRunRoute
+  '/admin/djuni-bakery': typeof AdminDjuniBakeryRoute
   '/admin/email-marketing': typeof AdminEmailMarketingRoute
   '/admin/forecasting': typeof AdminForecastingRoute
   '/admin/inventory': typeof AdminInventoryRoute
@@ -1168,6 +1177,7 @@ export interface FileRoutesByTo {
   '/admin/discounts': typeof AdminDiscountsRoute
   '/admin/djiwa-app': typeof AdminDjiwaAppRoute
   '/admin/djiwa-run': typeof AdminDjiwaRunRoute
+  '/admin/djuni-bakery': typeof AdminDjuniBakeryRoute
   '/admin/email-marketing': typeof AdminEmailMarketingRoute
   '/admin/forecasting': typeof AdminForecastingRoute
   '/admin/inventory': typeof AdminInventoryRoute
@@ -1283,6 +1293,7 @@ export interface FileRoutesById {
   '/admin/discounts': typeof AdminDiscountsRoute
   '/admin/djiwa-app': typeof AdminDjiwaAppRoute
   '/admin/djiwa-run': typeof AdminDjiwaRunRoute
+  '/admin/djuni-bakery': typeof AdminDjuniBakeryRoute
   '/admin/email-marketing': typeof AdminEmailMarketingRoute
   '/admin/forecasting': typeof AdminForecastingRoute
   '/admin/inventory': typeof AdminInventoryRoute
@@ -1410,6 +1421,7 @@ export interface FileRouteTypes {
     | '/admin/discounts'
     | '/admin/djiwa-app'
     | '/admin/djiwa-run'
+    | '/admin/djuni-bakery'
     | '/admin/email-marketing'
     | '/admin/forecasting'
     | '/admin/inventory'
@@ -1531,6 +1543,7 @@ export interface FileRouteTypes {
     | '/admin/discounts'
     | '/admin/djiwa-app'
     | '/admin/djiwa-run'
+    | '/admin/djuni-bakery'
     | '/admin/email-marketing'
     | '/admin/forecasting'
     | '/admin/inventory'
@@ -1645,6 +1658,7 @@ export interface FileRouteTypes {
     | '/admin/discounts'
     | '/admin/djiwa-app'
     | '/admin/djiwa-run'
+    | '/admin/djuni-bakery'
     | '/admin/email-marketing'
     | '/admin/forecasting'
     | '/admin/inventory'
@@ -2088,6 +2102,13 @@ declare module '@tanstack/react-router' {
       path: '/email-marketing'
       fullPath: '/admin/email-marketing'
       preLoaderRoute: typeof AdminEmailMarketingRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/djuni-bakery': {
+      id: '/admin/djuni-bakery'
+      path: '/djuni-bakery'
+      fullPath: '/admin/djuni-bakery'
+      preLoaderRoute: typeof AdminDjuniBakeryRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/djiwa-run': {
@@ -2981,6 +3002,7 @@ interface AdminRouteRouteChildren {
   AdminDiscountsRoute: typeof AdminDiscountsRoute
   AdminDjiwaAppRoute: typeof AdminDjiwaAppRoute
   AdminDjiwaRunRoute: typeof AdminDjiwaRunRoute
+  AdminDjuniBakeryRoute: typeof AdminDjuniBakeryRoute
   AdminEmailMarketingRoute: typeof AdminEmailMarketingRoute
   AdminForecastingRoute: typeof AdminForecastingRoute
   AdminInventoryRoute: typeof AdminInventoryRoute
@@ -3028,6 +3050,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminDiscountsRoute: AdminDiscountsRoute,
   AdminDjiwaAppRoute: AdminDjiwaAppRoute,
   AdminDjiwaRunRoute: AdminDjiwaRunRoute,
+  AdminDjuniBakeryRoute: AdminDjuniBakeryRoute,
   AdminEmailMarketingRoute: AdminEmailMarketingRoute,
   AdminForecastingRoute: AdminForecastingRoute,
   AdminInventoryRoute: AdminInventoryRoute,

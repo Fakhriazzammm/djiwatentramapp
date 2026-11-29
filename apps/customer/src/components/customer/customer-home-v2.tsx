@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { animate, AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
 import { BadgeCheck, ChevronRight, Eye, EyeOff, HeartHandshake, Search } from "lucide-react";
+import { useNavigate, useParams } from "@tanstack/react-router";
 import { Djiwa3DIcon } from "@djiwaapps/web-shared";
 import { currency } from "@/components/customer/types";
 import type { CustomerUser } from "@/hooks/use-customer-auth";
@@ -13,6 +14,7 @@ import { pickTopSellers } from "@/lib/home-feed";
 import { greetingForPeriod, type DayPeriod } from "@/lib/day-period";
 import { cn } from "@/lib/utils";
 import { NewTag } from "@/components/customer/new-badge";
+import { useNewFeature } from "@/lib/new-feature";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 const SPRING = { type: "spring", stiffness: 420, damping: 28, mass: 0.7 } as const;
@@ -288,17 +290,29 @@ export type HomeServiceHandlers = {
   onHistory: () => void;
   onCommunity: () => void;
   onMerchandise: () => void;
+  /** Opsional: bila tidak diisi, tombol Djuni Bakery membuka /$username/djuni-bakery sendiri. */
+  onBakery?: () => void;
   onBooking: () => void;
   onDjiwaRun: () => void;
   onJumatBerkah: () => void;
 };
 
-type ServiceItem = { label: string; badge?: string; icon?: ReactNode; src?: string; onClick: () => void };
+type ServiceItem = { label: string; badge?: string; featureId?: string; icon?: ReactNode; src?: string; onClick: () => void };
+
+/** Tanda "Baru" standar (2 hari sejak orang itu pertama melihat tombolnya) untuk tombol layanan. */
+function ServiceNewBadge({ featureId }: { featureId: string }) {
+  const nf = useNewFeature<HTMLSpanElement>(featureId);
+  if (!nf.fresh) return null;
+  return <span ref={nf.ref} className="absolute -top-1.5 right-0 z-10 whitespace-nowrap rounded-full bg-rose-500 px-1.5 text-[8.5px] font-black leading-[13px] text-white">Baru</span>;
+}
 
 /** Layanan digeser ke samping (tanpa "Lainnya"); gerak dan panah memberi tahu bahwa baris ini bisa digeser. */
 export function HomeServiceRail(handlers: HomeServiceHandlers) {
   const reduce = useReducedMotion();
   const jumatBerkah = useJumatBerkah().overview;
+  const navigate = useNavigate();
+  const { username } = useParams({ strict: false }) as { username?: string };
+  const openBakery = useMemo(() => handlers.onBakery ?? (() => { if (username) navigate({ to: "/$username/djuni-bakery", params: { username }, search: {} }); }), [handlers.onBakery, navigate, username]);
   const railRef = useRef<HTMLDivElement>(null);
   const [touched, setTouched] = useState(false);
   const nudgingRef = useRef(false);
@@ -310,6 +324,7 @@ export function HomeServiceRail(handlers: HomeServiceHandlers) {
       { label: "Komunitas", src: "/assets/djiwa-services/community.webp?v=2", onClick: handlers.onCommunity },
       { label: "Riwayat", src: "/assets/djiwa-services/history.webp?v=2", onClick: handlers.onHistory },
       { label: "Merch", badge: "Baru", src: "/assets/djiwa-services/merchandise.webp?v=2", onClick: handlers.onMerchandise },
+      { label: "Djuni Bakery", featureId: "djuni-bakery", src: "/assets/djiwa-services/djuni-bakery.webp?v=1", onClick: openBakery },
       { label: "Djiwa Run", badge: "Baru", src: "/assets/djiwa-services/run.webp?v=2", onClick: handlers.onDjiwaRun },
       { label: "Djiwa Pay", badge: "+Rp1.000", src: "/assets/djiwa-services/pay.webp?v=2", onClick: handlers.onWallet },
       { label: "Poin", icon: <Djiwa3DIcon name="customer-loyalty-points" size="sm" alt="" className="h-[38px] w-[38px] object-contain" />, onClick: handlers.onWallet },
@@ -329,7 +344,7 @@ export function HomeServiceRail(handlers: HomeServiceHandlers) {
       });
     }
     return list;
-  }, [handlers.onCommunity, handlers.onHistory, handlers.onMerchandise, handlers.onDjiwaRun, handlers.onWallet, handlers.onPromo, handlers.onJumatBerkah, jumatBerkah]);
+  }, [handlers.onCommunity, handlers.onHistory, handlers.onMerchandise, openBakery, handlers.onDjiwaRun, handlers.onWallet, handlers.onPromo, handlers.onJumatBerkah, jumatBerkah]);
 
   // Gerakan pancingan: geser sedikit lalu kembali (dua kali), berhenti begitu pengguna menyentuh baris.
   useEffect(() => {
@@ -392,6 +407,7 @@ export function HomeServiceRail(handlers: HomeServiceHandlers) {
             aria-label={item.label}
             className="relative flex w-[62px] shrink-0 snap-start flex-col items-center gap-1 rounded-xl text-[11px] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
+            {item.featureId ? <ServiceNewBadge featureId={item.featureId} /> : null}
             {item.badge ? <span className="absolute -top-1.5 right-0 z-10 whitespace-nowrap rounded-full bg-rose-500 px-1.5 text-[8.5px] font-black leading-[13px] text-white">{item.badge}</span> : null}
             {item.icon ?? <img src={item.src} alt="" className="h-[38px] w-[38px] object-contain" loading="lazy" />}
             <span className="w-full truncate text-center">{item.label}</span>

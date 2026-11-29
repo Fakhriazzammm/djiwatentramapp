@@ -20,6 +20,7 @@ import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as UsernameSlipGajiRouteImport } from './routes/$username/slip-gaji'
 import { Route as UsernameRekapAbsensiRouteImport } from './routes/$username/rekap-absensi'
 import { Route as UsernameProfilRouteImport } from './routes/$username/profil'
+import { Route as UsernameProduksiBakeryRouteImport } from './routes/$username/produksi-bakery'
 import { Route as UsernameNotifikasiRouteImport } from './routes/$username/notifikasi'
 import { Route as UsernameLeaderboardRouteImport } from './routes/$username/leaderboard'
 import { Route as UsernameKoreksiAbsenRouteImport } from './routes/$username/koreksi-absen'
@@ -92,6 +93,13 @@ const UsernameProfilRoute = UsernameProfilRouteImport.update({
   getParentRoute: () => UsernameRoute,
 } as any).lazy(() =>
   import('./routes/$username/profil.lazy').then((d) => d.Route),
+)
+const UsernameProduksiBakeryRoute = UsernameProduksiBakeryRouteImport.update({
+  id: '/produksi-bakery',
+  path: '/produksi-bakery',
+  getParentRoute: () => UsernameRoute,
+} as any).lazy(() =>
+  import('./routes/$username/produksi-bakery.lazy').then((d) => d.Route),
 )
 const UsernameNotifikasiRoute = UsernameNotifikasiRouteImport.update({
   id: '/notifikasi',
@@ -180,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/$username/koreksi-absen': typeof UsernameKoreksiAbsenRoute
   '/$username/leaderboard': typeof UsernameLeaderboardRoute
   '/$username/notifikasi': typeof UsernameNotifikasiRoute
+  '/$username/produksi-bakery': typeof UsernameProduksiBakeryRoute
   '/$username/profil': typeof UsernameProfilRoute
   '/$username/rekap-absensi': typeof UsernameRekapAbsensiRoute
   '/$username/slip-gaji': typeof UsernameSlipGajiRoute
@@ -201,6 +210,7 @@ export interface FileRoutesByTo {
   '/$username/koreksi-absen': typeof UsernameKoreksiAbsenRoute
   '/$username/leaderboard': typeof UsernameLeaderboardRoute
   '/$username/notifikasi': typeof UsernameNotifikasiRoute
+  '/$username/produksi-bakery': typeof UsernameProduksiBakeryRoute
   '/$username/profil': typeof UsernameProfilRoute
   '/$username/rekap-absensi': typeof UsernameRekapAbsensiRoute
   '/$username/slip-gaji': typeof UsernameSlipGajiRoute
@@ -224,6 +234,7 @@ export interface FileRoutesById {
   '/$username/koreksi-absen': typeof UsernameKoreksiAbsenRoute
   '/$username/leaderboard': typeof UsernameLeaderboardRoute
   '/$username/notifikasi': typeof UsernameNotifikasiRoute
+  '/$username/produksi-bakery': typeof UsernameProduksiBakeryRoute
   '/$username/profil': typeof UsernameProfilRoute
   '/$username/rekap-absensi': typeof UsernameRekapAbsensiRoute
   '/$username/slip-gaji': typeof UsernameSlipGajiRoute
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/$username/koreksi-absen'
     | '/$username/leaderboard'
     | '/$username/notifikasi'
+    | '/$username/produksi-bakery'
     | '/$username/profil'
     | '/$username/rekap-absensi'
     | '/$username/slip-gaji'
@@ -269,6 +281,7 @@ export interface FileRouteTypes {
     | '/$username/koreksi-absen'
     | '/$username/leaderboard'
     | '/$username/notifikasi'
+    | '/$username/produksi-bakery'
     | '/$username/profil'
     | '/$username/rekap-absensi'
     | '/$username/slip-gaji'
@@ -291,6 +304,7 @@ export interface FileRouteTypes {
     | '/$username/koreksi-absen'
     | '/$username/leaderboard'
     | '/$username/notifikasi'
+    | '/$username/produksi-bakery'
     | '/$username/profil'
     | '/$username/rekap-absensi'
     | '/$username/slip-gaji'
@@ -379,6 +393,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsernameProfilRouteImport
       parentRoute: typeof UsernameRoute
     }
+    '/$username/produksi-bakery': {
+      id: '/$username/produksi-bakery'
+      path: '/produksi-bakery'
+      fullPath: '/$username/produksi-bakery'
+      preLoaderRoute: typeof UsernameProduksiBakeryRouteImport
+      parentRoute: typeof UsernameRoute
+    }
     '/$username/notifikasi': {
       id: '/$username/notifikasi'
       path: '/notifikasi'
@@ -463,6 +484,7 @@ interface UsernameRouteChildren {
   UsernameKoreksiAbsenRoute: typeof UsernameKoreksiAbsenRoute
   UsernameLeaderboardRoute: typeof UsernameLeaderboardRoute
   UsernameNotifikasiRoute: typeof UsernameNotifikasiRoute
+  UsernameProduksiBakeryRoute: typeof UsernameProduksiBakeryRoute
   UsernameProfilRoute: typeof UsernameProfilRoute
   UsernameRekapAbsensiRoute: typeof UsernameRekapAbsensiRoute
   UsernameSlipGajiRoute: typeof UsernameSlipGajiRoute
@@ -480,6 +502,7 @@ const UsernameRouteChildren: UsernameRouteChildren = {
   UsernameKoreksiAbsenRoute: UsernameKoreksiAbsenRoute,
   UsernameLeaderboardRoute: UsernameLeaderboardRoute,
   UsernameNotifikasiRoute: UsernameNotifikasiRoute,
+  UsernameProduksiBakeryRoute: UsernameProduksiBakeryRoute,
   UsernameProfilRoute: UsernameProfilRoute,
   UsernameRekapAbsensiRoute: UsernameRekapAbsensiRoute,
   UsernameSlipGajiRoute: UsernameSlipGajiRoute,

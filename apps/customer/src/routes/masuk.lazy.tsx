@@ -46,6 +46,15 @@ function CustomerAuthPage() {
         navigate({ to: "/$username/jumat-berkah", params: { username: customer.username }, search: { step: "sedekah" } });
         return;
       }
+      // Djuni Bakery: pelanggan yang diminta masuk saat membayar kembali ke langkah pembayaran; draf pesanan masih tersimpan di sesi.
+      let bakeryIntent = new URLSearchParams(window.location.search).get("next") === "djuni-bakery";
+      try {
+        if (window.sessionStorage.getItem("djiwa.bakery.intent") === "1") { bakeryIntent = true; window.sessionStorage.removeItem("djiwa.bakery.intent"); }
+      } catch { /* sessionStorage bisa ditolak di mode privat */ }
+      if (bakeryIntent) {
+        navigate({ to: "/$username/djuni-bakery", params: { username: customer.username }, search: { step: "bayar" } });
+        return;
+      }
       navigate({ to: `/${customer.username}` });
     }
   }, [customer, isAuthenticated, navigate]);

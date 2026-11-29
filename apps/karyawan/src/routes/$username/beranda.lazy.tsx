@@ -144,6 +144,7 @@ function BerandaPage() {
 				</DsNote>
 			)}
 			<DsAsk onClick={() => go("izin")}>Butuh izin, cuti, atau tukar shift?</DsAsk>
+			<DsAsk onClick={() => go("produksi-bakery")}>Produksi Djuni Bakery: pre-order yang harus dibuat</DsAsk>
 
 			{requiresPinChange && (
 				<DsNote icon={<span style={{ fontSize: 20 }}>🔒</span>} action={<DsButton size="sm" onClick={() => go("profil")}>Ganti</DsButton>}>
