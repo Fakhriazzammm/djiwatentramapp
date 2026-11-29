@@ -9,7 +9,7 @@ import { useCustomerAuth } from "@/hooks/use-customer-auth";
 import { createBakeryOrder, fetchBakeryOrder } from "@/lib/bakery-api";
 import {
   buildMonthGrid, cartItems, cartQuantity, cartSubtotal, dayState, formatDateLong, formatDateShort, formatRupiah, isSelectable, monthLabel, monthsCovered,
-  nearestAvailable, orderSignature, orderTotal, ORDER_STEPS, remaining, stepIndexOf, validDeliveryContact,
+  nearestAvailable, orderSignature, orderTotal, ORDER_STEPS, remaining, stepIndexOf, validContact,
   type BakeryDay, type BakeryFulfillment, type BakeryOrder, type BakeryOverview, type BakeryProduct, type Cart,
 } from "@/lib/bakery-logic";
 import { cn } from "@/lib/utils";
@@ -25,18 +25,43 @@ const FLOW: Step[] = ["tanggal", "menu", "ambil", "alamat", "review", "bayar"];
 const STEP_NUMBER: Partial<Record<Step, number>> = { tanggal: 1, menu: 2, ambil: 3, alamat: 3, review: 4, bayar: 5 };
 const DRAFT_KEY = "djiwa.bakery.draft.v1";
 const INTENT_KEY = "djiwa.bakery.intent";
+const CONTACT_KEY = "djiwa.bakery.contact.v1";
+const GUEST_ORDERS_KEY = "djiwa.bakery.guest-orders.v1";
+
+// Data pemesan disimpan di perangkat supaya pesanan berikutnya langsung terisi lengkap.
+type Contact = { name: string; email: string; phone: string; address: string };
+function readContact(): Partial<Contact> {
+  try { return JSON.parse(window.localStorage.getItem(CONTACT_KEY) ?? "{}") as Partial<Contact>; } catch { return {}; }
+}
+function saveContact(contact: Contact) {
+  try { window.localStorage.setItem(CONTACT_KEY, JSON.stringify(contact)); } catch { /* mode privat */ }
+}
+function newGuestToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+// Token tamu per pesanan, untuk membuka status pesanan tanpa akun.
+function guestOrders(): Record<string, string> {
+  try { return JSON.parse(window.localStorage.getItem(GUEST_ORDERS_KEY) ?? "{}") as Record<string, string>; } catch { return {}; }
+}
+function rememberGuestOrder(orderId: string, token: string) {
+  try { window.localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify({ ...guestOrders(), [orderId]: token })); } catch { /* mode privat */ }
+}
+export function guestTokenFor(orderId: string) { return guestOrders()[orderId] ?? ""; }
 
 // ───────────────────────── draft (bertahan selama sesi, termasuk saat masuk lewat Google) ─────────────────────────
 type Draft = {
-  date: string | null; cart: Cart; fulfillment: BakeryFulfillment; slot: string | null; name: string; phone: string; address: string; note: string;
-  method: PayMethod; keySig: string; key: string;
+  date: string | null; cart: Cart; fulfillment: BakeryFulfillment; slot: string | null; name: string; email: string; phone: string; address: string; note: string;
+  method: PayMethod; keySig: string; key: string; guestToken: string;
 };
-const EMPTY: Draft = { date: null, cart: {}, fulfillment: "pickup", slot: null, name: "", phone: "", address: "", note: "", method: "mayar", keySig: "", key: "" };
+const EMPTY: Draft = { date: null, cart: {}, fulfillment: "pickup", slot: null, name: "", email: "", phone: "", address: "", note: "", method: "mayar", keySig: "", key: "", guestToken: "" };
 
 function readDraft(): Draft {
   try {
     const raw = window.sessionStorage.getItem(DRAFT_KEY);
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Draft>) } : EMPTY;
+    const contact = readContact();
+    const base = { ...EMPTY, name: contact.name ?? "", email: contact.email ?? "", phone: contact.phone ?? "", address: contact.address ?? "" };
+    return raw ? { ...base, ...(JSON.parse(raw) as Partial<Draft>) } : base;
   } catch { return EMPTY; }
 }
 
@@ -50,7 +75,8 @@ function useDraft() {
     });
   }, []);
   const clear = useCallback(() => {
-    setDraft(EMPTY);
+    // Data pemesan tetap dipertahankan; hanya pesanan yang direset.
+    setDraft((prev) => ({ ...EMPTY, name: prev.name, email: prev.email, phone: prev.phone, address: prev.address }));
     try { window.sessionStorage.removeItem(DRAFT_KEY); } catch { /* mode privat */ }
   }, []);
   return { draft, update, clear };
@@ -269,7 +295,7 @@ function FulfilStep({ overview, draft, update, onChangeDate, onNext }: { overvie
         <div className="flex-1"><p className="text-xs text-muted-foreground">{delivery ? "Tanggal kirim" : "Tanggal ambil"}</p><p className="font-bold">{draft.date ? formatDateLong(draft.date) : "-"}</p></div>
         <button type="button" onClick={onChangeDate} className="min-h-9 rounded-xl border border-border px-3 text-sm font-bold">Ubah</button>
       </div>
-      {delivery ? <Notice>Diantar kurir Djiwa Tentram dengan ongkir {formatRupiah(overview.courierFee)} flat. Alamat diisi di langkah berikutnya.</Notice> : (
+      {delivery ? <Notice>Diantar kurir Djiwa Tentram dengan ongkir {formatRupiah(overview.courierFee)} flat. Data pemesan dan alamat diisi di langkah berikutnya.</Notice> : (
         <div className={CARD}><p className="font-bold">Ambil di outlet Djiwa Tentram</p><p className="mt-1 flex gap-2 text-sm text-muted-foreground"><Store className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Tunjukkan nomor pesananmu di kasir saat mengambil.</p></div>
       )}
       <section className={CARD} aria-label={delivery ? "Jam tiba" : "Jam ambil"}>
@@ -280,27 +306,36 @@ function FulfilStep({ overview, draft, update, onChangeDate, onNext }: { overvie
           ))}
         </div>
       </section>
-      <FixedDock><Primary onClick={onNext} disabled={!draft.slot}>{delivery ? "Lanjut ke alamat" : "Lanjut ke review"}</Primary></FixedDock>
+      <FixedDock><Primary onClick={onNext} disabled={!draft.slot}>{delivery ? "Lanjut ke data & alamat" : "Lanjut ke data pemesan"}</Primary></FixedDock>
     </>
   );
 }
 
 // ───────────────────────── 3b. alamat ─────────────────────────
 function AddressStep({ overview, draft, update, onNext }: { overview: Enabled; draft: Draft; update: (p: Partial<Draft>) => void; onNext: () => void }) {
-  const ready = validDeliveryContact(draft.name, draft.phone, draft.address);
+  const delivery = draft.fulfillment === "delivery";
+  const ready = validContact(draft);
+  const next = () => {
+    saveContact({ name: draft.name.trim(), email: draft.email.trim(), phone: draft.phone.trim(), address: draft.address.trim() || readContact().address || "" });
+    onNext();
+  };
   return (
     <>
       <div className={cn(CARD, "space-y-3")}>
-        <label className="block text-sm font-bold">Nama penerima<input id="bk-name" className={FIELD} autoComplete="shipping name" value={draft.name} onChange={(e) => update({ name: e.target.value })} /></label>
-        <label className="block text-sm font-bold">Nomor WhatsApp penerima<input id="bk-phone" className={FIELD} type="tel" inputMode="tel" autoComplete="shipping tel" value={draft.phone} onChange={(e) => update({ phone: e.target.value })} /></label>
-        <label className="block text-sm font-bold">Alamat pengiriman<textarea id="bk-address" className={FIELD} rows={3} autoComplete="shipping street-address" value={draft.address} onChange={(e) => update({ address: e.target.value })} /></label>
+        <p className="text-sm text-muted-foreground">Dipakai untuk konfirmasi pesanan dan bukti bayar. Semua wajib diisi.</p>
+        <label className="block text-sm font-bold">Nama {delivery ? "penerima" : "pemesan"}<input id="bk-name" className={FIELD} autoComplete={delivery ? "shipping name" : "name"} value={draft.name} onChange={(e) => update({ name: e.target.value })} /></label>
+        <label className="block text-sm font-bold">Email<input id="bk-email" className={FIELD} type="email" inputMode="email" autoComplete="email" value={draft.email} onChange={(e) => update({ email: e.target.value })} /></label>
+        <label className="block text-sm font-bold">Nomor WhatsApp<input id="bk-phone" className={FIELD} type="tel" inputMode="tel" autoComplete={delivery ? "shipping tel" : "tel"} placeholder="08xxxxxxxxxx" value={draft.phone} onChange={(e) => update({ phone: e.target.value })} /></label>
+        {delivery ? <label className="block text-sm font-bold">Alamat pengiriman lengkap<textarea id="bk-address" className={FIELD} rows={3} autoComplete="shipping street-address" placeholder="Jalan, nomor rumah, RT/RW, patokan" value={draft.address} onChange={(e) => update({ address: e.target.value })} /></label> : null}
       </div>
-      <div className={cn(CARD, "flex items-center gap-3")}>
-        <Truck className="h-5 w-5 text-primary" aria-hidden="true" />
-        <div className="flex-1"><p className="font-bold">Kurir Djiwa Tentram</p><p className="text-xs text-muted-foreground">Tiba di jam {draft.slot ?? "pilihanmu"}</p></div>
-        <b className="tabular-nums">{formatRupiah(overview.courierFee)}</b>
-      </div>
-      <FixedDock><Primary onClick={onNext} disabled={!ready}>Lanjut ke review</Primary></FixedDock>
+      {delivery ? (
+        <div className={cn(CARD, "flex items-center gap-3")}>
+          <Truck className="h-5 w-5 text-primary" aria-hidden="true" />
+          <div className="flex-1"><p className="font-bold">Kurir Djiwa Tentram</p><p className="text-xs text-muted-foreground">Tiba di jam {draft.slot ?? "pilihanmu"}</p></div>
+          <b className="tabular-nums">{formatRupiah(overview.courierFee)}</b>
+        </div>
+      ) : null}
+      <FixedDock><Primary onClick={next} disabled={!ready}>Lanjut ke review</Primary></FixedDock>
     </>
   );
 }
@@ -328,7 +363,7 @@ function ReviewStep({ overview, draft, update, onNext }: { overview: Enabled; dr
       <div className={CARD}>
         <p className="text-xs text-muted-foreground">{delivery ? "Diantar" : "Ambil di toko"}</p>
         <p className="font-bold">{draft.date ? formatDateLong(draft.date) : ""} · {draft.slot}</p>
-        {delivery ? <p className="mt-2 border-t border-border pt-2 text-sm text-muted-foreground">{draft.name} · {draft.phone}<br />{draft.address}</p> : null}
+        <p className="mt-2 border-t border-border pt-2 text-sm text-muted-foreground">{draft.name} · {draft.phone}<br />{draft.email}{delivery ? <><br />{draft.address}</> : null}</p>
       </div>
       <div className={CARD}><ItemRows overview={overview} cart={draft.cart} /></div>
       <label className={cn(CARD, "block text-sm font-bold")}>Catatan untuk pastry chef (opsional)
@@ -346,32 +381,41 @@ function ReviewStep({ overview, draft, update, onNext }: { overview: Enabled; dr
 }
 
 // ───────────────────────── 5. bayar ─────────────────────────
-function PayStep({ overview, draft, update, username, onPaid, onLogin }: { overview: Enabled; draft: Draft; update: (p: Partial<Draft>) => void; username: string; onPaid: (orderId: string) => void; onLogin: () => void }) {
+function PayStep({ overview, draft, update, username, basePath, onPaid, onLogin }: { overview: Enabled; draft: Draft; update: (p: Partial<Draft>) => void; username?: string; basePath: string; onPaid: (orderId: string) => void; onLogin: () => void }) {
   const { customer, isAuthenticated, isLoading } = useCustomerAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const subtotal = cartSubtotal(draft.cart, overview.products);
   const total = orderTotal(subtotal, draft.fulfillment, overview.courierFee);
   const balance = customer?.walletBalance ?? 0;
-  const short = draft.method === "wallet" && balance < total;
+  const guest = !isAuthenticated || !customer;
+  const method: PayMethod = guest ? "mayar" : draft.method;
+  const short = method === "wallet" && balance < total;
   const navigate = useNavigate();
 
   const submit = async () => {
-    if (!customer || busy || !draft.date || !draft.slot) return;
+    if (busy || !draft.date || !draft.slot) return;
+    if (!validContact(draft)) { setError("Lengkapi nama, email, nomor WhatsApp, dan alamat (bila diantar)."); return; }
     setBusy(true);
     setError("");
     const delivery = draft.fulfillment === "delivery";
-    const recipientName = delivery ? draft.name : customer.name || draft.name;
-    const recipientPhone = delivery ? draft.phone : customer.phone || draft.phone;
-    const signature = orderSignature({ date: draft.date, cart: draft.cart, fulfillment: draft.fulfillment, slot: draft.slot, method: draft.method, name: recipientName, phone: recipientPhone, address: delivery ? draft.address : "" });
+    const recipientName = draft.name.trim();
+    const recipientPhone = draft.phone.trim();
+    const contactEmail = draft.email.trim().toLowerCase();
+    const signature = orderSignature({ date: draft.date, cart: draft.cart, fulfillment: draft.fulfillment, slot: draft.slot, method, name: `${recipientName}|${contactEmail}|${guest ? "g" : "m"}`, phone: recipientPhone, address: delivery ? draft.address : "" });
     let key = draft.key;
+    let guestToken = draft.guestToken;
+    if (guest && !guestToken) { guestToken = newGuestToken(); update({ guestToken }); }
     if (draft.keySig !== signature || !key) { key = crypto.randomUUID(); update({ key, keySig: signature }); }
     try {
       const order = await createBakeryOrder({
-        sourceId: customer.sourceId, email: customer.email, serviceDate: draft.date, items: cartItems(draft.cart), fulfillment: draft.fulfillment, slot: draft.slot,
-        recipientName, recipientPhone, address: delivery ? draft.address : "", note: draft.note, paymentMethod: draft.method, idempotencyKey: key,
-        returnUrl: `${window.location.origin}/${encodeURIComponent(username)}/djuni-bakery?step=selesai`,
+        sourceId: guest ? "" : customer?.sourceId ?? "", email: guest ? "" : customer?.email ?? "", serviceDate: draft.date, items: cartItems(draft.cart), fulfillment: draft.fulfillment, slot: draft.slot,
+        recipientName, recipientPhone, contactEmail, address: delivery ? draft.address.trim() : "", note: draft.note, paymentMethod: method, idempotencyKey: key,
+        guestToken: guest ? guestToken : undefined,
+        returnUrl: `${window.location.origin}${basePath}?step=selesai`,
       });
+      if (guest) rememberGuestOrder(order.orderId, guestToken);
+      saveContact({ name: recipientName, email: contactEmail, phone: recipientPhone, address: draft.address.trim() || readContact().address || "" });
       if (order.paymentMethod === "mayar" && order.invoiceUrl && order.status === "pending") { window.location.assign(order.invoiceUrl); return; }
       onPaid(order.orderId);
     } catch (submitError) {
@@ -381,21 +425,20 @@ function PayStep({ overview, draft, update, username, onPaid, onLogin }: { overv
   };
 
   if (isLoading) return <CustomerSectionSkeleton label="Menyiapkan pembayaran" />;
-  if (!isAuthenticated || !customer) {
-    return (
-      <div className={cn(CARD, "p-6 text-center")}>
-        <p className="font-display text-lg font-black">Masuk dulu untuk membayar</p>
-        <p className="mt-1 text-sm text-muted-foreground">Pesananmu tersimpan. Setelah masuk, kamu kembali ke langkah ini.</p>
-        <button type="button" onClick={onLogin} className="mt-4 min-h-12 w-full rounded-full bg-primary text-base font-bold text-primary-foreground">Masuk dengan Google</button>
-      </div>
-    );
-  }
+  const methods = guest
+    ? ([["mayar", "QRIS (Mayar)", "Semua e-wallet dan m-banking", ShoppingBag]] as const)
+    : ([["mayar", "QRIS (Mayar)", "Semua e-wallet dan m-banking", ShoppingBag], ["wallet", "Djiwa Pay", `Saldo ${formatRupiah(balance)}`, Wallet]] as const);
   return (
     <>
       <div className={cn(CARD, "text-center")}><p className="text-xs text-muted-foreground">Total bayar</p><p className="mt-1 font-display text-4xl font-black tabular-nums">{formatRupiah(total)}</p></div>
-      {([["mayar", "QRIS (Mayar)", "Semua e-wallet dan m-banking", ShoppingBag], ["wallet", "Djiwa Pay", `Saldo ${formatRupiah(balance)}`, Wallet]] as const).map(([value, label, hint, Icon]) => (
-        <button key={value} type="button" aria-pressed={draft.method === value} onClick={() => update({ method: value })} className={cn("flex w-full items-center gap-3 rounded-[20px] border-2 p-3 text-left", draft.method === value ? "border-primary bg-primary/5" : "border-border bg-card")}>
-          <span className={cn("h-5 w-5 shrink-0 rounded-full border-2", draft.method === value ? "border-primary bg-primary shadow-[inset_0_0_0_3px_white]" : "border-muted-foreground/50")} />
+      <div className={cn(CARD, "text-sm")}>
+        <p className="text-xs text-muted-foreground">Pemesan{guest ? " (tamu)" : ""}</p>
+        <p className="font-bold">{draft.name}</p>
+        <p className="text-muted-foreground">{draft.email} · {draft.phone}</p>
+      </div>
+      {methods.map(([value, label, hint, Icon]) => (
+        <button key={value} type="button" aria-pressed={method === value} onClick={() => update({ method: value })} className={cn("flex w-full items-center gap-3 rounded-[20px] border-2 p-3 text-left", method === value ? "border-primary bg-primary/5" : "border-border bg-card")}>
+          <span className={cn("h-5 w-5 shrink-0 rounded-full border-2", method === value ? "border-primary bg-primary shadow-[inset_0_0_0_3px_white]" : "border-muted-foreground/50")} />
           <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
           <span className="flex-1"><b>{label}</b><br /><span className="text-xs text-muted-foreground">{hint}</span></span>
           {value === "wallet" && balance < total ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">Saldo kurang</span> : null}
@@ -404,13 +447,14 @@ function PayStep({ overview, draft, update, username, onPaid, onLogin }: { overv
       {short ? <Notice tone="bad">Saldo kurang {formatRupiah(total - balance)}. Top up Djiwa Pay atau bayar dengan QRIS.</Notice> : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
       <p className="px-1 text-xs text-muted-foreground">Pre-order hanya bisa dibayar online. Bayar tunai di kasir tidak tersedia.</p>
+      {guest ? <button type="button" onClick={onLogin} className="px-1 text-left text-xs font-bold text-primary underline">Punya akun? Masuk untuk bayar pakai Djiwa Pay dan simpan riwayat</button> : null}
       <FixedDock>
         {short ? (
           <>
-            <Ghost onClick={() => navigate({ to: "/$username/saldo", params: { username } })}>Top up Djiwa Pay</Ghost>
+            <Ghost onClick={() => username ? navigate({ to: "/$username/saldo", params: { username } }) : onLogin()}>Top up Djiwa Pay</Ghost>
             <Primary onClick={() => update({ method: "mayar" })}>Ganti ke QRIS</Primary>
           </>
-        ) : <Primary onClick={() => void submit()} busy={busy}>{busy ? "Menyiapkan pembayaran…" : draft.method === "mayar" ? "Bayar dengan QRIS" : `Bayar ${formatRupiah(total)} dengan Djiwa Pay`}</Primary>}
+        ) : <Primary onClick={() => void submit()} busy={busy}>{busy ? "Menyiapkan pembayaran…" : method === "mayar" ? "Bayar dengan QRIS" : `Bayar ${formatRupiah(total)} dengan Djiwa Pay`}</Primary>}
       </FixedDock>
     </>
   );
@@ -442,17 +486,18 @@ function DoneStep({ orderId, onHistory, onHome, onRetry, onSettled }: { orderId:
   const [order, setOrder] = useState<Partial<BakeryOrder> | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [failed, setFailed] = useState(false);
-  const sourceId = customer?.sourceId ?? "";
-  const email = customer?.email ?? "";
+  const guestToken = guestTokenFor(orderId);
+  const sourceId = guestToken ? "" : customer?.sourceId ?? "";
+  const email = guestToken ? "" : customer?.email ?? "";
 
   useEffect(() => {
-    if (isLoading || !sourceId) return;
+    if (isLoading || (!sourceId && !guestToken)) return;
     let cancelled = false;
     let timer: number | undefined;
     const startedAt = Date.now();
     const tick = async () => {
       try {
-        const next = await fetchBakeryOrder({ sourceId, email, orderId });
+        const next = await fetchBakeryOrder(guestToken ? { guestToken, orderId } : { sourceId, email, orderId });
         if (cancelled) return;
         setOrder(next);
         setFailed(false);
@@ -465,10 +510,10 @@ function DoneStep({ orderId, onHistory, onHome, onRetry, onSettled }: { orderId:
     };
     void tick();
     return () => { cancelled = true; if (timer) window.clearTimeout(timer); };
-  }, [orderId, email, isLoading, sourceId, onSettled]);
+  }, [orderId, email, isLoading, sourceId, guestToken, onSettled]);
 
   if (isLoading || (!order && !failed)) return <CustomerSectionSkeleton label="Memeriksa pembayaran" />;
-  if (!sourceId) return <CustomerErrorState message="Masuk dengan akun yang sama untuk melihat pesananmu." onRetry={onHome} />;
+  if (!sourceId && !guestToken) return <CustomerErrorState message="Buka dari perangkat yang dipakai saat memesan, atau masuk dengan akun yang sama." onRetry={onHome} />;
   if (!order?.orderId) return <CustomerErrorState message="Pesanan tidak ditemukan. Periksa riwayat pesananmu." onRetry={onHistory} />;
 
   const paid = order.status && !["pending", "expired", "cancelled"].includes(order.status);
@@ -491,7 +536,8 @@ function DoneStep({ orderId, onHistory, onHome, onRetry, onSettled }: { orderId:
           <div className="mt-2 flex justify-between border-t border-border pt-2 text-lg font-extrabold"><span>Total lunas</span><span className="tabular-nums">{formatRupiah(order.total ?? 0)}</span></div>
         </div>
         <div className={CARD}><p className="mb-3 font-bold">Status pesanan</p><Tracker order={order} /></div>
-        <FixedDock><Primary onClick={onHistory}>Lihat riwayat</Primary><Ghost onClick={onHome}>Kembali ke beranda</Ghost></FixedDock>
+        {order.isGuest ? <Notice>Bukti bayar dikirim ke {order.customerEmail}. Simpan nomor pesanan {order.orderNo}.</Notice> : null}
+        <FixedDock>{order.isGuest ? null : <Primary onClick={onHistory}>Lihat riwayat</Primary>}<Ghost onClick={onHome}>Kembali ke beranda</Ghost></FixedDock>
       </>
     );
   }
@@ -529,7 +575,7 @@ function HistoryStep({ overview, onOpen }: { overview: Enabled; onOpen: (orderId
 }
 
 // ───────────────────────── alur ─────────────────────────
-export function BakeryFlow({ username, step, orderId }: { username: string; step?: Step; orderId?: string }) {
+export function BakeryFlow({ username, step, orderId }: { username?: string; step?: Step; orderId?: string }) {
   const navigate = useNavigate();
   const { overview, state, reload } = useBakery();
   const { draft, update, clear } = useDraft();
@@ -537,15 +583,18 @@ export function BakeryFlow({ username, step, orderId }: { username: string; step
   const current: Step = step ?? "tanggal";
   const leaving = useRef(false);
 
-  const go = useCallback((next: Step, replace = false) => navigate({ to: "/$username/djuni-bakery", params: { username }, search: { step: next }, replace }), [navigate, username]);
-  const goHome = useCallback(() => navigate({ to: "/$username", params: { username } }), [navigate, username]);
+  // Tanpa username (tautan publik /djuni-bakery) pelanggan tetap bisa memesan sebagai tamu.
+  const basePath = username ? `/${encodeURIComponent(username)}/djuni-bakery` : "/djuni-bakery";
+  const open = useCallback((search: BakerySearch, replace = false) => navigate({ to: basePath as never, search: search as never, replace }), [navigate, basePath]);
+  const go = useCallback((next: Step, replace = false) => open({ step: next }, replace), [open]);
+  const goHome = useCallback(() => navigate({ to: (username ? `/${encodeURIComponent(username)}` : "/") as never }), [navigate, username]);
 
   // Prefill kontak penerima dari profil, sekali.
   const prefilled = useRef(false);
   useEffect(() => {
     if (prefilled.current || !customer) return;
     prefilled.current = true;
-    update((prev) => ({ name: prev.name || customer.name || "", phone: prev.phone || customer.phone || "", address: prev.address || customer.address || "" }));
+    update((prev) => ({ name: prev.name || customer.name || "", email: prev.email || customer.email || "", phone: prev.phone || customer.phone || "", address: prev.address || customer.address || "" }));
   }, [customer, update]);
 
   // Langkah yang butuh data sebelumnya: kembali ke langkah yang tepat.
@@ -556,8 +605,8 @@ export function BakeryFlow({ username, step, orderId }: { username: string; step
     if (current !== "tanggal" && !dayOk) { clear(); go("tanggal", true); return; }
     if (["ambil", "alamat", "review", "bayar"].includes(current) && cartQuantity(draft.cart) === 0) go("menu", true);
     else if (["alamat", "review", "bayar"].includes(current) && !draft.slot) go("ambil", true);
-    else if (["review", "bayar"].includes(current) && draft.fulfillment === "delivery" && !validDeliveryContact(draft.name, draft.phone, draft.address)) go("alamat", true);
-  }, [enabled, current, dayOk, draft.cart, draft.slot, draft.fulfillment, draft.name, draft.phone, draft.address, clear, go]);
+    else if (["review", "bayar"].includes(current) && !validContact(draft)) go("alamat", true);
+  }, [enabled, current, dayOk, draft, clear, go]);
 
   // Kuota bisa berubah saat pelanggan memilih: jumlah di keranjang tidak boleh melebihi sisa terbaru.
   useEffect(() => {
@@ -584,7 +633,7 @@ export function BakeryFlow({ username, step, orderId }: { username: string; step
     navigate({ to: "/masuk", search: { next: "djuni-bakery" } as never });
   };
 
-  const historyRight = isAuthenticated ? (
+  const historyRight = isAuthenticated && username ? (
     <button type="button" onClick={() => go("riwayat")} aria-label="Pesanan saya" className="flex h-11 w-11 items-center justify-center rounded-full bg-muted/70"><History className="h-5 w-5" /></button>
   ) : undefined;
 
@@ -593,10 +642,10 @@ export function BakeryFlow({ username, step, orderId }: { username: string; step
   if (!overview.enabled) return <Shell title="Djuni Bakery" onBack={goHome}><div className={cn(CARD, "p-6 text-center")}><p className="font-display text-lg font-black">Segera hadir</p><p className="mt-1 text-sm text-muted-foreground">Pre-order Djuni Bakery belum dibuka. Pantau terus ya.</p></div></Shell>;
 
   const ov = overview;
-  const titles: Record<Step, string> = { tanggal: "Pilih tanggal", menu: "Pilih pastry", ambil: "Ambil atau antar", alamat: "Antar ke mana?", review: "Review pesanan", bayar: "Pembayaran", selesai: "Status pesanan", riwayat: "Pesanan saya" };
+  const titles: Record<Step, string> = { tanggal: "Pilih tanggal", menu: "Pilih pastry", ambil: "Ambil atau antar", alamat: draft.fulfillment === "delivery" ? "Data & alamat" : "Data pemesan", review: "Review pesanan", bayar: "Pembayaran", selesai: "Status pesanan", riwayat: "Pesanan saya" };
   const back: Record<Step, () => void> = {
     tanggal: goHome, menu: () => go("tanggal"), ambil: () => go("menu"), alamat: () => go("ambil"),
-    review: () => go(draft.fulfillment === "delivery" ? "alamat" : "ambil"), bayar: () => go("review"), selesai: goHome, riwayat: () => go("tanggal"),
+    review: () => go("alamat"), bayar: () => go("review"), selesai: goHome, riwayat: () => go("tanggal"),
   };
 
   let content: ReactNode;
@@ -608,7 +657,7 @@ export function BakeryFlow({ username, step, orderId }: { username: string; step
       content = <MenuStep overview={ov} draft={draft} onQty={onQty} onNext={() => go("ambil")} />;
       break;
     case "ambil":
-      content = <FulfilStep overview={ov} draft={{ ...draft, slot: draft.slot }} update={update} onChangeDate={() => go("tanggal")} onNext={() => go(draft.fulfillment === "delivery" ? "alamat" : "review")} />;
+      content = <FulfilStep overview={ov} draft={{ ...draft, slot: draft.slot }} update={update} onChangeDate={() => go("tanggal")} onNext={() => go("alamat")} />;
       break;
     case "alamat":
       content = <AddressStep overview={ov} draft={draft} update={update} onNext={() => go("review")} />;
@@ -617,7 +666,7 @@ export function BakeryFlow({ username, step, orderId }: { username: string; step
       content = <ReviewStep overview={ov} draft={draft} update={update} onNext={() => go("bayar")} />;
       break;
     case "bayar":
-      content = <PayStep overview={ov} draft={draft} update={update} username={username} onLogin={login} onPaid={(id) => { leaving.current = true; clear(); void reload(); navigate({ to: "/$username/djuni-bakery", params: { username }, search: { step: "selesai", o: id }, replace: true }); }} />;
+      content = <PayStep overview={ov} draft={draft} update={update} username={username} basePath={basePath} onLogin={login} onPaid={(id) => { leaving.current = true; clear(); void reload(); open({ step: "selesai", o: id }, true); }} />;
       break;
     case "selesai":
       content = orderId
@@ -625,7 +674,7 @@ export function BakeryFlow({ username, step, orderId }: { username: string; step
         : <CustomerErrorState message="Pesanan tidak ditemukan." onRetry={() => go("riwayat")} />;
       break;
     case "riwayat":
-      content = <HistoryStep overview={ov} onOpen={(id) => navigate({ to: "/$username/djuni-bakery", params: { username }, search: { step: "selesai", o: id } })} />;
+      content = <HistoryStep overview={ov} onOpen={(id) => open({ step: "selesai", o: id })} />;
       break;
   }
 

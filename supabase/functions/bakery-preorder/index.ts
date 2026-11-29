@@ -30,6 +30,21 @@ async function ownedCustomer(sourceId: string, email: string) {
   return data;
 }
 
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const digits = (value: string) => value.replace(/\D/g, "");
+
+async function sha256Hex(value: string) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Token tamu dibuat acak di browser; server hanya menyimpan hash-nya.
+async function guestTokenHash(value: unknown) {
+  const token = text(value);
+  if (!/^[A-Za-z0-9_-]{24,128}$/.test(token)) throw new Error("Sesi tamu tidak valid. Muat ulang halaman lalu coba lagi.");
+  return await sha256Hex(token);
+}
+
 function safeReturnUrl(value: unknown, orderId: string): string | undefined {
   const raw = text(value);
   if (!raw) return undefined;
@@ -73,7 +88,7 @@ async function payWithWallet(order: Json, customerId: string) {
   return { orderId, status: "paid", paymentMethod: "wallet", total };
 }
 
-async function createMayarInvoice(order: Json, customer: Json, email: string, body: Json) {
+async function createMayarInvoice(order: Json, buyer: { name: string; email: string; phone: string; customerId: string }, body: Json) {
   const orderId = String(order.orderId);
   const items = (order.items as Array<Json>).map((i) => ({ quantity: Number(i.qty), rate: Number(i.unitPrice), description: `Djuni Bakery · ${text(i.name)} (1 loyang)` }));
   if (Number(order.deliveryFee) > 0) items.push({ quantity: 1, rate: Number(order.deliveryFee), description: "Djuni Bakery · ongkir kurir" });
@@ -82,19 +97,20 @@ async function createMayarInvoice(order: Json, customer: Json, email: string, bo
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceRoleKey}`, apikey: serviceRoleKey },
     body: JSON.stringify({
       action: "create-invoice",
-      name: text(customer.name) || "Pelanggan Djiwa",
-      email,
-      mobile: text(order.recipientPhone) || text(customer.phone),
+      name: buyer.name || "Pelanggan Djiwa",
+      email: buyer.email,
+      mobile: buyer.phone,
       redirectUrl: safeReturnUrl(body.returnUrl, orderId),
       description: `Djuni Bakery ${text(order.orderNo)} · ${order.loyang} loyang`,
       expiredAt: String(order.reservedUntil),
-      extraData: { bakeryOrderId: orderId, customerId: text(body.sourceId) },
+      // Mayar menolak nilai extraData kosong: kirim customerId hanya untuk pelanggan terdaftar.
+      extraData: buyer.customerId ? { bakeryOrderId: orderId, customerId: buyer.customerId } : { bakeryOrderId: orderId },
       items,
     }),
   });
   const invoice: any = await response.json().catch(() => ({}));
   if (!response.ok || !invoice?.data?.id || !invoice?.data?.link) {
-    await rpc("bakery_cancel_pending", { p_order_id: orderId, p_customer_id: text(body.sourceId) });
+    await db.from("bakery_orders").update({ status: "cancelled", updated_by: "invoice_failed" }).eq("order_id", orderId).eq("status", "pending");
     const detail = invoice?.error && typeof invoice.error === "object" ? invoice.error.message : invoice?.messages || invoice?.message;
     throw new Error(typeof detail === "string" && detail.trim() ? detail : "Gagal menyiapkan pembayaran. Silakan coba lagi.");
   }
@@ -105,29 +121,41 @@ async function createMayarInvoice(order: Json, customer: Json, email: string, bo
 async function createOrder(body: Json) {
   const sourceId = text(body.sourceId);
   const email = text(body.email);
-  const customer = await ownedCustomer(sourceId, email);
-  const method = text(body.paymentMethod) === "wallet" ? "wallet" : "mayar";
+  const isGuest = !sourceId || !email;
+  const customer = isGuest ? null : await ownedCustomer(sourceId, email);
+  const buyerEmail = (isGuest ? text(body.contactEmail) : text(body.contactEmail) || text(customer?.email)).toLowerCase();
+  const recipientName = text(body.recipientName) || text(customer?.name);
+  const recipientPhone = text(body.recipientPhone) || text(customer?.phone);
+  if (!recipientName) throw new Error("Nama pemesan wajib diisi");
+  if (!EMAIL_RE.test(buyerEmail)) throw new Error("Email pemesan wajib diisi dengan benar");
+  if (digits(recipientPhone).length < 9) throw new Error("Nomor WhatsApp wajib diisi dengan benar");
+  if (text(body.fulfillment) === "delivery" && !text(body.address)) throw new Error("Alamat pengantaran wajib diisi");
+  const tokenHash = isGuest ? await guestTokenHash(body.guestToken) : null;
+  const method = !isGuest && text(body.paymentMethod) === "wallet" ? "wallet" : "mayar";
   const key = text(body.idempotencyKey) || crypto.randomUUID();
   const order = await rpc<Json>("bakery_create_order", {
-    p_customer_id: sourceId, p_service_date: text(body.serviceDate), p_items: Array.isArray(body.items) ? body.items : [],
-    p_fulfillment: text(body.fulfillment), p_slot: text(body.slot), p_recipient_name: text(body.recipientName) || text(customer.name),
-    p_recipient_phone: text(body.recipientPhone) || text(customer.phone), p_address: text(body.address), p_note: text(body.note),
-    p_payment_method: method, p_idempotency_key: key,
+    p_customer_id: isGuest ? null : sourceId, p_service_date: text(body.serviceDate), p_items: Array.isArray(body.items) ? body.items : [],
+    p_fulfillment: text(body.fulfillment), p_slot: text(body.slot), p_recipient_name: recipientName,
+    p_recipient_phone: recipientPhone, p_address: text(body.address), p_note: text(body.note),
+    p_payment_method: method, p_idempotency_key: key, p_customer_email: buyerEmail, p_guest_token_hash: tokenHash,
   });
   const orderId = String(order.orderId);
   // Pengulangan permintaan yang sama: kembalikan hasil yang sudah ada.
   if (order.status !== "pending") return { orderId, status: order.status, paymentMethod: order.paymentMethod, total: order.total };
   if (method === "mayar" && order.invoiceUrl) return { orderId, status: "pending", paymentMethod: "mayar", invoiceUrl: order.invoiceUrl, total: order.total };
-  return method === "wallet" ? await payWithWallet(order, sourceId) : await createMayarInvoice(order, customer, email, body);
+  if (method === "wallet") return await payWithWallet(order, sourceId);
+  return await createMayarInvoice(order, { name: recipientName, email: buyerEmail, phone: recipientPhone, customerId: isGuest ? "" : sourceId }, body);
 }
 
 async function orderStatus(body: Json) {
+  if (body.guestToken) return await rpc("bakery_guest_order_status", { p_order_id: text(body.orderId), p_token_hash: await guestTokenHash(body.guestToken) });
   const sourceId = text(body.sourceId);
   await ownedCustomer(sourceId, text(body.email));
   return await rpc("bakery_order_status", { p_order_id: text(body.orderId), p_customer_id: sourceId });
 }
 
 async function cancelPending(body: Json) {
+  if (body.guestToken) return await rpc("bakery_guest_cancel_pending", { p_order_id: text(body.orderId), p_token_hash: await guestTokenHash(body.guestToken) });
   const sourceId = text(body.sourceId);
   await ownedCustomer(sourceId, text(body.email));
   return await rpc("bakery_cancel_pending", { p_order_id: text(body.orderId), p_customer_id: sourceId });

@@ -11,6 +11,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as DjuniBakeryRouteImport } from './routes/djuni-bakery'
 import { Route as DaftarRouteImport } from './routes/daftar'
 import { Route as UsernameRouteRouteImport } from './routes/$username/route'
 import { Route as IndexRouteImport } from './routes/index'
@@ -36,6 +37,11 @@ const MasukLazyRoute = MasukLazyRouteImport.update({
   path: '/masuk',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/masuk.lazy').then((d) => d.Route))
+const DjuniBakeryRoute = DjuniBakeryRouteImport.update({
+  id: '/djuni-bakery',
+  path: '/djuni-bakery',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/djuni-bakery.lazy').then((d) => d.Route))
 const DaftarRoute = DaftarRouteImport.update({
   id: '/daftar',
   path: '/daftar',
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
+  '/djuni-bakery': typeof DjuniBakeryRoute
   '/masuk': typeof MasukLazyRoute
   '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
+  '/djuni-bakery': typeof DjuniBakeryRoute
   '/masuk': typeof MasukLazyRoute
   '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
+  '/djuni-bakery': typeof DjuniBakeryRoute
   '/masuk': typeof MasukLazyRoute
   '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
@@ -217,6 +226,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$username'
     | '/daftar'
+    | '/djuni-bakery'
     | '/masuk'
     | '/$username/djuni-bakery'
     | '/$username/favorit'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$username'
     | '/daftar'
+    | '/djuni-bakery'
     | '/masuk'
     | '/$username/djuni-bakery'
     | '/$username/favorit'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$username'
     | '/daftar'
+    | '/djuni-bakery'
     | '/masuk'
     | '/$username/djuni-bakery'
     | '/$username/favorit'
@@ -278,6 +290,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   UsernameRouteRoute: typeof UsernameRouteRouteWithChildren
   DaftarRoute: typeof DaftarRoute
+  DjuniBakeryRoute: typeof DjuniBakeryRoute
   MasukLazyRoute: typeof MasukLazyRoute
 }
 
@@ -288,6 +301,13 @@ declare module '@tanstack/react-router' {
       path: '/masuk'
       fullPath: '/masuk'
       preLoaderRoute: typeof MasukLazyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/djuni-bakery': {
+      id: '/djuni-bakery'
+      path: '/djuni-bakery'
+      fullPath: '/djuni-bakery'
+      preLoaderRoute: typeof DjuniBakeryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/daftar': {
@@ -463,6 +483,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   UsernameRouteRoute: UsernameRouteRouteWithChildren,
   DaftarRoute: DaftarRoute,
+  DjuniBakeryRoute: DjuniBakeryRoute,
   MasukLazyRoute: MasukLazyRoute,
 }
 export const routeTree = rootRouteImport

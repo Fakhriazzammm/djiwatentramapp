@@ -15,6 +15,8 @@ export type BakeryOrder = {
   slot: string;
   recipientName: string;
   recipientPhone: string | null;
+  customerEmail?: string | null;
+  isGuest?: boolean;
   address: string | null;
   note: string | null;
   subtotal: number;
@@ -136,4 +138,14 @@ export function orderSignature(input: { date: string; cart: Cart; fulfillment: B
 
 export function validDeliveryContact(name: string, phone: string, address: string) {
   return name.trim().length > 0 && phone.replace(/\D/g, "").length >= 9 && address.trim().length > 0;
+}
+
+export function validEmail(email: string) {
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+}
+
+/** Data pemesan lengkap: nama, email, WhatsApp; alamat wajib bila diantar. */
+export function validContact(input: { name: string; email: string; phone: string; address: string; fulfillment: BakeryFulfillment }) {
+  return input.name.trim().length > 0 && validEmail(input.email) && input.phone.replace(/\D/g, "").length >= 9
+    && (input.fulfillment !== "delivery" || input.address.trim().length > 0);
 }

@@ -1,7 +1,7 @@
 import { invokeEdgeFunction } from "@/lib/api-helper";
 import type { BakeryFulfillment, BakeryOrder, BakeryOverview } from "@/lib/bakery-logic";
 
-type Identity = { sourceId?: string | null; email?: string | null };
+type Identity = { sourceId?: string | null; email?: string | null; guestToken?: string | null };
 type Wrapped<T> = { result?: T };
 
 export async function fetchBakery(identity: Identity): Promise<BakeryOverview> {
@@ -21,6 +21,10 @@ export type CreateBakeryOrderInput = Identity & {
   paymentMethod: "mayar" | "wallet";
   idempotencyKey: string;
   returnUrl: string;
+  /** Email pemesan (wajib untuk semua, termasuk tamu). */
+  contactEmail: string;
+  /** Token acak milik tamu; hanya dikirim bila belum masuk. */
+  guestToken?: string;
 };
 
 export type CreatedBakeryOrder = { orderId: string; status: string; paymentMethod: "mayar" | "wallet"; invoiceUrl?: string; total: number };

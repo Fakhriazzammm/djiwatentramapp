@@ -33,9 +33,12 @@ export function buildTelegramMessage(event: OutboxEvent): TelegramMessage | null
       const transaction = [
         `${HEADER} · Pesanan baru lunas`,
         `No: ${str(p.orderNo)}`,
-        `Pelanggan: ${str(p.customerName) || "-"}`,
+        `Pelanggan: ${str(p.customerName) || "-"}${p.isGuest === true ? " (tamu)" : ""}`,
+        `Email: ${str(p.customerEmail) || "-"}`,
+        `WhatsApp: ${str(p.recipientPhone) || "-"}`,
         ...base,
         ...(delivery ? [`Penerima: ${str(p.recipientName)} · ${str(p.recipientPhone) || "-"}`, `Alamat: ${str(p.address) || "-"}`] : []),
+        ...(str(p.note) ? [`Catatan: ${str(p.note)}`] : []),
         "Pesanan:", ...itemLines(p.items),
         `Subtotal ${rupiah(p.subtotal)}${num(p.deliveryFee) > 0 ? ` + ongkir ${rupiah(p.deliveryFee)}` : ""}`,
         `Total ${rupiah(p.total)} (${method})`,
