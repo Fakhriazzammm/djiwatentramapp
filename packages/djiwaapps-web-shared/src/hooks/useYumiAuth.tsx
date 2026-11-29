@@ -14,7 +14,9 @@ import {
 	type YumiSessionUser,
 	type YumiValidatedSession,
 	validateYumiSession,
+	ensureSupabaseSessionForYumi,
 } from "../lib/yumi-auth-client";
+import { createClient } from "../lib/client";
 
 const SESSION_KEY = "yumi_session_token";
 
@@ -107,6 +109,34 @@ export function YumiAuthProvider({ children }: { children: ReactNode }) {
 			cancelled = true;
 		};
 	}, [refreshSession, token]);
+
+	// Jaga sesi Supabase tetap ada selama token Yumi sah. Bila hilang (refresh
+	// gagal, SIGNED_OUT dari tab lain), pulihkan lewat server agar POS tidak
+	// diam-diam berjalan sebagai `anon`.
+	useEffect(() => {
+		if (typeof window === "undefined" || !token || !session) return;
+		let running = false;
+		const ensure = () => {
+			if (running || isLoggingOutRef.current) return;
+			running = true;
+			void ensureSupabaseSessionForYumi(token)
+				.catch((error) => console.warn("[yumi-auth] Supabase session restore failed", error))
+				.finally(() => { running = false; });
+		};
+		const { data: sub } = createClient().auth.onAuthStateChange((event, nextSession) => {
+			if (event === "SIGNED_OUT" || !nextSession) setTimeout(ensure, 0);
+		});
+		const onVisible = () => { if (document.visibilityState === "visible") ensure(); };
+		document.addEventListener("visibilitychange", onVisible);
+		window.addEventListener("online", ensure);
+		const interval = window.setInterval(ensure, 5 * 60_000);
+		return () => {
+			sub.subscription.unsubscribe();
+			document.removeEventListener("visibilitychange", onVisible);
+			window.removeEventListener("online", ensure);
+			window.clearInterval(interval);
+		};
+	}, [token, session]);
 
 	useEffect(() => {
 		if (typeof window === "undefined") return;

@@ -313,28 +313,7 @@ async function loginWithPin(payload: JsonRecord) {
 
 	await restUpdate("yumi_users", { last_login_at: new Date().toISOString() }, "source_id", user.source_id);
 
-	// --- START: Supabase Auth dual session ---
-	let supabaseAccessToken: string | null = null;
-	let supabaseRefreshToken: string | null = null;
-
-	try {
-		const authUsers = await restQuery("yumi_users", "auth_user_id, email", {
-			eq: { column: "source_id", value: user.source_id },
-			limit: 1,
-		});
-		const userRecord = authUsers?.[0];
-		const email = toTrimmedString(userRecord?.email);
-
-		if (userRecord?.auth_user_id && email) {
-			const session = await issueSupabaseSession(email);
-			supabaseAccessToken = session.accessToken;
-			supabaseRefreshToken = session.refreshToken;
-		}
-	} catch (sessionErr) {
-		console.warn("[yumi-auth] Failed to create Supabase session:", sessionErr);
-		// Non-fatal — custom token tetap return
-	}
-	// --- END: Supabase Auth dual session ---
+	const { supabaseAccessToken, supabaseRefreshToken } = await issueSupabaseSessionForUser(user.source_id);
 
 	return {
 		token,
@@ -350,6 +329,27 @@ async function loginWithPin(payload: JsonRecord) {
 		supabaseAccessToken,
 		supabaseRefreshToken,
 	};
+}
+
+// Sesi Supabase Auth (role `authenticated`) untuk user Yumi. Non-fatal: bila
+// gagal, token Yumi tetap berlaku tetapi akses data browser akan jatuh ke anon.
+async function issueSupabaseSessionForUser(userSourceId: string) {
+	try {
+		const authUsers = await restQuery("yumi_users", "auth_user_id, email", {
+			eq: { column: "source_id", value: userSourceId },
+			limit: 1,
+		});
+		const userRecord = authUsers?.[0];
+		const email = toTrimmedString(userRecord?.email);
+		if (userRecord?.auth_user_id && email) {
+			const session = await issueSupabaseSession(email);
+			return { supabaseAccessToken: session.accessToken, supabaseRefreshToken: session.refreshToken };
+		}
+		console.warn("[yumi-auth] User has no linked auth user/email; Supabase session not issued:", userSourceId);
+	} catch (sessionErr) {
+		console.warn("[yumi-auth] Failed to create Supabase session:", sessionErr);
+	}
+	return { supabaseAccessToken: null as string | null, supabaseRefreshToken: null as string | null };
 }
 
 async function validateSession(payload: JsonRecord) {
@@ -393,7 +393,14 @@ async function validateSession(payload: JsonRecord) {
 
 	await restUpdate("yumi_sessions", { last_seen_at: new Date().toISOString() }, "token", token);
 
+	// Browser kehilangan sesi Supabase (refresh token gagal/terhapus) sementara
+	// token Yumi masih sah: terbitkan ulang supaya query tidak jatuh ke `anon`.
+	const supabaseTokens = payload.reissueSupabaseSession === true
+		? await issueSupabaseSessionForUser(user.source_id)
+		: {};
+
 	return {
+		...supabaseTokens,
 		session: {
 			user: {
 				_id: user.source_id,

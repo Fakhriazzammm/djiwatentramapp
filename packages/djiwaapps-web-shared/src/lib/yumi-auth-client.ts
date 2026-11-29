@@ -290,6 +290,47 @@ export async function loginWithYumiPin(userId: string, pin: string) {
  *  - throw   → gagal menghubungi/menjalankan validasi (offline, 5xx, dsb).
  *              Pemanggil TIDAK boleh menghapus sesi, cukup coba lagi nanti.
  */
+/**
+ * Token Yumi berlaku 24 jam, tetapi sesi Supabase di browser bisa hilang lebih
+ * dulu (refresh token gagal/dirotasi tab lain/storage dibersihkan). Tanpa sesi
+ * itu semua query berjalan sebagai `anon` dan gagal dengan
+ * "permission denied for table orders". Cek apakah sesi masih bisa dipakai.
+ */
+async function hasUsableSupabaseSession() {
+	try {
+		const supabase = createClient();
+		const { data } = await supabase.auth.getSession();
+		const session = data.session;
+		if (!session?.access_token) return false;
+		const expiresAtMs = (session.expires_at ?? 0) * 1000;
+		if (expiresAtMs > Date.now() + 60_000) return true;
+		const { data: refreshed, error } = await supabase.auth.refreshSession();
+		return !error && Boolean(refreshed.session?.access_token);
+	} catch {
+		return false;
+	}
+}
+
+async function applySupabaseSession(accessToken: string, refreshToken: string) {
+	try {
+		const supabase = createClient();
+		await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+	} catch (sessionErr) {
+		console.warn("[yumi-auth] Failed to restore Supabase session:", sessionErr);
+	}
+}
+
+/**
+ * Pulihkan sesi Supabase bila hilang selagi token Yumi masih sah.
+ * Mengembalikan true bila setelahnya ada sesi yang bisa dipakai.
+ */
+export async function ensureSupabaseSessionForYumi(token: string | null) {
+	if (!token || token.startsWith(LEGACY_LOCAL_TOKEN_PREFIX)) return false;
+	if (await hasUsableSupabaseSession()) return true;
+	const session = await validateYumiSession(token);
+	return Boolean(session) && (await hasUsableSupabaseSession());
+}
+
 export async function validateYumiSession(token: string) {
 	// Token "local session" lawas tidak bertanda tangan → selalu tolak.
 	if (token.startsWith(LEGACY_LOCAL_TOKEN_PREFIX)) {
@@ -300,10 +341,20 @@ export async function validateYumiSession(token: string) {
 	// ke server agar tidak melakukan request GoTrue /user redundan sesaat setelah
 	// loginWithYumiPin() men-set Supabase session. Pemulihan Supabase session saat
 	// custom token tidak ada ditangani terpisah oleh YumiAuthProvider.
-	const data = await invokeAuth<{ session: YumiValidatedSession | null }>({
+	const needsSupabaseSession = !(await hasUsableSupabaseSession());
+	const data = await invokeAuth<{
+		session: YumiValidatedSession | null;
+		supabaseAccessToken?: string | null;
+		supabaseRefreshToken?: string | null;
+	}>({
 		action: "validateSession",
 		token,
+		reissueSupabaseSession: needsSupabaseSession,
 	});
+
+	if (data.session && data.supabaseAccessToken && data.supabaseRefreshToken) {
+		await applySupabaseSession(data.supabaseAccessToken, data.supabaseRefreshToken);
+	}
 
 	return data.session ?? null;
 }

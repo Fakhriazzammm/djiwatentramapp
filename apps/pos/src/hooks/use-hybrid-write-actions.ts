@@ -2568,6 +2568,10 @@ export function useHybridCreateOrder() {
 					.select("source_id,status,total_amount")
 					.eq("idempotency_key", idempotencyKey)
 					.maybeSingle();
+				if (existingError?.code === "42501") {
+					// Sesi Supabase kasir hilang → request berjalan sebagai anon.
+					throw new Error("Sesi kasir terputus dari server. Muat ulang halaman atau login ulang, lalu coba lagi.");
+				}
 				if (existingError) throw existingError;
 				if (existingOrder?.source_id) {
 					await assertOrderRetryAcknowledgement(pos, existingOrder, {
