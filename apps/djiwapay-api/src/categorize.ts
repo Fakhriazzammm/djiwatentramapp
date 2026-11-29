@@ -3,10 +3,11 @@ import type { Hono } from "hono";
 import { extractJson } from "./receipt.js";
 import { groupKey, merchantKey, redact } from "./mail/extract.js";
 import type { Q, Tx } from "./sync.js";
+import { noThinking } from "./mail/llm.js";
 
 /** Measured on 12 real transactions: 1.8 s and about Rp 0.1 per transaction with thinking off (20 s with it on). */
 export const CATEGORIZE_MODEL = "qwen3.7-flash";
-export const CATEGORIZE_FALLBACK = "gemini-3-1-flash-lite";
+export const CATEGORIZE_FALLBACK = "qwen3.8-flash";   // gemini-3-1-flash-lite was removed from the gateway
 export const MIN_CONFIDENCE = 0.8;
 export const MAX_ITEMS = 20;
 export const DEFAULT_DAILY_CALLS = 30;
@@ -64,7 +65,7 @@ export type AiOpts = { key: string; base?: string; fetchImpl?: typeof fetch };
 async function ask(o: AiOpts, model: string, system: string, items: Item[], shots: string[]): Promise<string> {
   const f = o.fetchImpl ?? fetch, base = o.base ?? "https://ai.helipod.io/v1";
   const user = JSON.stringify({ ...(shots.length ? { contoh_pilihan_pengguna: shots } : {}), items: items.map((i) => ({ key: i.key, text: clean(i.text), ...(i.amount ? { amount: Math.round(i.amount) } : {}), kind: i.kind })) });
-  const res = await f(`${base}/chat/completions`, { method: "POST", signal: AbortSignal.timeout(30_000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${o.key}` }, body: JSON.stringify({ model, temperature: 0, max_tokens: 1500, ...(model === CATEGORIZE_MODEL ? { enable_thinking: false } : {}), messages: [{ role: "system", content: system }, { role: "user", content: user }] }) });
+  const res = await f(`${base}/chat/completions`, { method: "POST", signal: AbortSignal.timeout(30_000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${o.key}` }, body: JSON.stringify({ model, temperature: 0, max_tokens: 1500, ...noThinking(model), messages: [{ role: "system", content: system }, { role: "user", content: user }] }) });
   if (!res.ok) throw new Error(`AI_${res.status}`);
   const body = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
   const c = body.choices?.[0]?.message?.content;

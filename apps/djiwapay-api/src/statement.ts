@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import { extractJson } from "./receipt.js";
 import { redact } from "./mail/extract.js";
-import { MAIL_MODEL } from "./mail/llm.js";
+import { MAIL_MODEL, noThinking } from "./mail/llm.js";
 
 /** Bank statement (rekening koran / e-statement): the app reads the PDF on the phone and sends the text here; a model turns it into rows.
  *  Account numbers are masked to the last four digits before the text leaves this server. Nothing of the statement is stored. */
@@ -37,7 +37,7 @@ export async function parseStatement(text: string, o: Opts): Promise<ParsedState
   const safe = redact(text.slice(0, MAX_TEXT)), head = safe.slice(0, HEAD), chunks = chunkText(safe).slice(0, 40);
   const one = async (part: string, i: number) => {
     const res = await f(`${base}/chat/completions`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${o.key}` },
-      body: JSON.stringify({ model, temperature: 0, max_tokens: 7000, messages: [{ role: "system", content: STATEMENT_PROMPT }, { role: "user", content: `${i ? `(Bagian ${i + 1}. Judul statement untuk konteks tahun dan bank:\n${head}\n---)\n` : ""}${part}` }] }) });
+      body: JSON.stringify({ model, ...noThinking(model), temperature: 0, max_tokens: 7000, messages: [{ role: "system", content: STATEMENT_PROMPT }, { role: "user", content: `${i ? `(Bagian ${i + 1}. Judul statement untuk konteks tahun dan bank:\n${head}\n---)\n` : ""}${part}` }] }) });
     if (!res.ok) throw new Error(`AI ${res.status}`);
     const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return extractJson(body.choices?.[0]?.message?.content ?? "") as Record<string, unknown>;

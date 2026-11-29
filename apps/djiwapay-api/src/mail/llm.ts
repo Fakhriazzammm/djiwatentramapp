@@ -9,18 +9,20 @@ export const MAIL_PROMPT = `Kamu membaca email notifikasi pembayaran bank atau e
 export type LlmOpts = { key: string; model?: string; base?: string; fetchImpl?: typeof fetch };
 
 /**
- * Text-only reads: measured on real bank mail at ~1.5 s each with valid JSON (gemini-3-1-flash-lite),
- * against 13-25 s for qwen3.7-flash - and a failed import spends one call per unsure mail.
+ * Text-only reads. gemini-3-1-flash-lite was removed from the Helipod gateway (model_not_found);
+ * qwen3.8-flash with thinking off answers valid JSON in ~2.5 s. A failed import spends one call per unsure mail.
  * MAIL_LLM_MODEL overrides it without a deploy.
  */
-export const MAIL_MODEL = "gemini-3-1-flash-lite";
+export const MAIL_MODEL = "qwen3.8-flash";
+/** Qwen models think by default, which is slow and can eat the whole token budget; these short JSON tasks need no thinking. */
+export const noThinking = (model: string) => (model.startsWith("qwen") ? { enable_thinking: false } : {});
 
 export function makeLlm(o: LlmOpts) {
   const f = o.fetchImpl ?? fetch, base = o.base ?? "https://ai.helipod.io/v1", model = o.model ?? MAIL_MODEL;
   return async (subject: string, text: string, from: string): Promise<Extracted | null> => {
     const res = await f(`${base}/chat/completions`, {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${o.key}` },
-      body: JSON.stringify({ model, temperature: 0, max_tokens: 1800, messages: [{ role: "system", content: MAIL_PROMPT }, { role: "user", content: `Dari: ${from}\nJudul: ${subject}\n\n${redact(text).slice(0, 16000)}` }] }),
+      body: JSON.stringify({ model, ...noThinking(model), temperature: 0, max_tokens: 1800, messages: [{ role: "system", content: MAIL_PROMPT }, { role: "user", content: `Dari: ${from}\nJudul: ${subject}\n\n${redact(text).slice(0, 16000)}` }] }),
     });
     if (!res.ok) return null;
     const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
