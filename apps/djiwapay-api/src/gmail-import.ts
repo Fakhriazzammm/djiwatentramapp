@@ -1,6 +1,7 @@
 /** Import of old Gmail mail. The scan walks back through the mailbox in time windows, stages what it can read, and waits for the user to
  *  look at a preview. Only the commit turns staged mail into entries, and a whole import can be undone. */
-import { accessToken, googleReason, type Fetch, type GoogleCfg } from "./google.js";
+import { googleReason, type Fetch, type GoogleCfg } from "./google.js";
+import { openMailbox } from "./gmail-accounts.js";
 import { RULES_VERSION } from "./mail/extract.js";
 import { ISSUERS } from "./mail/issuers.js";
 import { senderQuery } from "./gmail.js";
@@ -14,15 +15,16 @@ const DAY = 86400_000, EVERYTHING_SINCE = Date.UTC(2010, 0, 1);
 const TICK_BUDGET_MS = 8000, PAGE = 50, TRANSFER_MS = 15 * 60_000;
 export type ImportDeps = { db: Tx; cfg: GoogleCfg; pipeline: PipelineDeps; toMail: (raw: Buffer, ctx: MailCtx) => Promise<RawMail>; f?: Fetch; now?: () => Date; budgetMs?: number; test?: boolean };
 
-export type ImportOpts = { /** Start where the last finished import stopped, so only new old-mail is read. */ sinceLast?: boolean; /** Only these banks, e-wallets and billers (issuer ids). */ issuers?: string[] };
+export type ImportOpts = { /** Extra inbox to read (gmail_accounts.id); omitted = the main Google connection. */ accountId?: string | null; /** Start where the last finished import stopped, so only new old-mail is read. */ sinceLast?: boolean; /** Only these banks, e-wallets and billers (issuer ids). */ issuers?: string[] };
 export async function createImport(db: Tx, userId: string, days: number, now = new Date(), opts: ImportOpts = {}) {
   const period = [0, 30, 90, 180, 365].includes(days) ? days : 90;
   const only = (opts.issuers ?? []).filter((i) => ISSUERS.some((x) => x.id === i)).slice(0, 20);
   return db.tx(async (q) => {
     await dropImports(q, userId, "scanning");
-    const last = opts.sinceLast ? (await q.query("select until from finance.gmail_import where user_id=$1 and status='done' order by created_at desc limit 1", [userId])).rows[0]?.until : null;
+    const account = opts.accountId ?? null;
+    const last = opts.sinceLast ? (await q.query("select until from finance.gmail_import where user_id=$1 and status='done' and account_id is not distinct from $2::uuid order by created_at desc limit 1", [userId, account])).rows[0]?.until : null;
     const since = last ? new Date(new Date(last).getTime() - DAY) : period ? new Date(now.getTime() - period * DAY) : new Date(EVERYTHING_SINCE);   // a day of overlap: a mail seen twice is recorded once
-    const r = await q.query("insert into finance.gmail_import(user_id,status,period_days,since,until,window_end,issuers,mode) values($1,'scanning',$2,$3,$4,$4,$5,$6) returning id", [userId, last ? 0 : period, since.toISOString(), now.toISOString(), only.length ? only : null, last ? "since-last" : "period"]);
+    const r = await q.query("insert into finance.gmail_import(user_id,status,period_days,since,until,window_end,issuers,mode,account_id) values($1,'scanning',$2,$3,$4,$4,$5,$6,$7) returning id", [userId, last ? 0 : period, since.toISOString(), now.toISOString(), only.length ? only : null, last ? "since-last" : "period", account]);
     return r.rows[0].id as string;
   });
 }
@@ -49,10 +51,9 @@ async function gmail(f: Fetch, token: string, path: string) {
 export async function scanStep(d: ImportDeps, imp: Record<string, any>): Promise<void> {
   const f = d.f ?? fetch, userId = imp.user_id as string, started = Date.now();
   const fail = (error: string, backoffMs = 120_000) => d.db.query("update finance.gmail_import set error=$2, next_at=now()+($3 * interval '1 millisecond') where id=$1", [imp.id, error, backoffMs]);
-  const token = await accessToken(d.db, d.cfg, userId, f);
-  if (!token) { await d.db.query("update finance.gmail_import set status='failed', error='NOT_CONNECTED', finished_at=now() where id=$1", [imp.id]); return; }
-  const conn = (await d.db.query("select email,granted_scopes from finance.google_connections where user_id=$1", [userId])).rows[0];
-  if (!conn || !(conn.granted_scopes as string[]).includes("https://www.googleapis.com/auth/gmail.readonly")) { await d.db.query("update finance.gmail_import set status='failed', error='SCOPE_MISSING', finished_at=now() where id=$1", [imp.id]); return; }
+  const box = await openMailbox(d.db, d.cfg, userId, (imp.account_id as string | null) ?? null, f);
+  if ("error" in box) { await d.db.query("update finance.gmail_import set status='failed', error=$2, finished_at=now() where id=$1", [imp.id, box.error]); return; }
+  const token = box.token, conn = { email: box.email };
   const trusted = Number((await d.db.query("select trusted_count from finance.inbound_sources where user_id=$1", [userId])).rows[0]?.trusted_count ?? 0);
   const since = new Date(imp.since).getTime(), until = new Date(imp.until).getTime();
   let end = new Date(imp.window_end).getTime(), pageToken: string | null = imp.page_token ?? null;
@@ -129,6 +130,8 @@ export async function importState(db: Q, userId: string, exclude: string[] = [])
   const span = new Date(imp.until).getTime() - new Date(imp.since).getTime();
   const progress = imp.status === "scanning" ? Math.min(0.99, Math.max(0, (new Date(imp.until).getTime() - new Date(imp.window_end).getTime()) / (span || 1))) : 1;
   const out: Record<string, unknown> = { id: imp.id, status: imp.status, periodDays: imp.period_days, scanned: imp.scanned, staged: imp.staged, progress, error: imp.error ?? null, committed: imp.committed, movedToReview: imp.moved_to_review, scanningTo: imp.window_end ? new Date(imp.window_end).toISOString() : null, since: imp.since ? new Date(imp.since).toISOString() : null , issuers: imp.issuers ?? [], mode: imp.mode ?? "period", until: imp.until };
+  out.accountId = imp.account_id ?? null;
+  out.accountEmail = imp.account_id ? ((await db.query("select email from finance.gmail_accounts where id=$1", [imp.account_id])).rows[0]?.email ?? null) : ((await db.query("select email from finance.google_connections where user_id=$1", [userId])).rows[0]?.email ?? null);
   const lastDone = (await db.query("select until, finished_at from finance.gmail_import where user_id=$1 and status='done' order by created_at desc limit 1", [userId])).rows[0];
   out.lastSyncedAt = lastDone ? new Date(lastDone.until).toISOString() : null;
   if (imp.status === "done") {

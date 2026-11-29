@@ -22,6 +22,7 @@ import { registerNotifRoutes } from "./notif.js";
 import { registerStatementRoutes } from "./statement.js";
 import { registerPayeeMetaRoutes } from "./payee-meta.js";
 import { registerBackupRoutes } from "./backup.js";
+import { EXTRA_STATE, finishExtra, isAccountId, listExtra, mailboxIds, openMailbox, removeExtra, setExtraEnabled, startExtra } from "./gmail-accounts.js";
 import { RESET_CONFIRM, removeFiles, resetFinance } from "./reset.js";
 export { poolTx };
 import { attachReceipt, confirmReceipt, findDuplicate, getReceipt, ReceiptProblem } from "./receipt-records.js";
@@ -113,9 +114,10 @@ export function createApp(d: Deps) {
     if (google) later(async () => { if (await connected(userId, "calendar")) await syncCalendar(d.db, google, userId, d.gfetch); });
     let importId: string | null = null, importError: string | null = null;
     if (body.importDays !== undefined && body.importDays !== null) {
-      if (!(await connected(userId, "gmail"))) importError = "NOT_CONNECTED";
+      const first = (await connected(userId, "gmail")) ? null : (await mailboxIds(d.db, userId)).find((x) => x !== null);
+      if (first === undefined) importError = "NOT_CONNECTED";
       else {
-        try { await enableGmail(d.db, userId); importId = await createImport(d.db, userId, Number(body.importDays)); }
+        try { if (first === null) await enableGmail(d.db, userId); importId = await createImport(d.db, userId, Number(body.importDays), new Date(), { accountId: first }); }
         catch (e) { importError = "IMPORT_FAILED"; console.error("reset import", e instanceof Error ? e.message : e); }
       }
     }
@@ -223,7 +225,24 @@ export function createApp(d: Deps) {
     return json(c, { success: true });
   });
   /* ---------- Google ---------- */
-  app.get("/api/finance/google/status", async (c) => json(c, { success: true, ...(await googleStatus(d.db, google, uid(c))) }));
+  app.get("/api/finance/google/status", async (c) => json(c, { success: true, ...(await googleStatus(d.db, google, uid(c))), mailboxes: await listExtra(d.db, uid(c)) }));
+  /* More Gmail inboxes, read-only, each with its own Google grant. */
+  app.post("/api/finance/google/gmail/accounts/connect", async (c) => {
+    if (!google) return json(c, { success: false, error: "NOT_CONFIGURED" }, 503);
+    try { return json(c, { success: true, url: await startExtra(d.db, google, uid(c)) }); }
+    catch (e) { return e instanceof Error && e.message === "TOO_MANY" ? json(c, { success: false, error: "TOO_MANY" }, 409) : json(c, { success: false, error: "FAILED" }, 500); }
+  });
+  app.post("/api/finance/google/gmail/accounts/:id/:act{on|off|poll}", async (c) => {
+    const id = c.req.param("id"), act = c.req.param("act");
+    if (!isAccountId(id)) return json(c, { success: false, error: "NOT_FOUND" }, 404);
+    if (act === "poll") { await ensureSource(d.db, uid(c)); const r = await d.db.query("update finance.gmail_accounts set next_poll_at=now() where user_id=$1 and id=$2 and enabled returning id", [uid(c), id]); return r.rows.length ? json(c, { success: true }) : json(c, { success: false, error: "NOT_FOUND" }, 404); }
+    if (act === "on") await ensureSource(d.db, uid(c));
+    return (await setExtraEnabled(d.db, uid(c), id, act === "on")) ? json(c, { success: true }) : json(c, { success: false, error: "NOT_FOUND" }, 404);
+  });
+  app.delete("/api/finance/google/gmail/accounts/:id", async (c) => {
+    const id = c.req.param("id");
+    return isAccountId(id) && (await removeExtra(d.db, google, uid(c), id, d.gfetch)) ? json(c, { success: true }) : json(c, { success: false, error: "NOT_FOUND" }, 404);
+  });
   app.post("/api/finance/google/connect", async (c) => {
     if (!google) return json(c, { success: false, error: "NOT_CONFIGURED" }, 503);
     const body = await c.req.json().catch(() => ({})) as { features?: unknown };
@@ -241,6 +260,16 @@ export function createApp(d: Deps) {
     if (!google) return back("unavailable");
     const code = c.req.query("code"), state = c.req.query("state");
     if (c.req.query("error") || !code || !state) return back("denied");
+    if (state.endsWith(EXTRA_STATE)) {
+      try { const out = await finishExtra(d.db, google, code, state, d.gfetch); await ensureSource(d.db, out.userId); return back("mailbox"); }
+      catch (e) {
+        const error = e instanceof Error ? e.message : "";
+        if (error === "NO_FEATURE_GRANTED") return back("denied");
+        if (error === "ALREADY_CONNECTED") return back("mailbox-dup");
+        console.error("gmail account connect", error || "failed");
+        return back("error");
+      }
+    }
     try {
       const out = await finishConnect(d.db, google, code, state, d.gfetch);
       const setup: Promise<unknown>[] = [];
@@ -261,7 +290,11 @@ export function createApp(d: Deps) {
       return back("error");
     }
   });
-  app.post("/api/finance/google/gmail/poll", async (c) => { if (!(await connected(uid(c), "gmail"))) return json(c, { success: false, error: "NOT_CONNECTED" }, 409); await enableGmail(d.db, uid(c)); await pollSoon(d.db, uid(c)); return json(c, { success: true }); });
+  app.post("/api/finance/google/gmail/poll", async (c) => {
+    const extra = (await d.db.query("update finance.gmail_accounts set next_poll_at=now() where user_id=$1 and enabled and refresh_enc is not null returning id", [uid(c)])).rows.length;
+    if (!(await connected(uid(c), "gmail"))) return extra ? json(c, { success: true }) : json(c, { success: false, error: "NOT_CONNECTED" }, 409);
+    await enableGmail(d.db, uid(c)); await pollSoon(d.db, uid(c)); return json(c, { success: true });
+  });
   /** Checks Gmail again for one wallet's bank or e-wallet: finds the issuer from the wallet's name, then reads that sender's mail only. */
   app.post("/api/finance/google/gmail/wallet-check", async (c) => {
     if (!d.google || !d.hook) return json(c, { success: false, error: "NOT_CONFIGURED" }, 503);
@@ -277,11 +310,18 @@ export function createApp(d: Deps) {
   });
   // Import of old mail: scan (worker) -> preview -> commit. The API only creates, reads and decides.
   app.post("/api/finance/google/gmail/import", async (c) => {
-    if (!(await connected(uid(c), "gmail"))) return json(c, { success: false, error: "NOT_CONNECTED" }, 409);
-    const body = await c.req.json().catch(() => ({})) as { days?: unknown; since?: unknown; issuers?: unknown };
-    await enableGmail(d.db, uid(c));
+    const body = await c.req.json().catch(() => ({})) as { days?: unknown; since?: unknown; issuers?: unknown; accountId?: unknown };
+    const accountId = isAccountId(body.accountId) ? body.accountId : null;
+    if (body.accountId !== undefined && body.accountId !== null && !accountId) return json(c, { success: false, error: "NOT_FOUND" }, 404);
+    if (accountId) {
+      if (!google || "error" in (await openMailbox(d.db, google, uid(c), accountId, d.gfetch))) return json(c, { success: false, error: "NOT_CONNECTED" }, 409);
+      await ensureSource(d.db, uid(c));
+    } else {
+      if (!(await connected(uid(c), "gmail"))) return json(c, { success: false, error: "NOT_CONNECTED" }, 409);
+      await enableGmail(d.db, uid(c));
+    }
     const issuers = Array.isArray(body.issuers) ? body.issuers.filter((x): x is string => typeof x === "string").slice(0, 20) : [];
-    return json(c, { success: true, id: await createImport(d.db, uid(c), Number(body.days ?? 90), new Date(), { sinceLast: body.since === "last", issuers }) });
+    return json(c, { success: true, id: await createImport(d.db, uid(c), Number(body.days ?? 90), new Date(), { sinceLast: body.since === "last", issuers, accountId }) });
   });
   app.get("/api/finance/google/gmail/import", async (c) => json(c, { success: true, import: await importState(d.db, uid(c), (c.req.query("exclude") ?? "").split(",").filter(Boolean)) }));
   app.get("/api/finance/google/gmail/import/:id/items", async (c) => json(c, { success: true, items: await importCheckItems(d.db, uid(c), c.req.param("id")) }));

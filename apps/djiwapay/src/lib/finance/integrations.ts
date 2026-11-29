@@ -11,7 +11,9 @@ export type GoogleStatus = {
   gmail: { enabled: boolean; lastPolledAt: string | null; error: string | null; fetched: number } | null;
   calendar: { events: number }; drive: { folderId?: string | null; uploaded: number; failed: number; hold: string | null; lastCheckedAt: string | null };
   sheet: { url: string | null; status: string; lastSyncedAt: string | null; error: string | null; hold: string | null; pending: boolean; stats: Record<string, number> } | null;
+  /** Extra Gmail inboxes (read-only), next to the main Google account. */ mailboxes?: Mailbox[];
 };
+export type Mailbox = { id: string; email: string; enabled: boolean; connected: boolean; lastPolledAt: string | null; error: string | null; fetched: number };
 export type GoogleFeature = "calendar" | "drive" | "gmail";
 
 export const GOOGLE_FEATURES = ["drive", "gmail", "calendar"] as const;
@@ -83,12 +85,13 @@ export type ImportPreview = {
 };
 export type ImportState = {
   id: string; status: "scanning" | "ready" | "done" | "cancelled" | "undone" | "failed"; periodDays: number; scanned: number; staged: number; progress: number;
+  /** Inbox read by this import (null = main Google account). */ accountId?: string | null; accountEmail?: string | null;
   error: string | null; committed: number; movedToReview: number; scanningTo: string | null; since: string | null; preview?: ImportPreview;
   /** Done imports: what became of the mail that went to the queue, judged now. */ live?: { pending: number; approved: number; rejected: number; uncategorized: number };
   lastSyncedAt?: string | null; issuers?: string[]; mode?: "period" | "since-last";
 };
 export type ImportItem = { id: string; channel: string; confidence: number; parsed: { merchant?: string; amount?: number; kind?: string; subject?: string; sample?: string; issuer?: string; at?: string } };
-export type ImportStart = { /** Start where the last finished import stopped. */ since?: "last"; /** Only these banks (issuer ids). */ issuers?: string[] };
+export type ImportStart = { /** Extra inbox to read; omitted = main Google account. */ accountId?: string | null; /** Start where the last finished import stopped. */ since?: "last"; /** Only these banks (issuer ids). */ issuers?: string[] };
 export const startImport = (days: number, o: ImportStart = {}) => call<{ id: string }>("/google/gmail/import", { method: "POST", body: JSON.stringify({ days, ...o }) });
 export const getImport = (exclude: string[] = []) => call<{ import: ImportState | null }>(`/google/gmail/import${exclude.length ? `?exclude=${encodeURIComponent(exclude.join(","))}` : ""}`);
 export const getImportItems = (id: string) => call<{ items: ImportItem[] }>(`/google/gmail/import/${encodeURIComponent(id)}/items`);
@@ -112,3 +115,9 @@ export const removeHook = () => call<object>("/inbound/hook", { method: "DELETE"
 export type ResetResult = { epoch: number; removed: Record<string, number>; importId: string | null; importError: string | null };
 /** Wipes all finance data on the server (not the account, wallet or Google link). `importDays` restarts the Gmail import; null skips it. */
 export const resetFinanceData = (importDays: number | null) => call<ResetResult>("/reset", { method: "POST", body: JSON.stringify({ confirm: "RESET", ...(importDays === null ? {} : { importDays }) }) });
+
+export const connectMailbox = () => call<{ url: string }>("/google/gmail/accounts/connect", { method: "POST" });
+export const setMailbox = (id: string, act: "on" | "off" | "poll") => call<object>(`/google/gmail/accounts/${encodeURIComponent(id)}/${act}`, { method: "POST" });
+export const removeMailbox = (id: string) => call<object>(`/google/gmail/accounts/${encodeURIComponent(id)}`, { method: "DELETE" });
+/** Inboxes an import can read: the main Google account (id null) when its Gmail is on, then each extra inbox that is on. */
+export const importSources = (g: GoogleStatus | null) => [...(g?.connected && g.features.gmail && g.gmail?.enabled ? [{ id: null as string | null, email: g.email ?? "Akun Google" }] : []), ...(g?.mailboxes ?? []).filter((m) => m.enabled && m.connected).map((m) => ({ id: m.id as string | null, email: m.email }))];

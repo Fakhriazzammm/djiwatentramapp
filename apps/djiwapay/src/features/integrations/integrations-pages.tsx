@@ -8,7 +8,7 @@ import {
   CHANNEL_NAME, approveItem, cancelImport, commitImport, getImport, getImportItems, startImport, undoImport, connectGoogle, GOOGLE_FEATURES, missingGoogleFeatures, takeAfterGoogle, type HookInfo, confirmDriveRemovals, confirmSheetDeletes, createSource, disconnectGoogle, getGoogle, gmailOff, pollGmailNow, getInbound, getReview, rejectItem, removeSource, syncGoogle, featureOff, featureOn, type SwitchKey,
   type GoogleFeature, type GoogleStatus, type ImportItem, type ImportState, type InboundSummary, type ReviewItem,
 } from "../../lib/finance/integrations";
-import { createHook, removeHook } from "../../lib/finance/integrations";
+import { createHook, removeHook, connectMailbox, importSources, removeMailbox, setMailbox, type Mailbox } from "../../lib/finance/integrations";
 import { AppsScriptSheet, hookStatusText, useHook } from "./apps-script";
 import { NotifSheet, StatementSheet, useNotifState } from "./phone-sources";
 import { ImportScanning } from "./import-scan";
@@ -243,6 +243,10 @@ export function ImportSheet({ ctx, onClose, onChanged }: { ctx: FinCtx; onClose:
   const [items, setItems] = useState<ImportItem[] | null>(null);
   const [showCheck, setShowCheck] = useState(false);
   const [confirmUndo, setConfirmUndo] = useState(false);
+  // Which inbox to read when the person has more than one Gmail connected.
+  const [sources, setSources] = useState<{ id: string | null; email: string }[]>([]), [source, setSource] = useState<string | null>(null);
+  useEffect(() => { void getGoogle().then((g) => { const list = importSources(g); setSources(list); if (list.length && !list.some((x) => x.id === null)) setSource(list[0].id); }).catch(() => {}); }, []);
+  const from = { accountId: source };
   const load = useCallback(async () => { try { setImp((await getImport([...off])).import); } catch { setImp((cur) => cur ?? null); } }, [off]);
   const toggleBank = (id: string) => setOff((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   useEffect(() => { void load(); }, [load]);
@@ -256,12 +260,14 @@ export function ImportSheet({ ctx, onClose, onChanged }: { ctx: FinCtx; onClose:
     {imp === undefined ? <div className="dpx-sub dpx-center" style={{ padding: 30 }}>Memuat…</div> : null}
     {imp === null || (imp && ["cancelled", "undone"].includes(imp.status)) ? <>
       <p className="dpx-sub" style={{ marginTop: -6 }}>Cari pembayaran lama di Gmail-mu dan catat sekaligus. Kamu lihat pratinjau dulu. Tidak ada yang tercatat sebelum kamu setuju.</p>
-      {imp?.lastSyncedAt ? <Btn type="button" className="dpx-btn dpx-sync" disabled={busy} onClick={() => void act(() => startImport(90, { since: "last" }), "Menyinkronkan email sejak impor terakhir")} whileTap={{ scale: 0.98 }}><Ic n="refresh" size="sm" /><span><b>Sinkronkan sejak impor terakhir</b><small>{new Date(imp.lastSyncedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })} sampai sekarang. Yang sudah tercatat dilewati.</small></span></Btn> : null}
+      {imp?.lastSyncedAt ? <Btn type="button" className="dpx-btn dpx-sync" disabled={busy} onClick={() => void act(() => startImport(90, { since: "last", ...from }), "Menyinkronkan email sejak impor terakhir")} whileTap={{ scale: 0.98 }}><Ic n="refresh" size="sm" /><span><b>Sinkronkan sejak impor terakhir</b><small>{new Date(imp.lastSyncedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })} sampai sekarang. Yang sudah tercatat dilewati.</small></span></Btn> : null}
+      {sources.length > 1 ? <><div className="dpx-glabel" style={{ marginTop: 12 }}>Dari akun email</div><div className="dpx-inline-seg" role="group" aria-label="Akun email">{sources.map((x) => <Btn key={x.id ?? "main"} type="button" className={source === x.id ? "dpx-on" : ""} aria-pressed={source === x.id} onClick={() => setSource(x.id)}>{x.email}</Btn>)}</div></> : null}
       <div className="dpx-glabel" style={{ marginTop: 12 }}>{imp?.lastSyncedAt ? "Atau pilih rentang" : "Seberapa jauh ke belakang?"}</div>
       <div className="dpx-inline-seg" role="group" aria-label="Periode">{PERIODS.map(([d, label]) => <Btn key={d} type="button" className={days === d ? "dpx-on" : ""} aria-pressed={days === d} onClick={() => setDays(d)}>{label}</Btn>)}</div>
       <div className="dpx-note dpx-info"><Ic n="shield" /><div>Hanya email dari bank dan e-wallet yang terdaftar yang dibaca. Disimpan hanya nominal, toko, dan waktu.{days === 0 || days === 365 ? " Email yang lebih lama bisa memakan waktu beberapa menit." : ""}</div></div>
-      <Btn type="button" className="dpx-btn" disabled={busy} onClick={() => void act(() => startImport(days))}>{busy ? "Memulai…" : "Mulai pindai"}</Btn>
+      <Btn type="button" className="dpx-btn" disabled={busy} onClick={() => void act(() => startImport(days, from))}>{busy ? "Memulai…" : "Mulai pindai"}</Btn>
     </> : null}
+    {imp?.accountEmail && sources.length > 1 && imp.status !== "cancelled" && imp.status !== "undone" ? <p className="dpx-sub" style={{ marginTop: -4 }}>Dari {imp.accountEmail}</p> : null}
     {imp?.status === "scanning" ? <>
       <ImportScanning imp={imp} />
       {imp.error ? <div className="dpx-note dpx-danger" role="alert"><Ic n="warn" /><div><b>Pemindaian tertahan.</b> {gmailError(imp.error)}</div></div> : null}
@@ -280,10 +286,11 @@ export function ImportSheet({ ctx, onClose, onChanged }: { ctx: FinCtx; onClose:
         {ctx.disc.items.length ? <Btn type="button" className="dpx-btn dpx-soft" onClick={() => { onClose(); ctx.nav.go("/temuan"); }}><Ic n="spark" size="sm" /> {ctx.disc.items.length} temuan dari riwayatmu</Btn> : null}
       </div>
       <div className="dpx-glabel" style={{ marginTop: 14 }}>Sinkronkan email lama lagi</div>
+      {sources.length > 1 ? <><div className="dpx-glabel" style={{ marginTop: 12 }}>Dari akun email</div><div className="dpx-inline-seg" role="group" aria-label="Akun email">{sources.map((x) => <Btn key={x.id ?? "main"} type="button" className={source === x.id ? "dpx-on" : ""} aria-pressed={source === x.id} onClick={() => setSource(x.id)}>{x.email}</Btn>)}</div></> : null}
       <div className="dpx-inline-seg dpx-sync-seg" role="group" aria-label="Rentang sinkron">{([["last", imp.lastSyncedAt ? `Sejak ${new Date(imp.lastSyncedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}` : "Terakhir"], ...PERIODS.map(([d, l]) => [String(d), l])] as [string, string][]).map(([k, label]) => <Btn key={k} type="button" className={syncPick === k ? "dpx-on" : ""} aria-pressed={syncPick === k} onClick={() => setSyncPick(k)}>{label}</Btn>)}</div>
       <p className="dpx-hint" style={{ margin: "6px 4px 0" }}>{syncPick === "last" ? "Hanya email yang datang setelah impor terakhir." : "Yang sudah tercatat dilewati, jadi aman diulang. Pratinjau tampil dulu sebelum apa pun dicatat."}</p>
       <div className="dpx-df-next" style={{ marginTop: 8 }}>
-        <Btn type="button" className="dpx-btn" disabled={busy} onClick={() => void act(() => syncPick === "last" ? startImport(90, { since: "last" }) : startImport(Number(syncPick)), "Sinkronisasi dimulai")}><Ic n="refresh" size="sm" /> Sinkronkan {syncPick === "last" ? "sejak impor terakhir" : syncPick === "0" ? "semua email" : `${PERIODS.find(([d]) => String(d) === syncPick)?.[1] ?? ""} ke belakang`}</Btn>
+        <Btn type="button" className="dpx-btn" disabled={busy} onClick={() => void act(() => syncPick === "last" ? startImport(90, { since: "last", ...from }) : startImport(Number(syncPick), from), "Sinkronisasi dimulai")}><Ic n="refresh" size="sm" /> Sinkronkan {syncPick === "last" ? "sejak impor terakhir" : syncPick === "0" ? "semua email" : `${PERIODS.find(([d]) => String(d) === syncPick)?.[1] ?? ""} ke belakang`}</Btn>
       </div>
       {confirmUndo ? <div className="dpx-note dpx-danger" role="alert"><Ic n="warn" /><div><b>Hapus semua catatan dari impor ini?</b> Perubahan yang sudah kamu buat pada catatan itu ikut hilang.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-danger dpx-sm" disabled={busy} onClick={() => void act(async () => { const r = await undoImport(imp.id); await ctx.fin.retrySync(); setConfirmUndo(false); ctx.notify(`${r.removed} catatan dihapus`); })}>Ya, urungkan</Btn><Btn type="button" className="dpx-btn dpx-soft dpx-sm" onClick={() => setConfirmUndo(false)}>Batal</Btn></div></div></div>
         : <Btn type="button" className="dpx-btn dpx-ghost" onClick={() => setConfirmUndo(true)}><Ic n="undo" size="sm" /> Urungkan impor ini</Btn>}
@@ -291,7 +298,7 @@ export function ImportSheet({ ctx, onClose, onChanged }: { ctx: FinCtx; onClose:
     </> : null}
     {imp?.status === "failed" ? <>
       <div className="dpx-note dpx-danger" role="alert"><Ic n="warn" /><div><b>Impor gagal.</b> {imp.error === "SCOPE_MISSING" || imp.error === "NOT_CONNECTED" ? "Impor lama memerlukan izin Gmail yang aktif. Untuk email baru, gunakan Email terusan atau Apps Script." : "Coba lagi sebentar lagi."}</div></div>
-      <Btn type="button" className="dpx-btn" disabled={busy} onClick={() => void act(() => startImport(days))}>Coba lagi</Btn>
+      <Btn type="button" className="dpx-btn" disabled={busy} onClick={() => void act(() => startImport(days, from))}>Coba lagi</Btn>
     </> : null}
   </Sheet>;
 }
@@ -309,6 +316,7 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
   const [busy, setBusy] = useState("");
   const [confirmOff, setConfirmOff] = useState<null | "google" | "email" | "script">(null);
   const offerImport = useRef(false);
+  const [dropBox, setDropBox] = useState<Mailbox | null>(null);
   // The switches sit near the top and the confirmation at the bottom: bring it into view.
   useEffect(() => { if (confirmOff) window.setTimeout(() => document.getElementById("dpx-confirm-off")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); }, [confirmOff]);
   const loadG = useCallback(async () => { try { setG(await getGoogle()); } catch { /* offline: leave as is */ } finally { setLoadingG(false); } }, []);
@@ -333,10 +341,13 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
       : googleResult === "partial" ? "Sebagian layanan Google terhubung. Lengkapi izin yang tersisa dari Integrasi."
       : googleResult === "setup" ? "Izin Google tersimpan. Buka layanan terkait untuk mencoba sinkronisasi lagi."
       : googleResult === "account" ? "Pilih akun Google yang sudah terhubung di Djiwa Pay."
+      : googleResult === "mailbox" ? "Akun email ditambahkan. Email pembayaran barunya dibaca otomatis"
+      : googleResult === "mailbox-dup" ? "Akun email itu sudah terhubung"
       : googleResult === "unavailable" ? "Integrasi Google belum tersedia"
       : "Koneksi Google belum berhasil. Coba lagi atau atur satu per satu.");
     if (googleResult === "ok" && after) ctx.nav.go(after);
     else if (googleResult === "ok" || googleResult === "partial") offerImport.current = true;
+    else if (googleResult === "mailbox") setSheet((cur) => cur ?? "import");
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const goGoogle = async (features: GoogleFeature[]) => {
@@ -364,6 +375,24 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
     try { await (on ? featureOff(key) : featureOn(key)); await loadG(); ctx.notify(on ? `${label} dimatikan` : `${label} dinyalakan`); }
     catch { ctx.notify("Gagal mengubah. Coba lagi."); } finally { setBusy(""); }
   };
+  const addMailbox = async () => {
+    if (busy === "mailbox") return;
+    setBusy("mailbox");
+    try { const { url } = await connectMailbox(); window.location.assign(url); }
+    catch (e) { setBusy(""); const code = (e as { code?: string }).code; ctx.notify(code === "TOO_MANY" ? "Maksimal 5 akun email tambahan" : code === "NOT_CONFIGURED" ? "Integrasi Google belum tersedia" : "Tidak bisa membuka Google. Coba lagi."); }
+  };
+  const flipMailbox = async (m: Mailbox) => {
+    if (!m.connected) { void addMailbox(); return; }
+    setBusy(`mb-${m.id}`);
+    try { await setMailbox(m.id, m.enabled ? "off" : "on"); await loadG(); ctx.notify(m.enabled ? `${m.email} dijeda` : `${m.email} dinyalakan`); }
+    catch { ctx.notify("Gagal mengubah. Coba lagi."); } finally { setBusy(""); }
+  };
+  const dropMailbox = async () => {
+    if (!dropBox) return;
+    setBusy("mb-drop");
+    try { await removeMailbox(dropBox.id); await loadG(); ctx.notify(`${dropBox.email} diputuskan. Catatan yang sudah ada tetap tersimpan`); setDropBox(null); }
+    catch { ctx.notify("Gagal memutuskan. Coba lagi."); } finally { setBusy(""); }
+  };
   const turnGmailOn = async () => { setBusy("gmail"); try { await pollGmailNow(); await loadG(); ctx.notify("Gmail langsung dinyalakan"); } catch { ctx.notify("Gagal menyalakan. Coba lagi."); } finally { setBusy(""); } };
   const turnGmailOff = async () => { setBusy("gmail"); try { await gmailOff(); await loadG(); ctx.notify("Gmail langsung dimatikan"); } catch { ctx.notify("Gagal mematikan. Coba lagi."); } finally { setBusy(""); } };
   const off = async () => {
@@ -375,9 +404,10 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
   const src = inbound?.source ?? null;
   const gOn = Boolean(g?.connected), gReady = g?.configured !== false;
   const cal = Boolean(g?.active?.calendar), drive = Boolean(g?.active?.sheets), receipts = Boolean(g?.active?.receipts), driveGranted = Boolean(g?.features.drive);
-  const gm = Boolean(g?.features.gmail && g?.gmail?.enabled), gmInfo = g?.gmail ?? null;
+  const boxes = g?.mailboxes ?? [];
+  const gm = Boolean(g?.features.gmail && g?.gmail?.enabled), anyMail = gm || boxes.some((m) => m.enabled && m.connected), gmInfo = g?.gmail ?? null;
   const soon = <Tag tone="later">Segera</Tag>;
-  const active = [gm ? "Gmail langsung" : null, hook?.enabled ? "Apps Script" : null, src?.forwarding ? "Email terusan" : null].filter(Boolean) as string[];
+  const active = [anyMail ? "Gmail langsung" : null, hook?.enabled ? "Apps Script" : null, src?.forwarding ? "Email terusan" : null].filter(Boolean) as string[];
   /** One tap for every Google sync that is on: bills to Calendar, and the workbook export. */
   const syncAll = async () => {
     setBusy("google-all");
@@ -391,19 +421,23 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
     <Header title="Integrasi" onBack={onBack} />
     <div className="dpx-note dpx-info" style={{ marginTop: 6 }}><Ic n="shield" /><div><b>Kamu yang mengatur.</b> Setiap integrasi bisa diputus kapan saja. Token dan data turunan ikut dihapus.</div></div>
 
-    {/* One row per connected account. Today a person has a single Google account; the list shape is where more e-mail accounts will plug in. */}
+    {/* One row per connected account: the main Google account (all Google services), then extra Gmail inboxes (payment mail only). */}
     {g && gReady ? <Reveal i={4}><div className="dpx-group dpx-white dpx-int" style={{ marginTop: 10 }}>
-      {[{ id: "google", name: gOn ? g.email ?? "Akun Google" : "Akun Google", on: gOn }].map((a) => (
-        <Row key={a.id} icon="user" tone="slate" title={a.name} sub={a.on ? "Akun yang terhubung. Matikan untuk memutus semua layanan Google" : "Belum terhubung. Nyalakan untuk menghubungkan"} chev={false}
-          trail={<Switch on={a.on} label={`Akun ${a.name}`} onToggle={() => (a.on ? setConfirmOff("google") : setSheet({ consent: [...GOOGLE_FEATURES] }))} />}
-          onClick={() => (a.on ? setConfirmOff("google") : setSheet({ consent: [...GOOGLE_FEATURES] }))} />
-      ))}
+      <Row icon="user" tone="slate" title={gOn ? g.email ?? "Akun Google" : "Akun Google"} sub={gOn ? "Akun utama. Matikan untuk memutus semua layanan Google" : "Belum terhubung. Nyalakan untuk menghubungkan"} chev={false}
+        trail={<Switch on={gOn} label={`Akun ${g.email ?? "Google"}`} onToggle={() => (gOn ? setConfirmOff("google") : setSheet({ consent: [...GOOGLE_FEATURES] }))} />}
+        onClick={() => (gOn ? setConfirmOff("google") : setSheet({ consent: [...GOOGLE_FEATURES] }))} />
+      {boxes.map((m) => <Row key={m.id} icon="user" tone="blue" title={m.email} chev={false}
+        sub={!m.connected ? "Izin Gmail dicabut. Ketuk untuk menghubungkan lagi" : !m.enabled ? "Dijeda. Email baru tidak dibaca" : m.error ? gmailError(m.error) : `Email pembayaran · ${m.lastPolledAt ? `diperiksa ${ago(m.lastPolledAt)}` : "menunggu pemeriksaan pertama"}`}
+        trail={<Switch on={m.enabled && m.connected} warn={!m.connected || Boolean(m.error)} label={`Gmail ${m.email}`} onToggle={() => void flipMailbox(m)} />}
+        onClick={() => setDropBox(m)} />)}
+      {dropBox ? <div className="dpx-note dpx-danger" role="alert" style={{ margin: "6px 12px 10px" }}><Ic n="warn" /><div><b>Putuskan {dropBox.email}?</b> Izin Gmail dicabut dan email barunya tidak dibaca lagi. Catatan yang sudah tercatat tetap ada.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-danger dpx-sm" disabled={busy === "mb-drop"} onClick={() => void dropMailbox()}>{busy === "mb-drop" ? "Memutus…" : "Putuskan"}</Btn><Btn type="button" className="dpx-btn dpx-soft dpx-sm" onClick={() => setDropBox(null)}>Batal</Btn></div></div></div> : null}
+      {g.configured ? <Row icon="plus" tone="emerald" title="Tambah akun email lain" sub="Baca email pembayaran dari Gmail lain, misalnya email kantor atau usaha" chev onClick={() => void addMailbox()} /> : null}
     </div></Reveal> : null}
 
-    <div className="dpx-glabel">Catat otomatis dari email{gm ? <Btn type="button" disabled={busy === "gmail-check"} onClick={() => void checkGmail()}>{busy === "gmail-check" ? "Memeriksa…" : "Periksa"}</Btn> : null}</div>
+    <div className="dpx-glabel">Catat otomatis dari email{anyMail ? <Btn type="button" disabled={busy === "gmail-check"} onClick={() => void checkGmail()}>{busy === "gmail-check" ? "Memeriksa…" : "Periksa"}</Btn> : null}</div>
     <Reveal i={1}><div className="dpx-group dpx-white dpx-int">
       {active.length ? <Row icon="check" tone="emerald" title={`Antrean tinjau${inbound && inbound.review ? ` (${inbound.review})` : ""}`} sub="Email baru tercatat otomatis. Di sini hanya yang perlu dicek" onClick={onReview} /> : null}
-      {gm ? <Row icon="dl" tone="amber" title="Impor email lama" sub={inbound && inbound.importReady ? `${inbound.importReady} transaksi siap ditinjau` : "Catat pembayaran lama dari Gmail-mu, dengan pratinjau dulu"} onClick={() => setSheet("import")} /> : null}
+      {anyMail ? <Row icon="dl" tone="amber" title="Impor email lama" sub={inbound && inbound.importReady ? `${inbound.importReady} transaksi siap ditinjau` : "Catat pembayaran lama dari Gmail-mu, dengan pratinjau dulu"} onClick={() => setSheet("import")} /> : null}
       {hook?.enabled && (hook.scriptVersion ?? 1) < (hook.currentScriptVersion ?? 2) ? <div className="dpx-note" role="status" style={{ margin: "6px 12px 10px" }}><Ic n="info" /><div><b>Skrip Apps Script-mu versi lama.</b> Salin skrip yang baru agar pembayaran dari toko, marketplace, dan pengirim lain ikut terbaca.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-sm" style={{ margin: 0 }} onClick={() => setSheet("script")}>Salin skrip baru</Btn></div></div></div> : null}
     </div></Reveal>
 
