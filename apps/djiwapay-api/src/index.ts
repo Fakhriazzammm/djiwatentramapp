@@ -7,7 +7,7 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { authServerEmailResolver, authServerResolver, type Resolver } from "./auth.js";
 import { registerAdminRoutes, registerTrackRoute, seedAdmins, type AuthDb } from "./admin.js";
-import { applySync, loadState, type Tx } from "./sync.js";
+import { applySync, loadState, stateDigest, type Tx } from "./sync.js";
 import { poolTx } from "./db.js";
 import { registerAssetRoutes } from "./assets.js";
 import { registerStockRoutes } from "./stocks/service.js";
@@ -79,11 +79,16 @@ export function createApp(d: Deps) {
   registerCategorizeRoutes(app, { db: d.db, key: process.env.HELIPOD_AI_KEY, limit: process.env.CATEGORIZE_DAILY_LIMIT ? Number(process.env.CATEGORIZE_DAILY_LIMIT) : undefined }, uid, json);
 
   app.get("/api/finance/state", async (c) => {
-    const state = await d.db.tx(async (q) => {
+    // The app checks every minute; when nothing changed, answer from one tiny row instead of sending every record again.
+    // Every writer (sync, mail, imports, loans, receipts, sheets) changes rows, so a digest of the rows is the honest "changed?" signal.
+    const have = String(c.req.query("have") ?? "");
+    const out = await d.db.tx(async (q) => {
       await q.query("set transaction isolation level repeatable read read only");
-      return loadState(q, uid(c));
+      const fp = await stateDigest(q, uid(c));
+      if (have && have === fp.digest) return { unchanged: true as const, ...fp };
+      return { ...(await loadState(q, uid(c))), digest: fp.digest };
     });
-    return json(c, { success: true, ...state });
+    return json(c, { success: true, ...out });
   });
 
   app.post("/api/finance/sync", async (c) => {

@@ -78,6 +78,14 @@ export async function applySync(db: Tx, userId: string, body: SyncBody): Promise
   });
 }
 
+/** A short digest of everything loadState returns, computed in the database so only 32 characters travel. */
+export async function stateDigest(db: Q, userId: string) {
+  const parts = ["profiles", "accounts", "categories", "entries", "budgets", "goals", "debts", "receipts", "bills", "assets", "loans"]
+    .map((t) => `(select coalesce(md5(string_agg(md5(x::text), '' order by md5(x::text))), '') from finance.${t} x where x.user_id=$1)`);
+  const r = await db.query(`select md5(${parts.join(" || ")}) as digest, (select reset_epoch from finance.profiles where user_id=$1) as epoch`, [userId]);
+  return { digest: String(r.rows[0].digest), resetEpoch: Number(r.rows[0].epoch ?? 0) };
+}
+
 const n = (v: unknown) => Number(v);
 export async function loadState(db: Q, userId: string) {
   const [pr, ac, ca, en, bu, go, de, re, bi, as, ln] = await Promise.all([

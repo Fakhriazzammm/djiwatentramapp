@@ -7,7 +7,7 @@ export const TABLES: Table[] = ["accounts", "categories", "entries", "budgets", 
 const keyOf: Record<Table, (x: any) => string> = { accounts: (x) => x.id, categories: (x) => x.id, entries: (x) => x.id, budgets: (x) => x.categoryId, goals: (x) => x.id, debts: (x) => x.id, loans: (x) => x.id, bills: (x) => x.id, assets: (x) => x.id };
 
 /** `epoch` is the server reset generation the snapshot belongs to (missing = 0). */
-export type Snapshot = Record<Table, Record<string, string>> & { profile: string; epoch?: number };
+export type Snapshot = Record<Table, Record<string, string>> & { profile: string; epoch?: number; /** server digest this snapshot matches */ digest?: string };
 export type SyncBody = { epoch?: number; loanRevisions?: Record<string, number>; upserts: Partial<Record<Table, unknown[]>>; deletes: Partial<Record<Table, string[]>>; profile?: { onboarded: boolean; overrides: FinanceState["overrides"]; pockets: FinanceState["pockets"] } };
 
 const profileOf = (s: FinanceState) => JSON.stringify([s.onboarded, s.overrides, s.pockets]);
@@ -75,7 +75,7 @@ export function mergeStates(local: FinanceState, server: FinanceState): FinanceS
 }
 
 const BASE = "/api/finance";
-export type ServerState = { exists: boolean; version: number; resetEpoch: number; state: FinanceState };
+export type ServerState = { exists: boolean; version: number; resetEpoch: number; digest?: string; state: FinanceState };
 export class Unauthorized extends Error {}
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, { credentials: "include", ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
@@ -87,7 +87,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   return res.json() as Promise<T>;
 }
-export const fetchServerState = async (): Promise<ServerState> => { const r = await call<ServerState & { success: boolean }>("/state"); return { exists: r.exists, version: r.version, resetEpoch: Number(r.resetEpoch) || 0, state: normalize(r.state) }; };
+/** `have`: the digest this device already holds; the server then answers `unchanged` without the data when nothing moved. */
+export const fetchServerState = async (have?: string): Promise<ServerState | { unchanged: true; resetEpoch: number }> => { const r = await call<ServerState & { success: boolean; unchanged?: boolean }>(`/state${have ? `?have=${encodeURIComponent(have)}` : ""}`); if (r.unchanged) return { unchanged: true, resetEpoch: Number(r.resetEpoch) || 0 }; return { digest: r.digest, exists: r.exists, version: r.version, resetEpoch: Number(r.resetEpoch) || 0, state: normalize(r.state) }; };
 export const pushDiff = (body: SyncBody) => call<{ version: number }>("/sync", { method: "POST", body: JSON.stringify(body) });
 
 export const metaKey = (profileId: string) => `djiwa-finance-sync:v1:${profileId}`;

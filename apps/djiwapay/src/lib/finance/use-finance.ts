@@ -40,7 +40,7 @@ export function useFinance(profileId: string, transactions: WalletTransaction[])
     let conflict = false, wiped = false;
     try {
       await pushDiff({ ...body, epoch: snap.current.epoch ?? 0 });
-      snap.current = { ...snapshotOf(sent), epoch: snap.current.epoch }; saveSnapshot(profileId, snap.current);
+      snap.current = { ...snapshotOf(sent), epoch: snap.current.epoch };   // digest dropped: the next check downloads once saveSnapshot(profileId, snap.current);
       setSync({ status: "ok", at: Date.now() });
     } catch (error) {
       wiped = error instanceof Error && error.message === "DATA_RESET";   // reset elsewhere: adopt the server state
@@ -54,7 +54,14 @@ export function useFinance(profileId: string, transactions: WalletTransaction[])
     if (busy.current) return;
     busy.current = true; lastPull.current = Date.now(); setSync((s) => ({ ...s, status: "syncing" }));
     try {
-      const server = await fetchServerState();
+      // Only skip the download when this device has nothing pending, so the snapshot really equals the server.
+      const known = snap.current?.digest && !diffState(snap.current, stateRef.current) ? snap.current.digest : undefined;
+      const got = await fetchServerState(known);
+      if ("unchanged" in got) {
+        if ((snap.current?.epoch ?? 0) === got.resetEpoch) { ready.current = true; busy.current = false; await push(); return; }
+        snap.current = null;   // reset elsewhere: fetch everything below
+      }
+      const server = "unchanged" in got ? (await fetchServerState()) as Exclude<Awaited<ReturnType<typeof fetchServerState>>, { unchanged: true }> : got;
       // Data reset since this device last synced: its local copy is from before the reset and is dropped, not merged back.
       const wiped = server.exists && (snap.current?.epoch ?? 0) !== server.resetEpoch;
       const local = wiped ? server.state : stateRef.current, stored = wiped ? null : snap.current;
@@ -62,7 +69,7 @@ export function useFinance(profileId: string, transactions: WalletTransaction[])
       const rebased = server.exists && stored && pending ? rebaseLoanChanges(local, server.state, stored) : null;
       if (rebased?.conflict) setLoanConflict(true);
       const merged = server.exists ? (pending ? mergeStates(rebased?.state ?? local, server.state) : server.state) : local;
-      snap.current = server.exists ? { ...snapshotOf(server.state), epoch: server.resetEpoch } : emptySnapshot();
+      snap.current = server.exists ? { ...snapshotOf(server.state), epoch: server.resetEpoch, digest: server.digest } : emptySnapshot();
       saveSnapshot(profileId, snap.current);
       if (merged !== stateRef.current) setState(merged);
       stateRef.current = merged; ready.current = true;
