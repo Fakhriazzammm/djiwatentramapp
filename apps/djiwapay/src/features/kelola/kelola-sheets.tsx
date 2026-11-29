@@ -101,7 +101,14 @@ function WeeklyAnalysis({ payload }: { payload: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
+  // Generated as soon as the report opens (and remembered for this tab), not behind a button; the button only returns after a failure.
+  const cacheKey = `dpx-weekly-ai:${payload.length}:${[...payload].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)}`;
+  useEffect(() => {
+    try { const hit = window.sessionStorage.getItem(cacheKey); if (hit) { const d = JSON.parse(hit); if (typeof d.insight === "string" && typeof d.action === "string") { setResult(d); return; } } } catch { /* optional */ }
+    void analyze();
+    return () => { request.current?.abort(); request.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cacheKey]);
   async function analyze() {
     if (request.current) return;
     const controller = new AbortController();
@@ -120,6 +127,7 @@ function WeeklyAnalysis({ payload }: { payload: string }) {
       const data = await response.json();
       if (typeof data.insight !== "string" || typeof data.action !== "string") throw new Error();
       setResult(data);
+      try { window.sessionStorage.setItem(cacheKey, JSON.stringify({ insight: data.insight, action: data.action })); } catch { /* optional */ }
     } catch {
       if (!controller.signal.aborted) setError("Analisis belum tersedia. Periksa koneksi lalu coba lagi.");
     } finally {
@@ -131,10 +139,9 @@ function WeeklyAnalysis({ payload }: { payload: string }) {
     <h3>Analisis AI</h3>
     <div aria-live="polite">{result ? <>
       <p>{result.insight}</p><p><b>Untuk minggu depan</b><br />{result.action}</p>
-    </> : <>
-      <p>Lihat pola belanja dan satu langkah untuk minggu depan. AI menggunakan ringkasan angka dan kategori pada laporan ini.</p>
-      {error && <p>{error}</p>}
-      <Btn type="button" className="dpx-weekly-more" disabled={busy} onClick={analyze}>{busy ? "Menganalisis…" : error ? "Coba lagi" : "Analisis minggu ini"}</Btn>
+    </> : busy || !error ? <p>Menganalisis laporan minggu ini…</p> : <>
+      <p>{error}</p>
+      <Btn type="button" className="dpx-weekly-more" onClick={analyze}>Coba lagi</Btn>
     </>}</div>
   </section>;
 }
