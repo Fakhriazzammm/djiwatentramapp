@@ -309,7 +309,7 @@ function Tag({ tone, children }: { tone?: "ok" | "warn" | "later"; children: Rea
 export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBack: () => void; onReview: () => void }) {
   const { data: inbound, refresh } = useInbound();
   const [g, setG] = useState<(GoogleStatus & { success: true }) | null>(null);
-  const [loadingG, setLoadingG] = useState(true);
+  const [loadingG, setLoadingG] = useState(true), [gFailed, setGFailed] = useState(false);
   const [sheet, setSheet] = useState<null | "email" | "import" | "script" | "sources" | "notif" | "statement" | { consent: GoogleFeature[] }>(null);
   const phone = useNotifState();
   const { hook, refresh: refreshHook, setHook } = useHook();
@@ -319,7 +319,7 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
   const [dropBox, setDropBox] = useState<Mailbox | null>(null);
   // The switches sit near the top and the confirmation at the bottom: bring it into view.
   useEffect(() => { if (confirmOff) window.setTimeout(() => document.getElementById("dpx-confirm-off")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); }, [confirmOff]);
-  const loadG = useCallback(async () => { try { setG(await getGoogle()); } catch { /* offline: leave as is */ } finally { setLoadingG(false); } }, []);
+  const loadG = useCallback(async () => { try { setG(await getGoogle()); setGFailed(false); } catch { setGFailed(true); /* keep the last known status */ } finally { setLoadingG(false); } }, []);
   useEffect(() => { void loadG(); }, [loadG]);
   // Fresh Google connection with live Gmail: offer the old-mail import (it still opens a preview first, nothing is recorded yet).
   useEffect(() => { if (offerImport.current && g?.features.gmail && g.gmail?.enabled) { offerImport.current = false; setSheet((cur) => cur ?? "import"); } }, [g]);
@@ -431,11 +431,14 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
         trail={<Switch on={m.enabled && m.connected} warn={!m.connected || Boolean(m.error)} label={`Gmail ${m.email}`} onToggle={() => void flipMailbox(m)} />}
         onClick={() => setDropBox(m)} />)}
       {dropBox ? <div className="dpx-note dpx-danger" role="alert" style={{ margin: "6px 12px 10px" }}><Ic n="warn" /><div><b>Putuskan {dropBox.email}?</b> Izin Gmail dicabut dan email barunya tidak dibaca lagi. Catatan yang sudah tercatat tetap ada.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-danger dpx-sm" disabled={busy === "mb-drop"} onClick={() => void dropMailbox()}>{busy === "mb-drop" ? "Memutus…" : "Putuskan"}</Btn><Btn type="button" className="dpx-btn dpx-soft dpx-sm" onClick={() => setDropBox(null)}>Batal</Btn></div></div></div> : null}
-      {g.configured ? <Row icon="plus" tone="emerald" title="Tambah akun email lain" sub="Baca email pembayaran dari Gmail lain, misalnya email kantor atau usaha" chev onClick={() => void addMailbox()} /> : null}
+      {g.configured && Array.isArray(g.mailboxes) ? <Row icon="plus" tone="emerald" title="Tambah akun email lain" sub="Baca email pembayaran dari Gmail lain, misalnya email kantor atau usaha" chev onClick={() => void addMailbox()} /> : null}
     </div></Reveal> : null}
 
     <div className="dpx-glabel">Catat otomatis dari email{anyMail ? <Btn type="button" disabled={busy === "gmail-check"} onClick={() => void checkGmail()}>{busy === "gmail-check" ? "Memeriksa…" : "Periksa"}</Btn> : null}</div>
+    {gFailed && !g ? <div className="dpx-note dpx-danger" role="alert" style={{ marginTop: 6 }}><Ic n="warn" /><div><b>Status integrasi belum bisa dimuat.</b> Server Djiwa Pay sedang bermasalah, jadi sambungan Google dan email belum terlihat. Datamu tidak hilang.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-sm" disabled={loadingG} onClick={() => { setLoadingG(true); void loadG(); void refresh(); }}>Coba lagi</Btn></div></div></div> : null}
     <Reveal i={1}><div className="dpx-group dpx-white dpx-int">
+      {!active.length && !anyMail && !loadingG && !(gFailed && !g) ? <Row icon="spark" tone="amber" title="Belum ada sumber email" sub="Nyalakan Gmail langsung di bawah, atau pakai Email terusan" onClick={() => (g?.features.gmail ? void turnGmailOn() : setSheet({ consent: ["gmail"] }))} /> : null}
+      {gFailed && !g ? <Row icon="spark" tone="slate" title="Memuat ulang…" sub="Ketuk Coba lagi di atas" chev={false} /> : null}
       {active.length ? <Row icon="check" tone="emerald" title={`Antrean tinjau${inbound && inbound.review ? ` (${inbound.review})` : ""}`} sub="Email baru tercatat otomatis. Di sini hanya yang perlu dicek" onClick={onReview} /> : null}
       {anyMail ? <Row icon="dl" tone="amber" title="Impor email lama" sub={inbound && inbound.importReady ? `${inbound.importReady} transaksi siap ditinjau` : "Catat pembayaran lama dari Gmail-mu, dengan pratinjau dulu"} onClick={() => setSheet("import")} /> : null}
       {hook?.enabled && (hook.scriptVersion ?? 1) < (hook.currentScriptVersion ?? 2) ? <div className="dpx-note" role="status" style={{ margin: "6px 12px 10px" }}><Ic n="info" /><div><b>Skrip Apps Script-mu versi lama.</b> Salin skrip yang baru agar pembayaran dari toko, marketplace, dan pengirim lain ikut terbaca.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-sm" style={{ margin: 0 }} onClick={() => setSheet("script")}>Salin skrip baru</Btn></div></div></div> : null}
@@ -454,18 +457,18 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
     <Reveal i={3}><div className="dpx-group dpx-white dpx-int">
       <Row icon="spark" tone="orange" title="Gmail langsung"
         sub={gmInfo?.error ? gmailError(gmInfo.error) : gmInfo?.lastPolledAt ? `Dicek ${ago(gmInfo.lastPolledAt)} · ${gmInfo.fetched} email dibaca` : gm ? "Memeriksa email pertama…" : "Catat email bank dan e-wallet melalui akun Google-mu"}
-        trail={loadingG ? undefined : !gReady ? soon : <span className={`dpx-switch ${gm ? "is-on" : ""} ${gm && gmInfo?.error ? "is-warn" : ""}`} role="switch" aria-checked={gm} aria-label="Gmail langsung" aria-busy={busy === "gmail"}><i /></span>} chev={false}
-        onClick={g?.configured && busy !== "gmail" ? (gm && !gmInfo?.error ? () => void turnGmailOff() : !gm && g.features.gmail ? () => void turnGmailOn() : () => setSheet({ consent: ["gmail"] })) : undefined} />
+        trail={loadingG || (gFailed && !g) ? undefined : !gReady ? soon : <span className={`dpx-switch ${gm ? "is-on" : ""} ${gm && gmInfo?.error ? "is-warn" : ""}`} role="switch" aria-checked={gm} aria-label="Gmail langsung" aria-busy={busy === "gmail"}><i /></span>} chev={false}
+        onClick={g?.configured && !(gFailed && !g) && busy !== "gmail" ? (gm && !gmInfo?.error ? () => void turnGmailOff() : !gm && g.features.gmail ? () => void turnGmailOn() : () => setSheet({ consent: ["gmail"] })) : undefined} />
       <Row icon="cal" tone="blue" title="Google Calendar" sub={cal ? `${g!.calendar.events} tagihan jadi acara bulanan` : "Tagihan rutin jadi acara + pengingat"} chev={false}
-        trail={loadingG ? undefined : !gReady ? soon : <Switch on={cal} label="Google Calendar" onToggle={() => void flip("calendar", cal, "Google Calendar")} />}
-        onClick={gReady && !loadingG && busy !== "sw-calendar" ? () => void flip("calendar", cal, "Google Calendar") : undefined} />
+        trail={loadingG || (gFailed && !g) ? undefined : !gReady ? soon : <Switch on={cal} label="Google Calendar" onToggle={() => void flip("calendar", cal, "Google Calendar")} />}
+        onClick={gReady && !loadingG && g && busy !== "sw-calendar" ? () => void flip("calendar", cal, "Google Calendar") : undefined} />
       <Row icon="list" tone="emerald" title="Spreadsheet keuangan" chev={false} sub={drive ? (g!.sheet?.status === "missing" ? "Spreadsheet terhapus di Drive. Ketuk untuk membuat ulang" : g!.sheet?.error && !g!.sheet?.url ? sheetError(g!.sheet.error) : g!.sheet?.url ? `Dua arah · ${g!.sheet.pending ? "menyinkronkan…" : g!.sheet.lastSyncedAt ? `disinkron ${ago(g!.sheet.lastSyncedAt)}` : "menunggu sinkron pertama"}` : "Sedang dibuat di Drive-mu…") : "Semua catatan otomatis tertulis di Spreadsheet-mu, dua arah"}
-        trail={loadingG ? undefined : !gReady ? soon : <Switch on={drive} warn={drive && Boolean(g!.sheet?.error || g!.sheet?.status === "missing")} label="Spreadsheet keuangan" onToggle={() => void flip("sheets", drive, "Spreadsheet")} />}
-        onClick={gReady && !loadingG ? (!drive ? () => void flip("sheets", drive, "Spreadsheet") : g!.sheet?.status === "missing" ? () => void run("sheets", "Membuat ulang spreadsheet…") : g!.sheet?.url ? () => window.open(g!.sheet!.url!, "_blank", "noopener") : undefined) : undefined} />
+        trail={loadingG || (gFailed && !g) ? undefined : !gReady ? soon : <Switch on={drive} warn={drive && Boolean(g!.sheet?.error || g!.sheet?.status === "missing")} label="Spreadsheet keuangan" onToggle={() => void flip("sheets", drive, "Spreadsheet")} />}
+        onClick={gReady && !loadingG && g ? (!drive ? () => void flip("sheets", drive, "Spreadsheet") : g!.sheet?.status === "missing" ? () => void run("sheets", "Membuat ulang spreadsheet…") : g!.sheet?.url ? () => window.open(g!.sheet!.url!, "_blank", "noopener") : undefined) : undefined} />
       {drive && g!.sheet?.hold ? <div className="dpx-note dpx-danger" role="alert" style={{ margin: "6px 12px 10px" }}><Ic n="warn" /><div><b>Penghapusan ditahan.</b> {g!.sheet.hold}<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-danger dpx-sm" disabled={busy === "hold"} onClick={() => void holdOk(confirmSheetDeletes)}>Ya, hapus juga di aplikasi</Btn></div></div></div> : null}
       {driveGranted || gOn ? <Row icon="dl" tone="amber" title="Foto struk di Drive" sub={receipts ? `${g!.drive.uploaded} foto di “Djiwa Pay / Struk”${g!.drive.failed ? ` · ${g!.drive.failed} gagal` : ""} · dua arah` : "Simpan foto struk ke folder “Djiwa Pay / Struk” di Drive-mu"} chev={false}
-        trail={loadingG ? undefined : !gReady ? soon : <Switch on={receipts} label="Foto struk di Drive" onToggle={() => void flip("receipts", receipts, "Foto struk")} />}
-        onClick={gReady && !loadingG && busy !== "sw-receipts" ? () => void flip("receipts", receipts, "Foto struk") : undefined} /> : null}
+        trail={loadingG || (gFailed && !g) ? undefined : !gReady ? soon : <Switch on={receipts} label="Foto struk di Drive" onToggle={() => void flip("receipts", receipts, "Foto struk")} />}
+        onClick={gReady && !loadingG && g && busy !== "sw-receipts" ? () => void flip("receipts", receipts, "Foto struk") : undefined} /> : null}
       {receipts && g!.drive.hold ? <div className="dpx-note dpx-danger" role="alert" style={{ margin: "6px 12px 10px" }}><Ic n="warn" /><div><b>Penghapusan ditahan.</b> {g!.drive.hold}<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-danger dpx-sm" disabled={busy === "hold"} onClick={() => void holdOk(confirmDriveRemovals)}>Ya, hapus juga di aplikasi</Btn></div></div></div> : null}
     </div>
     {cal || drive || receipts ? <div className="dpx-openrow" role="group" aria-label="Buka di Google">
