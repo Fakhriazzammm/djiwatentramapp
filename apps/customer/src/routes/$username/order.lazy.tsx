@@ -39,6 +39,9 @@ import {
 import { cn } from "@/lib/utils";
 import { calculateOrderTax } from "@djiwaapps/web-shared/lib/tax-calculator";
 import { getAdditionalOrderDiscount } from "@djiwaapps/web-shared/lib/order-pricing";
+import { LoyaltyRewardPicker } from "@/components/customer/loyalty-stamp-card";
+import { useLoyaltyCard } from "@/hooks/use-loyalty-card";
+import { computeLoyaltyDiscount, LOYALTY_SELECTED_KEY } from "@/lib/loyalty-client";
 import { OrderFlowHeader, previousFlowStep, type FlowStep } from "@/components/order-flow/flow-header";
 import { TableStep, PartyStep } from "@/components/order-flow/table-party-steps";
 import { OrderModeSwitch } from "@/components/order-flow/flow-header";
@@ -558,6 +561,16 @@ function OrderPage() {
 	const canUseWallet = walletAvailable && !walletMaintenance;
 	const showMayarOption = Boolean(siteSettings?.mayarEnabled && mayarConfig?.configured);
 	const maintenanceNote = "Sedang maintenance / dalam perbaikan. Silakan gunakan Bayar Tunai di Kasir (tunai atau QRIS statis).";
+	const loyalty = useLoyaltyCard(isMerchandiseStorefront ? null : customer);
+	const [selectedLoyaltyId, setSelectedLoyaltyId] = useState<string | null>(() => { try { return localStorage.getItem(LOYALTY_SELECTED_KEY); } catch { return null; } });
+	useEffect(() => {
+		// Hadiah yang sudah terpakai atau kedaluwarsa tidak boleh tersangkut sebagai pilihan.
+		if (!loyalty.card || !selectedLoyaltyId) return;
+		if (!loyalty.card.rewards.some((reward) => reward.id === selectedLoyaltyId && reward.status === "available")) {
+			setSelectedLoyaltyId(null);
+			try { localStorage.removeItem(LOYALTY_SELECTED_KEY); } catch { /* opsional */ }
+		}
+	}, [loyalty.card, selectedLoyaltyId]);
 	const selectedRunRewardId = paymentChoice === "wallet" ? (search.runRewardId ?? null) : null;
 	const upsellEnabled = siteSettings?.upsellEnabled === true;
 	const upsellMaxRecommendations = Number(siteSettings?.upsellMaxRecommendations);
@@ -670,7 +683,17 @@ function OrderPage() {
 				? Math.min(productSubtotal, Math.max(0, Math.round(productSubtotal * (djiwaPayDiscountPercent / 100))))
 				: 0
 		: 0;
-	const chargeableSubtotal = Math.max(0, subtotal - djiwaPayDiscount);
+	const loyaltyRewards = loyalty.card?.rewards ?? [];
+	const loyaltyDisabledReason = isMerchandiseStorefront || !isAuthenticated
+		? "Masuk ke akun untuk memakai hadiah stempel."
+		: paymentChoice === "wallet"
+			? "Hadiah stempel tidak digabung dengan diskon Djiwa Pay. Pilih Bayar Tunai di Kasir atau QRIS untuk memakainya."
+			: null;
+	const loyaltyDiscounts = Object.fromEntries(loyaltyRewards.map((reward) => [reward.id, computeLoyaltyDiscount(reward, cart, productSubtotal)]));
+	const activeLoyaltyReward = !loyaltyDisabledReason && selectedLoyaltyId ? loyaltyRewards.find((reward) => reward.id === selectedLoyaltyId && reward.status === "available") : undefined;
+	const loyaltyDiscount = activeLoyaltyReward ? Math.min(productSubtotal, loyaltyDiscounts[activeLoyaltyReward.id] ?? 0) : 0;
+	const orderLevelDiscount = djiwaPayDiscount + loyaltyDiscount;
+	const chargeableSubtotal = Math.max(0, subtotal - orderLevelDiscount);
 	const taxEnabled = siteSettings?.taxEnabled ?? false;
 	const taxRate = Number(siteSettings?.taxRate ?? 0);
 	const serviceChargeRate = siteSettings?.serviceChargeRate ?? 0;
@@ -679,7 +702,7 @@ function OrderPage() {
 			...cart.map((item) => ({ price: item.price, quantity: item.quantity })),
 			...(freeRefillCharge > 0 ? [{ price: freeRefillCharge, quantity: 1 }] : []),
 		],
-		discountAmount: djiwaPayDiscount,
+		discountAmount: orderLevelDiscount,
 		taxEnabled,
 		taxRate,
 		serviceChargeRate,
@@ -1170,7 +1193,7 @@ function OrderPage() {
 				freeRefillSelected: Boolean(freeRefillOptIn),
 				dessertLater,
 				notes: normalizedNotes,
-				discountAmount: getAdditionalOrderDiscount(promoDiscount, djiwaPayDiscount),
+				discountAmount: getAdditionalOrderDiscount(promoDiscount, orderLevelDiscount),
 				voucherId: djiwaPayDiscount > 0 ? (activeDjiwaPayCampaign ? "DJIWA-PAY-50-SEPTEMBER-2026" : "djiwa-pay-20") : null,
 				receiptMeta: {
 					happyHourApplied: cart.some((item) => {
@@ -1179,6 +1202,7 @@ function OrderPage() {
 					}),
 					...(freeRefillOptIn && activeFreeRefillPromo ? { adjustmentLines: [{ label: `${activeFreeRefillPromo.name || "Free Refill"} x${partySize}`, amount: freeRefillCharge }] } : {}),
 					...(promoDiscount > 0 ? { promoDiscount } : {}),
+					...(activeLoyaltyReward && loyaltyDiscount > 0 ? { loyaltyRewardId: activeLoyaltyReward.id, loyaltyDiscount, loyaltyLabel: activeLoyaltyReward.label } : {}),
 					...(djiwaPayDiscount > 0 ? {
 						djiwaPayDiscountPercent,
 						djiwaPayDiscount,
@@ -1587,7 +1611,7 @@ function OrderPage() {
 					) : null}
 
 					{/* ── Review and payment sections ───────────────── */}
-					{(step === "review" || step === "payment") ? renderCheckoutSection({ isDelivery: orderMode === "delivery", cart, checkout, config, currency, customerName, customerDescription, guestEmail, guestPhone, isAuthenticated, dessertLater, djiwaPayDiscount, djiwaPayDiscountRate: djiwaPayDiscountPercent, freeRefillCharge, shippingFee, shippingQuotePending: orderMode === "delivery" && shippingQuoteLoading, shippingQuoteError: orderMode === "delivery" && shippingPaymentBlocked ? shippingBlockerMessage : null, canPay: orderMode !== "delivery" && !shippingPaymentBlocked ? true : !shippingPaymentBlocked, hasDessertInCart, isSubmitting: isSubmitting || qrisRedirectProcessing, notes, mode: step === "review" ? "review" : "payment", updateCartQuantity, onRemoveItem: (productId, variant) => setCart((current) => current.filter((entry) => entry.productId !== productId || entry.variant !== variant)), onEditMenu: () => setStep("menu"), onContinueToPayment: () => setStep("payment"), onBackToMenu: () => setStep(step === "payment" ? "review" : orderMode === "delivery" ? "shipping" : "menu"), paymentChoice, paymentOptions, productGrossSubtotal, promoDiscount, serviceChargeAmount, serviceChargeRate, setCustomerName, setCustomerDescription, setGuestEmail, setGuestPhone, setDessertLater: (value) => setDessertLater(typeof value === "function" ? value(dessertLater) : value), setNotes, setPaymentChoice, setTableNumber, tableNumber, taxAmount, taxEnabled, taxRate, total, walletBalance: customer?.walletBalance ?? 0, onTopup: () => navigate({ to: "/$username/saldo", params: { username } }), checkoutError }) : null}
+					{(step === "review" || step === "payment") ? renderCheckoutSection({ isDelivery: orderMode === "delivery", cart, checkout, config, currency, customerName, customerDescription, guestEmail, guestPhone, isAuthenticated, dessertLater, djiwaPayDiscount, djiwaPayDiscountRate: djiwaPayDiscountPercent, loyaltyDiscount, loyaltySlot: <LoyaltyRewardPicker rewards={loyaltyRewards} selectedId={activeLoyaltyReward?.id ?? null} onSelect={(id) => { setSelectedLoyaltyId(id); try { if (id) localStorage.setItem(LOYALTY_SELECTED_KEY, id); else localStorage.removeItem(LOYALTY_SELECTED_KEY); } catch { /* pilihan tetap berlaku di halaman ini */ } }} disabledReason={loyaltyDisabledReason} discounts={loyaltyDiscounts} />, freeRefillCharge, shippingFee, shippingQuotePending: orderMode === "delivery" && shippingQuoteLoading, shippingQuoteError: orderMode === "delivery" && shippingPaymentBlocked ? shippingBlockerMessage : null, canPay: orderMode !== "delivery" && !shippingPaymentBlocked ? true : !shippingPaymentBlocked, hasDessertInCart, isSubmitting: isSubmitting || qrisRedirectProcessing, notes, mode: step === "review" ? "review" : "payment", updateCartQuantity, onRemoveItem: (productId, variant) => setCart((current) => current.filter((entry) => entry.productId !== productId || entry.variant !== variant)), onEditMenu: () => setStep("menu"), onContinueToPayment: () => setStep("payment"), onBackToMenu: () => setStep(step === "payment" ? "review" : orderMode === "delivery" ? "shipping" : "menu"), paymentChoice, paymentOptions, productGrossSubtotal, promoDiscount, serviceChargeAmount, serviceChargeRate, setCustomerName, setCustomerDescription, setGuestEmail, setGuestPhone, setDessertLater: (value) => setDessertLater(typeof value === "function" ? value(dessertLater) : value), setNotes, setPaymentChoice, setTableNumber, tableNumber, taxAmount, taxEnabled, taxRate, total, walletBalance: customer?.walletBalance ?? 0, onTopup: () => navigate({ to: "/$username/saldo", params: { username } }), checkoutError }) : null}
 
 					{/* ── Receipt section ─────────────────────────── */}
 					{step === "receipt" && showPaymentProcessing ? (

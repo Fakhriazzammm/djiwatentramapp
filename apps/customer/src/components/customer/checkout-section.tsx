@@ -22,6 +22,8 @@ export interface CheckoutSectionProps {
 	dessertLater: boolean;
 	djiwaPayDiscount?: number;
 	djiwaPayDiscountRate?: number;
+	loyaltyDiscount?: number;
+	loyaltySlot?: React.ReactNode;
 	freeRefillCharge: number;
 	shippingFee?: number;
 	shippingQuotePending?: boolean;
@@ -230,9 +232,11 @@ function CheckoutView(props: CheckoutSectionProps) {
 				{props.checkoutError ? <motion.div key="err" initial={reduce ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="alert" className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold leading-relaxed text-red-800">{props.checkoutError}</motion.div> : null}
 			</AnimatePresence>
 
+			{props.loyaltySlot ? <Rise className="mt-4">{props.loyaltySlot}</Rise> : null}
+
 			<Rise className="mt-4">
 				<div className="rounded-[24px] bg-white p-4 shadow-[0_10px_30px_rgba(15,35,71,0.07)]">
-					<SummaryCardLines productGrossSubtotal={props.productGrossSubtotal} freeRefillCharge={props.freeRefillCharge} shippingFee={props.shippingFee} promoDiscount={props.promoDiscount} djiwaPayDiscount={props.djiwaPayDiscount} djiwaPayDiscountRate={props.djiwaPayDiscountRate} paymentChoice={props.paymentChoice === "cashier" ? "cashier" : props.paymentChoice} serviceChargeAmount={props.serviceChargeAmount} serviceChargeRate={props.serviceChargeRate} taxEnabled={props.taxEnabled} taxAmount={props.taxAmount} taxRate={props.taxRate} total={props.total} />
+					<SummaryCardLines productGrossSubtotal={props.productGrossSubtotal} freeRefillCharge={props.freeRefillCharge} shippingFee={props.shippingFee} promoDiscount={props.promoDiscount} djiwaPayDiscount={props.djiwaPayDiscount} djiwaPayDiscountRate={props.djiwaPayDiscountRate} loyaltyDiscount={props.loyaltyDiscount} paymentChoice={props.paymentChoice === "cashier" ? "cashier" : props.paymentChoice} serviceChargeAmount={props.serviceChargeAmount} serviceChargeRate={props.serviceChargeRate} taxEnabled={props.taxEnabled} taxAmount={props.taxAmount} taxRate={props.taxRate} total={props.total} />
 					{props.shippingQuotePending ? <p className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary/5 px-3 py-2 text-xs font-semibold text-primary"><Loader2 className="h-3.5 w-3.5 animate-spin" />Memuat tarif pengantaran…</p> : null}
 					{props.shippingQuoteError ? <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold leading-relaxed text-red-800">{props.shippingQuoteError}</p> : null}
 					<p className={cn("mt-3 rounded-xl px-3 py-2 text-xs font-semibold leading-relaxed", props.paymentChoice === "wallet" ? "bg-emerald-50 text-emerald-800" : "bg-muted/60 text-muted-foreground")}>{props.paymentChoice === "wallet" ? "Bayar dengan Djiwa Pay dan dapatkan saldo Djiwa Pay +Rp1.000 setelah transaksi berhasil." : "Reward +Rp1.000 saldo Djiwa Pay diberikan setelah transaksi berhasil."}</p>

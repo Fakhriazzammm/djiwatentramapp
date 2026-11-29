@@ -13,6 +13,9 @@ import { invokeEdgeFunction } from "@/lib/api-helper";
 import { CustomerSplash } from "@/components/customer/customer-entry";
 import { CustomerPageSkeleton } from "@/components/customer/customer-states";
 import { getCustomerContactMessage, getMissingCustomerFields } from "@/lib/customer-profile-completeness";
+import { HomeLoyaltyCard, LoyaltyCardSheet } from "@/components/customer/loyalty-stamp-card";
+import { useLoyaltyCard } from "@/hooks/use-loyalty-card";
+import { LOYALTY_SELECTED_KEY } from "@/lib/loyalty-client";
 import { HomeFriendActivity, HomeTopSellersToday, HomeGuestWallet, HomeQuickPicks, HomeServiceRail, HomeShortcuts, HomeSky, HomeTop, HomeWalletCard, type WalletAction } from "@/components/customer/customer-home-v2";
 import { CustomerStoryRail } from "@/features/stories/customer-story-rail";
 import { useDayPeriod } from "@/lib/day-period";
@@ -61,6 +64,8 @@ function MemberHomePage() {
 	const [showProfileCompletion, setShowProfileCompletion] = useState(false);
 	const [confirmedProfileSourceId, setConfirmedProfileSourceId] = useState<string | null>(null);
 	const [consentPromptSaving, setConsentPromptSaving] = useState(false);
+	const [loyaltyOpen, setLoyaltyOpen] = useState(false);
+	const loyalty = useLoyaltyCard(customer);
 	const [notificationSeenAt, setNotificationSeenAt] = useState<number>(() => {
 		try {
 			const stored = Number(localStorage.getItem("djiwa-customer-notif-seen"));
@@ -357,6 +362,7 @@ function MemberHomePage() {
 							{!isContactComplete && missingContactFields.length > 0 ? <div className="mx-3 mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-amber-950 shadow-sm" role="alert"><div className="flex items-start gap-2.5"><span className="mt-0.5 text-base">!</span><div className="min-w-0 flex-1"><p className="text-xs font-black">Lengkapi data akun</p><p className="mt-0.5 text-[11px] leading-relaxed text-amber-900/80">{getCustomerContactMessage(missingContactFields)}</p></div><button className="min-h-11 shrink-0 rounded-xl bg-amber-600 px-3 py-2 text-[11px] font-black text-white active:scale-[.97]" onClick={() => navigate({ to: "/$username/profile", params: { username } })} type="button">Lengkapi</button></div></div> : null}
 							{activeOrderCards.length > 0 ? <div className="mt-2.5 space-y-2.5">{activeOrderCards}</div> : null}
 							<HomeWalletCard customer={customer} onOpen={goDjiwaPay} onAction={goWalletAction} />
+							{isMerchandiseStorefront ? null : <HomeLoyaltyCard card={loyalty.card} onOpen={() => setLoyaltyOpen(true)} />}
 							<HomeServiceRail {...serviceHandlers} />
 							<div className="mt-3 space-y-3">
 								<ReviewPromptCarousel orders={customerOrders} />
@@ -371,6 +377,17 @@ function MemberHomePage() {
 					</div>
 				</div>
 			</div>
+			{isMerchandiseStorefront ? null : (
+				<LoyaltyCardSheet
+					card={loyalty.card}
+					loading={loyalty.loading}
+					open={loyaltyOpen}
+					onClose={() => setLoyaltyOpen(false)}
+					onSeen={() => void loyalty.markSeen()}
+					onOrder={() => { setLoyaltyOpen(false); goMenu(); }}
+					onUseReward={(id) => { try { localStorage.setItem(LOYALTY_SELECTED_KEY, id); } catch { /* pilihan bisa dibuat ulang di checkout */ } setLoyaltyOpen(false); goMenu(); }}
+				/>
+			)}
 			<CustomerBottomNav items={customerNav} />
 			{authModal}
 			{customer && !customer.sharePurchaseActivity ? <ExistingConsentPrompt saving={consentPromptSaving} onAccept={acceptExistingConsent} onOpenProfile={() => navigate({ to: "/$username/profile", params: { username } })} /> : null}

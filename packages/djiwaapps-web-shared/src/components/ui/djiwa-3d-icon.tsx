@@ -68,6 +68,9 @@ import employeeContract from "../../assets/djiwa-icons-v2/navigation/employee-co
 import employeeTelegram from "../../assets/djiwa-icons-v2/navigation/employee-telegram.webp";
 import employeeLeaderboard from "../../assets/djiwa-icons-v2/navigation/employee-leaderboard.webp";
 import employeeLeave from "../../assets/djiwa-icons-v2/navigation/employee-leave.webp";
+import loyaltyStampCard from "../../assets/djiwa-icons-v2/loyalty-stamp-card.webp";
+import loyaltyStampPress from "../../assets/djiwa-icons-v2/loyalty-stamp-press.webp";
+import loyaltyRewardGift from "../../assets/djiwa-icons-v2/loyalty-reward-gift.webp";
 
 export const djiwa3DIconSources = {
   "customer-food-ordering": customerFoodOrdering,
@@ -139,6 +142,9 @@ export const djiwa3DIconSources = {
   "employee-telegram": employeeTelegram,
   "employee-leaderboard": employeeLeaderboard,
   "employee-leave": employeeLeave,
+  "loyalty-stamp-card": loyaltyStampCard,
+  "loyalty-stamp-press": loyaltyStampPress,
+  "loyalty-reward-gift": loyaltyRewardGift,
 } as const;
 
 export type Djiwa3DIconName = keyof typeof djiwa3DIconSources;

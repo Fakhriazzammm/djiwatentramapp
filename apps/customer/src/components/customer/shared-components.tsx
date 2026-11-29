@@ -147,6 +147,7 @@ export function SummaryCardLines({
 	promoDiscount,
 	djiwaPayDiscount = 0,
 	djiwaPayDiscountRate,
+	loyaltyDiscount = 0,
 	paymentChoice,
 	serviceChargeAmount,
 	serviceChargeRate,
@@ -161,6 +162,7 @@ export function SummaryCardLines({
 	promoDiscount: number;
 	djiwaPayDiscount?: number;
 	djiwaPayDiscountRate?: number;
+	loyaltyDiscount?: number;
 	paymentChoice?: "cashier" | "wallet" | "mayar";
 	serviceChargeAmount: number;
 	serviceChargeRate: number;
@@ -171,7 +173,7 @@ export function SummaryCardLines({
 }) {
 	// The checkout caller predates the persisted tax fields. Derive these values
 	// from the values it already supplies; receipt history uses persisted values.
-	const taxBase = Math.max(0, productGrossSubtotal + freeRefillCharge - promoDiscount - djiwaPayDiscount);
+	const taxBase = Math.max(0, productGrossSubtotal + freeRefillCharge - promoDiscount - djiwaPayDiscount - loyaltyDiscount);
 	const rawTotal = taxBase + shippingFee + serviceChargeAmount + taxAmount;
 	const roundingAdjustment = total - rawTotal;
 	const isCashierFree = paymentChoice === "cashier";
@@ -186,6 +188,9 @@ export function SummaryCardLines({
 			) : null}
 			{djiwaPayDiscount > 0 ? (
 				<Line label={payDiscount ?? "Diskon Djiwa Pay"} value={`-${currency(djiwaPayDiscount)}`} className="text-emerald-600" />
+			) : null}
+			{loyaltyDiscount > 0 ? (
+				<Line label="Hadiah stempel" value={`-${currency(loyaltyDiscount)}`} className="text-emerald-600" />
 			) : null}
 			{shippingFee > 0 ? <Line label="Biaya pengantaran" value={currency(shippingFee)} /> : null}
 			<Line label={`Service Charge (${serviceChargeRate}%)`} value={isCashierFree ? "Gratis / Rp0" : currency(serviceChargeAmount)} />

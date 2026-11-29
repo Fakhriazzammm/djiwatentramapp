@@ -1277,6 +1277,36 @@
       "render_targets": [38],
       "source_type": "openai-imagegen",
       "generation_status": "generated"
+    },
+    {
+      "name": "loyalty-stamp-card",
+      "source": "generated-by-helipod-ai-gateway",
+      "output": "packages/djiwaapps-web-shared/src/assets/djiwa-icons-v2/loyalty-stamp-card.webp",
+      "canvas": [512, 512],
+      "visible_target": 400,
+      "render_targets": [24, 48, 80],
+      "source_type": "helipod-seedream-image-v5.0-pro",
+      "generation_status": "generated"
+    },
+    {
+      "name": "loyalty-stamp-press",
+      "source": "generated-by-helipod-ai-gateway",
+      "output": "packages/djiwaapps-web-shared/src/assets/djiwa-icons-v2/loyalty-stamp-press.webp",
+      "canvas": [512, 512],
+      "visible_target": 400,
+      "render_targets": [24, 48, 80],
+      "source_type": "helipod-seedream-image-v5.0-pro",
+      "generation_status": "generated"
+    },
+    {
+      "name": "loyalty-reward-gift",
+      "source": "generated-by-helipod-ai-gateway",
+      "output": "packages/djiwaapps-web-shared/src/assets/djiwa-icons-v2/loyalty-reward-gift.webp",
+      "canvas": [512, 512],
+      "visible_target": 400,
+      "render_targets": [24, 48, 80],
+      "source_type": "helipod-seedream-image-v5.0-pro",
+      "generation_status": "generated"
     }
   ],
   "generated_provider": "openai-codex",
