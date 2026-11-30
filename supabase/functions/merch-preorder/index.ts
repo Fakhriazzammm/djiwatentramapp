@@ -242,7 +242,21 @@ async function adminOrderAdvance(body: Json) {
   return { ok: true };
 }
 
+// Gambar produk diunggah dari admin (sudah dikecilkan ke WebP di browser) ke bucket publik app-assets.
+async function adminUploadImage(body: Json) {
+  const match = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(text(body.dataUrl));
+  if (!match) throw new Error("Gambar harus WebP, JPEG, atau PNG");
+  const bytes = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+  if (bytes.length < 1000 || bytes.length > 3_000_000) throw new Error("Ukuran gambar harus di bawah 3 MB");
+  const ext = match[1] === "jpeg" ? "jpg" : match[1];
+  const path = `merch/${crypto.randomUUID()}.${ext}`;
+  const { error } = await admin.storage.from("app-assets").upload(path, bytes, { contentType: `image/${match[1]}`, upsert: false, cacheControl: "31536000" });
+  if (error) throw error;
+  return { path: `app-assets/${path}` };
+}
+
 const ADMIN_ACTIONS: Record<string, (body: Json) => Promise<unknown>> = {
+  "admin-upload-image": adminUploadImage,
   "admin-summary": adminSummary, "admin-settings": adminSettings, "admin-product-save": adminProductSave, "admin-order-advance": adminOrderAdvance,
 };
 

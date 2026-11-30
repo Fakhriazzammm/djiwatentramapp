@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Loader2, Package, Plus, RefreshCw, Save } from "lucide-react";
+import { Loader2, Package, Plus, RefreshCw, Save, Upload } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -172,7 +172,7 @@ function Products({ data, onChanged }: { data: Row; onChanged: () => Promise<voi
       <div className="grid gap-3 md:grid-cols-2">
         {(data.products ?? []).map((p: Row) => (
           <div key={p.product_id} className="flex gap-3 rounded-2xl border bg-card p-3">
-            {p.image_url ? <img src={p.image_url.startsWith("/") ? `https://djiwatentram.web.id${p.image_url}` : p.image_url} alt="" className="h-20 w-20 rounded-xl object-cover" /> : <div className="h-20 w-20 rounded-xl bg-muted" />}
+            {p.image_url ? <img src={imageSrc(p.image_url)} alt="" className="h-20 w-20 rounded-xl object-cover" /> : <div className="h-20 w-20 rounded-xl bg-muted" />}
             <div className="min-w-0 flex-1">
               <p className="font-black">{p.name} {p.is_available ? <Badge variant="success">Dijual</Badge> : <Badge variant="secondary">Disembunyikan</Badge>}</p>
               <p className="font-bold tabular-nums">{rupiah(p.price)}</p>
@@ -204,9 +204,53 @@ function ProductForm({ initial, onDone, onCancel }: { initial: Row; onDone: () =
         <label className="block text-sm font-semibold">Maks/pesanan<Input inputMode="numeric" value={p.max_per_order} onChange={(e) => set("max_per_order", e.target.value.replace(/\D/g, ""))} /></label>
         <label className="block text-sm font-semibold">Urutan<Input inputMode="numeric" value={p.sort_order} onChange={(e) => set("sort_order", e.target.value.replace(/[^\d-]/g, ""))} /></label>
       </div>
-      <label className="block text-sm font-semibold">URL gambar (https://… atau /assets/merch/…)<Input value={p.image_url ?? ""} onChange={(e) => set("image_url", e.target.value)} /></label>
+      <ImageField value={p.image_url ?? ""} onChange={(url) => set("image_url", url)} />
       <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={p.is_available} onChange={(e) => set("is_available", e.target.checked)} className="h-5 w-5" /> Dijual (tampil di halaman pelanggan)</label>
       <div className="flex gap-2"><Button disabled={busy} onClick={() => void save()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Simpan</Button><Button variant="ghost" onClick={onCancel}>Batal</Button></div>
+    </div>
+  );
+}
+
+const imageSrc = (url: string) => (url.startsWith("/") ? `https://djiwatentram.web.id${url}` : url);
+
+/** Kecilkan ke WebP maks 1200 px di browser, lalu unggah lewat merch-preorder ke bucket publik app-assets. */
+async function toWebp(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Browser tidak mendukung pemrosesan gambar");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  const webp = canvas.toDataURL("image/webp", 0.85);
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85);
+}
+
+function ImageField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const upload = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast.error("Pilih file gambar"); return; }
+    setBusy(true);
+    try {
+      const { path } = await call<{ path: string }>("admin-upload-image", { dataUrl: await toWebp(file) });
+      onChange(`${SUPABASE_URL}/storage/v1/object/public/${path}`);
+      toast.success("Gambar diunggah. Jangan lupa Simpan.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Gagal mengunggah gambar"); } finally { setBusy(false); }
+  };
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold">Gambar produk</p>
+      <div className="flex items-center gap-3">
+        {value ? <img src={imageSrc(value)} alt="" className="h-24 w-24 rounded-xl border object-cover" /> : <div className="flex h-24 w-24 items-center justify-center rounded-xl border border-dashed text-xs text-muted-foreground">Belum ada</div>}
+        <label className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md border px-4 text-sm font-semibold ${busy ? "pointer-events-none opacity-60" : ""}`}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{busy ? "Mengunggah…" : value ? "Ganti gambar" : "Upload gambar"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      </div>
+      <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Atau isi URL gambar</summary><Input className="mt-1" value={value} onChange={(e) => onChange(e.target.value)} /></details>
     </div>
   );
 }
