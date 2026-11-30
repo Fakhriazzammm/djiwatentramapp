@@ -162,7 +162,8 @@ function OrderPage() {
 	} = useOrderContext();
 	const selectMenuCategory = (value: Id<"categories"> | null) => { setActiveCategoryId(value); };
 	const [orderMode, setOrderMode] = useState<CustomerOrderMode>("dine_in");
-	const [orderModeConfirmed, setOrderModeConfirmed] = useState(false);
+	// Pesan cepat (suara) datang langsung ke pembayaran dengan meja terisi: lewati pilihan Dine In/Delivery.
+	const [orderModeConfirmed, setOrderModeConfirmed] = useState(() => (Boolean(search.table) && (search.step === "payment" || search.step === "review")));
 	const [deliveryConfig, setDeliveryConfig] = useState<DeliveryConfig | null>(null);
 	const [deliveryConfigError, setDeliveryConfigError] = useState<string | null>(null);
 	const [deliveryProvider, setDeliveryProvider] = useState<"gojek" | "grab">("grab");

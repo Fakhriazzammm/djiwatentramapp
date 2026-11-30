@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Keyboard, Mic, Minus, Plus, RotateCcw, Square, X } from "lucide-react";
+import { Keyboard, Mic, Minus, Plus, RotateCcw, Search, Square, UtensilsCrossed, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -144,7 +144,11 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const products = useHybridAllProducts();
   const categories = useHybridCategories();
   const discounts = useHybridActiveDiscounts();
-  const { addToCart, notes, setNotes } = useOrderContext();
+  const { setCart, notes, setNotes, tableNumber, setTableNumber } = useOrderContext();
+  const [tableAsk, setTableAsk] = useState(false);
+  const [table, setTable] = useState(() => tableNumber || "");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuQuery, setMenuQuery] = useState("");
   const navigate = useNavigate();
   const [lines, setLines] = useState<Line[]>([]);
   const [unmatched, setUnmatched] = useState<string[]>([]);
@@ -273,29 +277,42 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const count = lines.reduce((s, l) => s + l.quantity, 0);
   const blocked = lines.some((l) => missingOption(l));
 
+  // Pesan cepat: keranjang diganti hasil suara, lalu langsung ke halaman pembayaran (tanpa pilih menu/langkah lain).
   const checkout = () => {
     if (!lines.length) return;
     if (blocked) { toast.info("Pilih varian yang belum dipilih dulu ya."); return; }
     stop();
+    if (!table.trim()) { setTableAsk(true); return; }
     const itemNotes: string[] = [];
+    const items: CartItem[] = [];
     for (const line of lines) {
       const p: any = byId.get(line.productId);
       if (!p) continue;
       const optionNames = Object.values(line.options);
       const unit = priceOf(line);
-      const item: CartItem = {
+      items.push({
         productId: p._id, name: p.name, price: unit, originalPrice: unit, quantity: line.quantity,
         variant: optionNames.length ? optionNames.join(", ") : undefined, image: p.image, categoryId: p.categoryId, menuNumber: p.menuNumber,
-      };
-      addToCart(item);
+      });
       if (line.note) itemNotes.push(`${p.name}: ${line.note}`);
     }
+    setCart(items);
     if (itemNotes.length) setNotes([notes, ...itemNotes].filter(Boolean).join("; "));
+    setTableNumber(table.trim());
     const username = decodeURIComponent(window.location.pathname.split("/")[1] ?? "");
-    toast.success(`${count} item masuk keranjang`);
     onClose();
-    if (username) navigate({ to: "/$username/order", params: { username }, search: { step: "table" } as never });
+    if (username) navigate({ to: "/$username/order", params: { username }, search: { step: "payment", table: table.trim() } as never });
   };
+
+  const addFromMenu = (productId: string) => {
+    navigator.vibrate?.(8);
+    setLines((prev) => mergeItems([...prev, { productId, quantity: 1, options: {}, note: "", heard: "", score: 1 }]).map((l, i) => ({ ...l, key: (l as Line).key ?? `${l.productId}-${Date.now()}-${i}` })));
+    toast.success("Ditambahkan", { duration: 900 });
+  };
+  const menuResults = useMemo(() => {
+    const q = menuQuery.trim().toLowerCase();
+    return (catalog ?? []).filter((p: any) => !q || p.name.toLowerCase().includes(q)).slice(0, 40);
+  }, [catalog, menuQuery]);
 
   const restart = () => { stop(); setLines([]); setUnmatched([]); setSuggestions([]); setLastHeard(""); };
 
@@ -307,7 +324,8 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
           <p className="text-xs text-muted-foreground">Pesan cepat pakai suara</p>
         </div>
         <div className="flex items-center gap-2">
-          {lines.length ? <button type="button" onClick={restart} className="flex min-h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold text-muted-foreground"><RotateCcw className="h-4 w-4" />Mulai ulang</button> : null}
+          {lines.length ? <button type="button" onClick={restart} className="flex min-h-10 items-center gap-1 rounded-full px-2 text-sm font-semibold text-muted-foreground"><RotateCcw className="h-4 w-4" />Ulang</button> : null}
+          <button type="button" onClick={() => setMenuOpen(true)} className="flex h-10 items-center gap-1.5 rounded-full bg-muted px-3 text-sm font-bold"><UtensilsCrossed className="h-4 w-4" />Menu</button>
           <button type="button" onClick={() => { stop(); onClose(); }} aria-label="Tutup" className="flex h-11 w-11 items-center justify-center rounded-full bg-muted"><X className="h-5 w-5" /></button>
         </div>
       </header>
@@ -431,6 +449,40 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
         </div>
         <p className="mt-1.5 text-center text-[11px] text-muted-foreground">{listening ? "Mendengarkan… dekatkan HP bila suaramu pelan" : "Tap mic lalu sebut pesananmu"}</p>
       </footer>
+      <AnimatePresence>
+        {menuOpen ? (
+          <motion.div key="menu" className="absolute inset-0 z-10 flex flex-col bg-background" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 360, damping: 34 }}>
+            <div className="flex items-center gap-2 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
+              <div className="flex h-11 flex-1 items-center gap-2 rounded-full bg-muted px-4"><Search className="h-4 w-4 text-muted-foreground" /><input autoFocus value={menuQuery} onChange={(e) => setMenuQuery(e.target.value)} placeholder="Cari menu" className="min-w-0 flex-1 bg-transparent text-base outline-none" /></div>
+              <button type="button" onClick={() => setMenuOpen(false)} className="h-11 rounded-full bg-foreground px-4 text-sm font-bold text-background">Selesai{count ? ` (${count})` : ""}</button>
+            </div>
+            <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto px-4 pb-6">
+              {menuResults.map((p: any) => {
+                const inCart = lines.filter((l) => l.productId === String(p._id)).reduce((s2, l) => s2 + l.quantity, 0);
+                return (
+                  <motion.button key={String(p._id)} type="button" whileTap={{ scale: 0.96 }} onClick={() => addFromMenu(String(p._id))} className="relative overflow-hidden rounded-2xl bg-card text-left shadow-sm">
+                    {p.image ? <img src={p.image} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" /> : <div className="aspect-[4/3] w-full bg-muted" />}
+                    <div className="p-2"><p className="line-clamp-1 text-sm font-bold">{p.name}</p><p className="text-xs text-muted-foreground">{rupiah(Number(p.price) || 0)}</p></div>
+                    <span className={cn("absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-xs font-black", inCart ? "bg-primary text-primary-foreground" : "bg-white/90 text-foreground")}>{inCart || <Plus className="h-4 w-4" />}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </motion.div>
+        ) : null}
+        {tableAsk ? (
+          <motion.div key="table" className="absolute inset-0 z-20 flex items-end bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setTableAsk(false)}>
+            <motion.form initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (table.trim()) { setTableAsk(false); window.setTimeout(checkout, 0); } }} className="w-full rounded-t-3xl bg-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+              <p className="font-display text-lg font-black">Duduk di meja berapa?</p>
+              <p className="text-sm text-muted-foreground">Pesanan diantar ke mejamu. Lihat nomor di meja.</p>
+              <div className="mt-3 flex gap-2">
+                <input autoFocus inputMode="numeric" value={table} onChange={(e) => setTable(e.target.value.replace(/[^0-9a-zA-Z-]/g, "").slice(0, 6))} placeholder="mis. 12" className="h-12 min-w-0 flex-1 rounded-2xl border border-border bg-card px-4 text-lg font-bold" />
+                <button type="submit" disabled={!table.trim()} className="h-12 rounded-2xl bg-foreground px-5 font-bold text-background disabled:opacity-40">Bayar</button>
+              </div>
+            </motion.form>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </motion.div>
   );
 }
