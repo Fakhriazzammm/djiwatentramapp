@@ -367,15 +367,16 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
 
   return (
     <motion.div className="relative flex h-full flex-col pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
-      <header className="flex items-center justify-between gap-2 px-4">
-        <div>
-          <p className="font-display text-lg font-black text-primary">Djiwa Tentram</p>
-          <p className="text-xs text-muted-foreground">Pesan cepat pakai suara</p>
+      <header className="flex items-center gap-2.5 px-3 pb-1">
+        <img src="/logo-djiwa.svg" alt="Djiwa Tentram" className="h-10 w-10 shrink-0 rounded-full bg-white p-0.5 shadow-sm" width={40} height={40} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate font-display text-[15px] font-black text-primary">Djiwa Tentram</p>
+          <p className="truncate text-[11px] text-muted-foreground">Pesan cepat pakai suara</p>
         </div>
-        <div className="flex items-center gap-2">
-          {lines.length ? <button type="button" onClick={restart} className="flex min-h-10 items-center gap-1 rounded-full px-2 text-sm font-semibold text-muted-foreground"><RotateCcw className="h-4 w-4" />Ulang</button> : null}
-          <button type="button" onClick={() => setMenuOpen(true)} className="flex h-10 items-center gap-1.5 rounded-full bg-muted px-3 text-sm font-bold"><UtensilsCrossed className="h-4 w-4" />Menu</button>
-          <button type="button" onClick={() => { stop(); onClose(); }} aria-label="Tutup" className="flex h-11 w-11 items-center justify-center rounded-full bg-muted"><X className="h-5 w-5" /></button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {lines.length ? <button type="button" onClick={restart} aria-label="Mulai ulang" className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground"><RotateCcw className="h-4 w-4" /></button> : null}
+          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Buka menu" className="flex h-10 items-center gap-1.5 rounded-full bg-muted px-3 text-sm font-bold"><UtensilsCrossed className="h-4 w-4" /><span className="max-[340px]:hidden">Menu</span></button>
+          <button type="button" onClick={() => { stop(); onClose(); }} aria-label="Tutup" className="flex h-10 w-10 items-center justify-center rounded-full bg-muted"><X className="h-5 w-5" /></button>
         </div>
       </header>
 
