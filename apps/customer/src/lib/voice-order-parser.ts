@@ -18,7 +18,8 @@ const UNIT_WORDS = new Set(["porsi", "gelas", "cup", "piring", "biji", "buah", "
 const FILLER = new Set(["saya", "aku", "mau", "pesan", "pesen", "order", "minta", "tolong", "ya", "yang", "deh", "dong", "kak", "mas", "mbak", "yah", "nya", "aja", "saja", "juga", "lagi", "ini", "itu", "tambah", "tambahin", "terus", "lalu", "kemudian", "pakai", "pake", "sama", "dengan", "and", "the", "please", "gak", "nggak", "ga", "eh", "hmm", "em", "beli", "beliin", "bikin", "bikinin", "kasih", "ambil", "dapet", "pengen", "pingin", "ingin", "boleh", "bisa", "mohon", "satu-satu", "nih", "tuh", "kok", "sih"]);
 // Keterangan per item yang bukan nama menu ("tanpa es", "less sugar", "pedas"): dicatat sebagai catatan.
 const NOTE_PATTERNS = [
-  /\b(tanpa|gak pake|nggak pake|ga pake|no)\s+[a-z]+(\s+[a-z]+)?/g,
+  /\b(tanpa|gak pake|nggak pake|ga pake|gak usah|nggak usah)\s+(es|gula|susu|sambal|bawang|daun bawang|seledri|kacang|telur|keju|sayur|micin|msg|pedas|kerupuk|[a-z]{3,})\b/g,
+  /\b(no|less)\s+(ice|sugar|es|gula)\b/g,
   /\b(less|extra|ekstra|tambah|banyakin|dikit)\s+(sugar|gula|es|ice|pedas|sambal|keju|susu|shot)\b/g,
   /\b(pedas|pedes|tidak pedas|sedang|manis|tidak manis|panas|anget|hangat)\b/g,
   /\b(dibungkus|bungkus|take away|takeaway|makan di sini)\b/g,

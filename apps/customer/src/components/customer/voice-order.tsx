@@ -156,6 +156,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
   const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const interimRef = useRef("");
   const wantRef = useRef(false);
   const supported = Boolean(getRecognition());
 
@@ -187,6 +188,16 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     setUnmatched(result.unmatched);
   }, [voiceProducts]);
 
+  const ingestBest = useCallback((alternatives: string[]) => {
+    const options = alternatives.map((t) => t.trim()).filter(Boolean);
+    if (!options.length) return;
+    const ranked = options.map((t) => {
+      const r = parseVoiceOrder(t, voiceProducts);
+      return { t, n: r.items.length, s: r.items.reduce((sum, i) => sum + i.score, 0) + r.suggestions.length * 0.3 - r.unmatched.length * 0.5 };
+    }).sort((a, b) => b.n - a.n || b.s - a.s);
+    ingest(ranked[0].t);
+  }, [ingest, voiceProducts]);
+
   const acceptSuggestion = (sg: VoiceSuggestion & { id: string }, productId: string) => {
     navigator.vibrate?.(8);
     setLines((prev) => mergeItems([...prev, { productId, quantity: sg.quantity, options: {}, note: sg.note, heard: sg.heard, score: 1 }]).map((l, i) => ({ ...l, key: (l as Line).key ?? `${l.productId}-${Date.now()}-${i}` })));
@@ -194,11 +205,13 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   };
 
   const stop = useCallback(() => {
+    // Ucapan terakhir yang belum final (sering terjadi bila suara pelan) tetap diproses saat stop ditekan.
+    if (interimRef.current.trim()) { ingest(interimRef.current); interimRef.current = ""; }
     wantRef.current = false;
     recRef.current?.stop();
     setListening(false);
     setInterim("");
-  }, []);
+  }, [ingest]);
 
   const start = useCallback(() => {
     const Rec = getRecognition();
@@ -207,13 +220,16 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     rec.lang = "id-ID";
     rec.continuous = true;
     rec.interimResults = true;
+    // Suara pelan/tidak jelas: minta beberapa kemungkinan transkrip lalu pilih yang paling cocok dengan menu.
+    (rec as any).maxAlternatives = 5;
     rec.onresult = (event: any) => {
       let live = "";
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const r = event.results[i];
-        if (r.isFinal) ingest(r[0].transcript);
+        if (r.isFinal) ingestBest(Array.from({ length: r.length }, (_, k) => String(r[k]?.transcript ?? "")));
         else live += r[0].transcript;
       }
+      interimRef.current = live;
       setInterim(live);
     };
     rec.onerror = (event: any) => {
@@ -225,11 +241,15 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
       }
     };
     // Beberapa browser berhenti sendiri setelah jeda: mulai lagi selama pengguna belum menekan stop.
-    rec.onend = () => { if (wantRef.current) { try { rec.start(); } catch { setListening(false); } } else setListening(false); };
+    rec.onend = () => {
+      // Sesi berhenti sebelum hasil final (umum pada suara pelan): proses yang sudah terdengar.
+      if (interimRef.current.trim()) { ingest(interimRef.current); interimRef.current = ""; setInterim(""); }
+      if (wantRef.current) { try { rec.start(); } catch { setListening(false); } } else setListening(false);
+    };
     recRef.current = rec;
     wantRef.current = true;
     try { rec.start(); setListening(true); navigator.vibrate?.(12); } catch { setListening(false); }
-  }, [ingest]);
+  }, [ingest, ingestBest]);
 
   useEffect(() => () => { wantRef.current = false; recRef.current?.abort(); }, []);
 
@@ -309,29 +329,39 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
             const p: any = byId.get(line.productId);
             const groups: any[] = Array.isArray(p?.variations) ? p.variations : [];
             return (
-              <motion.div key={line.key} layout initial={{ opacity: 0, y: 18, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: -40 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="flex gap-3 border-b border-border/70 py-3">
-                {p?.image ? <img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" /> : <div className="h-14 w-14 shrink-0 rounded-2xl bg-muted" />}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold">{p?.name ?? "Menu"}</p>
-                  <p className="text-xs text-muted-foreground">{rupiah(priceOf(line))}{line.note ? ` · ${line.note}` : ""}</p>
-                  {groups.map((g) => {
-                    const gname = g.type ?? g.name;
-                    return (
-                      <div key={gname} className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        {!line.options[gname] ? <span className="text-[11px] font-semibold text-amber-700">Pilih {String(gname).toLowerCase()}:</span> : null}
-                        {(g.options ?? []).map((o: any) => {
-                          const on = line.options[gname] === o.name.trim();
-                          return <button key={o.name} type="button" onClick={() => setOption(line.key, gname, o.name.trim())} className={cn("min-h-8 rounded-full border px-3 text-xs font-bold", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{o.name.trim()}</button>;
-                        })}
-                      </div>
-                    );
-                  })}
+              <motion.div key={line.key} layout initial={{ opacity: 0, y: 18, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: -40 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="mb-2 rounded-2xl bg-card p-3 shadow-[0_1px_2px_rgba(20,32,63,0.06),0_6px_18px_rgba(20,32,63,0.05)]">
+                <div className="flex items-center gap-3">
+                  {p?.image ? <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" /> : <div className="h-12 w-12 shrink-0 rounded-xl bg-muted" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-bold leading-tight">{p?.name ?? "Menu"}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground"><span className="font-semibold text-foreground tabular-nums">{rupiah(priceOf(line))}</span>{line.note ? ` · ${line.note}` : ""}</p>
+                  </div>
+                  <div className="flex h-9 shrink-0 items-center rounded-full bg-muted/80">
+                    <button type="button" aria-label="Kurangi" onClick={() => changeQty(line.key, -1)} className="flex h-9 w-9 items-center justify-center rounded-full"><Minus className="h-4 w-4" /></button>
+                    <span className="w-5 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
+                    <button type="button" aria-label="Tambah" onClick={() => changeQty(line.key, 1)} className="flex h-9 w-9 items-center justify-center rounded-full"><Plus className="h-4 w-4" /></button>
+                  </div>
                 </div>
-                <div className="flex h-9 items-center gap-1 self-center rounded-full bg-muted/80 px-1">
-                  <button type="button" aria-label="Kurangi" onClick={() => changeQty(line.key, -1)} className="flex h-7 w-7 items-center justify-center rounded-full"><Minus className="h-4 w-4" /></button>
-                  <span className="w-5 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
-                  <button type="button" aria-label="Tambah" onClick={() => changeQty(line.key, 1)} className="flex h-7 w-7 items-center justify-center rounded-full"><Plus className="h-4 w-4" /></button>
-                </div>
+                {groups.length ? (
+                  <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2.5">
+                    {groups.map((g) => {
+                      const gname = g.type ?? g.name;
+                      const missing = !line.options[gname];
+                      const opts: any[] = g.options ?? [];
+                      return (
+                        <div key={gname} className="grid grid-cols-[84px_1fr] items-center gap-2">
+                          <span className={cn("truncate text-[11px] font-semibold", missing ? "text-amber-700" : "text-muted-foreground")}>{String(gname).replace(/\//g, " / ")}</span>
+                          <div className="grid gap-1 rounded-full bg-muted/70 p-0.5" style={{ gridTemplateColumns: `repeat(${Math.max(opts.length, 1)}, minmax(0, 1fr))` }}>
+                            {opts.map((o: any) => {
+                              const on = line.options[gname] === o.name.trim();
+                              return <button key={o.name} type="button" aria-pressed={on} onClick={() => setOption(line.key, gname, o.name.trim())} className={cn("h-8 truncate rounded-full px-2 text-xs font-bold transition", on ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground/70")}>{o.name.trim()}{Number(o.price) > 0 ? ` +${Math.round(Number(o.price) / 1000)}rb` : ""}</button>;
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </motion.div>
             );
           })}
@@ -341,7 +371,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
           {suggestions.map((sg) => {
             const exact = !unmatched.includes(sg.heard);
             return (
-              <motion.div key={sg.id} layout initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ type: "spring", stiffness: 380, damping: 28 }} className="mt-3 rounded-3xl border border-primary/20 bg-primary/5 p-3">
+              <motion.div key={sg.id} layout initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ type: "spring", stiffness: 380, damping: 28 }} className="mb-2 rounded-2xl border border-primary/20 bg-primary/5 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-bold">{exact ? "Maksudmu yang ini?" : "Belum ada di menu. Mungkin suka ini?"} <span className="font-normal text-muted-foreground">“{sg.heard}”</span></p>
                   <button type="button" aria-label="Abaikan saran" onClick={() => setSuggestions((prev) => prev.filter((x) => x.id !== sg.id))} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground"><X className="h-4 w-4" /></button>
@@ -378,20 +408,28 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
         {!supported && !typing ? <p className="mt-2 text-xs text-muted-foreground">Input suara tidak didukung browser ini. Pakai tombol keyboard.</p> : null}
       </div>
 
-      <footer className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-border/60 bg-background/95 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
-        <div>
-          {count ? <><p className="text-[11px] text-muted-foreground">{count} item</p><p className="font-display text-lg font-black tabular-nums">{rupiah(total)}</p></> : null}
+      <footer className="border-t border-border/60 bg-background/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5">
+        {count ? (
+          <div className="mb-2 flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{count} item{blocked ? <span className="ml-1.5 font-semibold text-amber-700">· pilih varian dulu</span> : null}</span>
+            <span className="font-display text-lg font-black tabular-nums">{rupiah(total)}</span>
+          </div>
+        ) : null}
+        <div className="grid grid-cols-3 items-center">
+          <div className="flex justify-start">
+            <button type="button" onClick={() => setTyping((v) => !v)} aria-label="Ketik pesanan" className={cn("flex h-12 w-12 items-center justify-center rounded-full", typing ? "bg-primary/15 text-primary" : "bg-muted")}><Keyboard className="h-5 w-5" /></button>
+          </div>
+          <div className="relative flex justify-center">
+            {listening ? <motion.span aria-hidden="true" className="absolute left-1/2 top-0 h-16 w-16 -translate-x-1/2 rounded-full bg-red-500/30" animate={{ scale: [1, 1.5], opacity: [0.6, 0] }} transition={{ duration: 1.1, repeat: Infinity }} /> : null}
+            <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => (listening ? stop() : start())} aria-label={listening ? "Berhenti mendengarkan" : "Mulai bicara"} className={cn("relative flex h-16 w-16 items-center justify-center rounded-full text-white shadow-lg", listening ? "bg-red-500" : "bg-primary")}>
+              {listening ? <Square className="h-6 w-6 fill-white" /> : <Mic className="h-7 w-7" />}
+            </motion.button>
+          </div>
+          <div className="flex justify-end">
+            <button type="button" onClick={checkout} disabled={!count || blocked} className="h-12 min-w-[96px] rounded-full bg-foreground px-5 text-sm font-bold text-background disabled:bg-muted disabled:text-muted-foreground">Bayar</button>
+          </div>
         </div>
-        <div className="relative">
-          {listening ? <motion.span aria-hidden="true" className="absolute inset-0 rounded-full bg-red-500/30" animate={{ scale: [1, 1.5], opacity: [0.6, 0] }} transition={{ duration: 1.1, repeat: Infinity }} /> : null}
-          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => (listening ? stop() : start())} aria-label={listening ? "Berhenti mendengarkan" : "Mulai bicara"} className={cn("relative flex h-[68px] w-[68px] items-center justify-center rounded-full text-white shadow-lg", listening ? "bg-red-500" : "bg-primary")}>
-            {listening ? <Square className="h-6 w-6 fill-white" /> : <Mic className="h-7 w-7" />}
-          </motion.button>
-        </div>
-        <div className="flex items-center justify-end gap-2">
-          <button type="button" onClick={() => setTyping((v) => !v)} aria-label="Ketik pesanan" className={cn("flex h-11 w-11 items-center justify-center rounded-full", typing ? "bg-primary/15 text-primary" : "bg-muted")}><Keyboard className="h-5 w-5" /></button>
-          {count ? <button type="button" onClick={checkout} disabled={blocked} className="min-h-11 rounded-full bg-foreground px-4 text-sm font-bold text-background disabled:opacity-40">Bayar</button> : null}
-        </div>
+        <p className="mt-1.5 text-center text-[11px] text-muted-foreground">{listening ? "Mendengarkan… dekatkan HP bila suaramu pelan" : "Tap mic lalu sebut pesananmu"}</p>
       </footer>
     </motion.div>
   );
