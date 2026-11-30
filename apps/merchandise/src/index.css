@@ -1,8 +1,0 @@
-@import "tailwindcss";
-@import "./lib/tw-animate.css";
-@import "@djiwaapps/web-shared/theme.css";
-
-/* Merchandise keeps the shared Customer color system; only layout and flow differ. */
-.merchandise-app .app-shell {
-  background: var(--background);
-}

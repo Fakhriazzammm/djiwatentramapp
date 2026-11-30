@@ -3,7 +3,6 @@
   "customerCheckoutApps": [
     "customer",
     "b2b",
-    "merchandise",
     "ordermieyamin",
     "djiwapay"
   ],

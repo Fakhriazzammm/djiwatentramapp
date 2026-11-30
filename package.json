@@ -28,7 +28,6 @@
     "build:djiwapay": "turbo build --filter=@djiwaapps/djiwapay",
     "build:manager": "turbo build --filter=@djiwaapps/manager",
     "dev:manager": "turbo dev --filter=@djiwaapps/manager",
-    "build:merchandise": "node scripts/update-version.mjs && node scripts/write-version-manifest.mjs && turbo build --filter=@djiwaapps/merchandise",
     "build:b2b": "node scripts/update-version.mjs && node scripts/write-version-manifest.mjs && turbo build --filter=@djiwaapps/b2b",
     "dev:pos": "turbo dev --filter=@djiwaapps/pos",
     "dev:customer": "turbo dev --filter=@djiwaapps/customer",
