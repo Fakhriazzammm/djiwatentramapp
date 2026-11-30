@@ -159,6 +159,93 @@ async function cancelPending(body: Json) {
   return await rpc("merch_cancel_pending", { p_order_id: text(body.orderId), p_customer_id: sourceId, p_token_hash: null });
 }
 
+// ───────────────────────── admin (x-admin-secret, sama dengan Djuni Bakery) ─────────────────────────
+function adminAuthorized(req: Request): boolean {
+  const expected = Deno.env.get("ONBOARDING_ADMIN_SECRET") ?? "";
+  const received = req.headers.get("x-admin-secret") ?? "";
+  return Boolean(expected) && received.length === expected.length && received === expected;
+}
+
+const ORDER_COLUMNS = "order_id,order_no,status,fulfillment,recipient_name,recipient_phone,delivery_address,note,customer_email,customer_id,subtotal,delivery_fee,total,qty,ready_date,payment_method,created_at,paid_at,ready_at,completed_at,updated_by,merch_order_items(name,qty,unit_price)";
+
+async function adminSummary(body: Json) {
+  const status = text(body.status);
+  let query = db.from("merch_orders").select(ORDER_COLUMNS).order("created_at", { ascending: false }).limit(200);
+  query = status && status !== "all" ? query.eq("status", status) : query.in("status", ["paid", "ready", "completed", "cancelled"]);
+  const [settings, products, orders, paidAll] = await Promise.all([
+    db.from("merch_settings").select("enabled,lead_days,courier_fee,hold_minutes,updated_at").eq("id", 1).single(),
+    db.from("merch_products").select("*").order("sort_order").order("name"),
+    query,
+    db.from("merch_orders").select("status,total,qty").in("status", ["paid", "ready", "completed"]),
+  ]);
+  for (const r of [settings, products, orders, paidAll]) if (r.error) throw r.error;
+  const rows = paidAll.data ?? [];
+  const stats = {
+    revenue: rows.reduce((s, r: Json) => s + Number(r.total), 0),
+    items: rows.reduce((s, r: Json) => s + Number(r.qty), 0),
+    orders: rows.length,
+    toPrepare: rows.filter((r: Json) => r.status === "paid").length,
+    ready: rows.filter((r: Json) => r.status === "ready").length,
+  };
+  return { settings: settings.data, products: products.data ?? [], orders: orders.data ?? [], stats };
+}
+
+async function adminSettings(body: Json) {
+  const patch: Json = { updated_at: new Date().toISOString() };
+  if (typeof body.enabled === "boolean") patch.enabled = body.enabled;
+  for (const [key, column, min, max] of [["leadDays", "lead_days", 0, 60], ["courierFee", "courier_fee", 0, 500000], ["holdMinutes", "hold_minutes", 10, 1440]] as const) {
+    if (body[key] === undefined) continue;
+    const value = Number(body[key]);
+    if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${key} harus ${min}-${max}`);
+    patch[column] = value;
+  }
+  const { error } = await db.from("merch_settings").update(patch).eq("id", 1);
+  if (error) throw error;
+  return { ok: true };
+}
+
+async function adminProductSave(body: Json) {
+  const isNew = !text(body.productId);
+  const name = text(body.name).slice(0, 80);
+  const price = Number(body.price);
+  const maxPerOrder = Number(body.maxPerOrder ?? 10);
+  if (!name) throw new Error("Nama produk wajib diisi");
+  if (!Number.isInteger(price) || price < 1000 || price > 50_000_000) throw new Error("Harga harus Rp1.000-Rp50.000.000");
+  if (!Number.isInteger(maxPerOrder) || maxPerOrder < 1 || maxPerOrder > 100) throw new Error("Maksimal per pesanan 1-100");
+  const imageUrl = text(body.imageUrl);
+  if (imageUrl && !/^(https:\/\/|\/)/.test(imageUrl)) throw new Error("URL gambar harus https:// atau path /assets/...");
+  const row: Json = {
+    name, price, max_per_order: maxPerOrder, description: text(body.description).slice(0, 300) || null, image_url: imageUrl || null,
+    is_available: body.isAvailable !== false, sort_order: Number.isInteger(Number(body.sortOrder)) ? Number(body.sortOrder) : 0,
+  };
+  if (isNew) {
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "produk";
+    row.product_id = `merch_${slug}_${crypto.randomUUID().slice(0, 6)}`;
+    const { error } = await db.from("merch_products").insert(row);
+    if (error) throw error;
+    return { productId: row.product_id };
+  }
+  const { error } = await db.from("merch_products").update(row).eq("product_id", text(body.productId));
+  if (error) throw error;
+  return { productId: text(body.productId) };
+}
+
+async function adminOrderAdvance(body: Json) {
+  const orderId = text(body.orderId);
+  const to = text(body.to);
+  const allowed: Record<string, string[]> = { ready: ["paid"], completed: ["ready", "paid"], cancelled: ["paid", "ready"] };
+  if (!allowed[to]) throw new Error("Status tujuan tidak valid");
+  const stamp: Json = to === "ready" ? { ready_at: new Date().toISOString() } : to === "completed" ? { completed_at: new Date().toISOString() } : {};
+  const { data, error } = await db.from("merch_orders").update({ status: to, updated_by: "admin", ...stamp }).eq("order_id", orderId).in("status", allowed[to]).select("order_id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("Status pesanan sudah berubah. Muat ulang.");
+  return { ok: true };
+}
+
+const ADMIN_ACTIONS: Record<string, (body: Json) => Promise<unknown>> = {
+  "admin-summary": adminSummary, "admin-settings": adminSettings, "admin-product-save": adminProductSave, "admin-order-advance": adminOrderAdvance,
+};
+
 const ACTIONS: Record<string, (body: Json) => Promise<unknown>> = { overview, "create-order": createOrder, status: orderStatus, "cancel-pending": cancelPending };
 
 Deno.serve(async (req) => {
@@ -167,6 +254,10 @@ Deno.serve(async (req) => {
   try {
     const body = (await req.json()) as Json;
     const action = text(body.action);
+    if (ADMIN_ACTIONS[action]) {
+      if (!adminAuthorized(req)) return fail("UNAUTHORIZED", "Otorisasi admin gagal", 401);
+      return json({ success: true, result: await ADMIN_ACTIONS[action](body) });
+    }
     if (ACTIONS[action]) return json({ success: true, result: await ACTIONS[action](body) });
     return fail("UNKNOWN_ACTION", "Action tidak dikenali", 404);
   } catch (error) {

@@ -72,6 +72,7 @@ import { Route as AdminRekrutmenIndexRouteImport } from './routes/admin/rekrutme
 import { Route as AdminRecipeIndexRouteImport } from './routes/admin/recipe.index'
 import { Route as AdminOrderMieYaminIndexRouteImport } from './routes/admin/order-mie-yamin/index'
 import { Route as AdminOperationalTeamIndexRouteImport } from './routes/admin/operational-team/index'
+import { Route as AdminMerchandiseIndexRouteImport } from './routes/admin/merchandise/index'
 import { Route as AdminKaryawanIndexRouteImport } from './routes/admin/karyawan/index'
 import { Route as AdminFinanceIndexRouteImport } from './routes/admin/finance/index'
 import { Route as AdminBookingIndexRouteImport } from './routes/admin/booking/index'
@@ -93,6 +94,9 @@ import { Route as AdminOperationalTeamRegisterRouteImport } from './routes/admin
 import { Route as AdminOperationalTeamPayrollRouteImport } from './routes/admin/operational-team/payroll'
 import { Route as AdminOperationalTeamKaryawanRouteImport } from './routes/admin/operational-team/karyawan'
 import { Route as AdminOperationalTeamAttendanceRouteImport } from './routes/admin/operational-team/attendance'
+import { Route as AdminMerchandiseSettingsRouteImport } from './routes/admin/merchandise/settings'
+import { Route as AdminMerchandiseProductsRouteImport } from './routes/admin/merchandise/products'
+import { Route as AdminMerchandiseOrdersRouteImport } from './routes/admin/merchandise/orders'
 import { Route as AdminKaryawanPayrollRouteImport } from './routes/admin/karyawan/payroll'
 import { Route as AdminKaryawanOnboardingRouteImport } from './routes/admin/karyawan/onboarding'
 import { Route as AdminKaryawanLaporanRouteImport } from './routes/admin/karyawan/laporan'
@@ -530,6 +534,11 @@ const AdminOperationalTeamIndexRoute =
   } as any).lazy(() =>
     import('./routes/admin/operational-team/index.lazy').then((d) => d.Route),
   )
+const AdminMerchandiseIndexRoute = AdminMerchandiseIndexRouteImport.update({
+  id: '/merchandise/',
+  path: '/merchandise/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminKaryawanIndexRoute = AdminKaryawanIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -705,6 +714,23 @@ const AdminOperationalTeamAttendanceRoute =
       (d) => d.Route,
     ),
   )
+const AdminMerchandiseSettingsRoute =
+  AdminMerchandiseSettingsRouteImport.update({
+    id: '/merchandise/settings',
+    path: '/merchandise/settings',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminMerchandiseProductsRoute =
+  AdminMerchandiseProductsRouteImport.update({
+    id: '/merchandise/products',
+    path: '/merchandise/products',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminMerchandiseOrdersRoute = AdminMerchandiseOrdersRouteImport.update({
+  id: '/merchandise/orders',
+  path: '/merchandise/orders',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminKaryawanPayrollRoute = AdminKaryawanPayrollRouteImport.update({
   id: '/payroll',
   path: '/payroll',
@@ -1110,6 +1136,9 @@ export interface FileRoutesByFullPath {
   '/admin/karyawan/laporan': typeof AdminKaryawanLaporanRoute
   '/admin/karyawan/onboarding': typeof AdminKaryawanOnboardingRouteWithChildren
   '/admin/karyawan/payroll': typeof AdminKaryawanPayrollRouteWithChildren
+  '/admin/merchandise/orders': typeof AdminMerchandiseOrdersRoute
+  '/admin/merchandise/products': typeof AdminMerchandiseProductsRoute
+  '/admin/merchandise/settings': typeof AdminMerchandiseSettingsRoute
   '/admin/operational-team/attendance': typeof AdminOperationalTeamAttendanceRouteWithChildren
   '/admin/operational-team/karyawan': typeof AdminOperationalTeamKaryawanRouteWithChildren
   '/admin/operational-team/payroll': typeof AdminOperationalTeamPayrollRouteWithChildren
@@ -1132,6 +1161,7 @@ export interface FileRoutesByFullPath {
   '/admin/booking/': typeof AdminBookingIndexRoute
   '/admin/finance/': typeof AdminFinanceIndexRoute
   '/admin/karyawan/': typeof AdminKaryawanIndexRoute
+  '/admin/merchandise/': typeof AdminMerchandiseIndexRoute
   '/admin/operational-team/': typeof AdminOperationalTeamIndexRoute
   '/admin/order-mie-yamin/': typeof AdminOrderMieYaminIndexRoute
   '/admin/recipe/': typeof AdminRecipeIndexRoute
@@ -1224,6 +1254,9 @@ export interface FileRoutesByTo {
   '/admin/karyawan/cuti-izin': typeof AdminKaryawanCutiIzinRoute
   '/admin/karyawan/data': typeof AdminKaryawanDataRoute
   '/admin/karyawan/laporan': typeof AdminKaryawanLaporanRoute
+  '/admin/merchandise/orders': typeof AdminMerchandiseOrdersRoute
+  '/admin/merchandise/products': typeof AdminMerchandiseProductsRoute
+  '/admin/merchandise/settings': typeof AdminMerchandiseSettingsRoute
   '/admin/operational-team/karyawan': typeof AdminOperationalTeamKaryawanRouteWithChildren
   '/admin/operational-team/register': typeof AdminOperationalTeamRegisterRouteWithChildren
   '/admin/operational-team/rekrutmen': typeof AdminOperationalTeamRekrutmenRoute
@@ -1244,6 +1277,7 @@ export interface FileRoutesByTo {
   '/admin/booking': typeof AdminBookingIndexRoute
   '/admin/finance': typeof AdminFinanceIndexRoute
   '/admin/karyawan': typeof AdminKaryawanIndexRoute
+  '/admin/merchandise': typeof AdminMerchandiseIndexRoute
   '/admin/operational-team': typeof AdminOperationalTeamIndexRoute
   '/admin/order-mie-yamin': typeof AdminOrderMieYaminIndexRoute
   '/admin/recipe': typeof AdminRecipeIndexRoute
@@ -1348,6 +1382,9 @@ export interface FileRoutesById {
   '/admin/karyawan/laporan': typeof AdminKaryawanLaporanRoute
   '/admin/karyawan/onboarding': typeof AdminKaryawanOnboardingRouteWithChildren
   '/admin/karyawan/payroll': typeof AdminKaryawanPayrollRouteWithChildren
+  '/admin/merchandise/orders': typeof AdminMerchandiseOrdersRoute
+  '/admin/merchandise/products': typeof AdminMerchandiseProductsRoute
+  '/admin/merchandise/settings': typeof AdminMerchandiseSettingsRoute
   '/admin/operational-team/attendance': typeof AdminOperationalTeamAttendanceRouteWithChildren
   '/admin/operational-team/karyawan': typeof AdminOperationalTeamKaryawanRouteWithChildren
   '/admin/operational-team/payroll': typeof AdminOperationalTeamPayrollRouteWithChildren
@@ -1370,6 +1407,7 @@ export interface FileRoutesById {
   '/admin/booking/': typeof AdminBookingIndexRoute
   '/admin/finance/': typeof AdminFinanceIndexRoute
   '/admin/karyawan/': typeof AdminKaryawanIndexRoute
+  '/admin/merchandise/': typeof AdminMerchandiseIndexRoute
   '/admin/operational-team/': typeof AdminOperationalTeamIndexRoute
   '/admin/order-mie-yamin/': typeof AdminOrderMieYaminIndexRoute
   '/admin/recipe/': typeof AdminRecipeIndexRoute
@@ -1476,6 +1514,9 @@ export interface FileRouteTypes {
     | '/admin/karyawan/laporan'
     | '/admin/karyawan/onboarding'
     | '/admin/karyawan/payroll'
+    | '/admin/merchandise/orders'
+    | '/admin/merchandise/products'
+    | '/admin/merchandise/settings'
     | '/admin/operational-team/attendance'
     | '/admin/operational-team/karyawan'
     | '/admin/operational-team/payroll'
@@ -1498,6 +1539,7 @@ export interface FileRouteTypes {
     | '/admin/booking/'
     | '/admin/finance/'
     | '/admin/karyawan/'
+    | '/admin/merchandise/'
     | '/admin/operational-team/'
     | '/admin/order-mie-yamin/'
     | '/admin/recipe/'
@@ -1590,6 +1632,9 @@ export interface FileRouteTypes {
     | '/admin/karyawan/cuti-izin'
     | '/admin/karyawan/data'
     | '/admin/karyawan/laporan'
+    | '/admin/merchandise/orders'
+    | '/admin/merchandise/products'
+    | '/admin/merchandise/settings'
     | '/admin/operational-team/karyawan'
     | '/admin/operational-team/register'
     | '/admin/operational-team/rekrutmen'
@@ -1610,6 +1655,7 @@ export interface FileRouteTypes {
     | '/admin/booking'
     | '/admin/finance'
     | '/admin/karyawan'
+    | '/admin/merchandise'
     | '/admin/operational-team'
     | '/admin/order-mie-yamin'
     | '/admin/recipe'
@@ -1713,6 +1759,9 @@ export interface FileRouteTypes {
     | '/admin/karyawan/laporan'
     | '/admin/karyawan/onboarding'
     | '/admin/karyawan/payroll'
+    | '/admin/merchandise/orders'
+    | '/admin/merchandise/products'
+    | '/admin/merchandise/settings'
     | '/admin/operational-team/attendance'
     | '/admin/operational-team/karyawan'
     | '/admin/operational-team/payroll'
@@ -1735,6 +1784,7 @@ export interface FileRouteTypes {
     | '/admin/booking/'
     | '/admin/finance/'
     | '/admin/karyawan/'
+    | '/admin/merchandise/'
     | '/admin/operational-team/'
     | '/admin/order-mie-yamin/'
     | '/admin/recipe/'
@@ -2216,6 +2266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOperationalTeamIndexRouteImport
       parentRoute: typeof AdminOperationalTeamRoute
     }
+    '/admin/merchandise/': {
+      id: '/admin/merchandise/'
+      path: '/merchandise'
+      fullPath: '/admin/merchandise/'
+      preLoaderRoute: typeof AdminMerchandiseIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/karyawan/': {
       id: '/admin/karyawan/'
       path: '/'
@@ -2369,6 +2426,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/operational-team/attendance'
       preLoaderRoute: typeof AdminOperationalTeamAttendanceRouteImport
       parentRoute: typeof AdminOperationalTeamRoute
+    }
+    '/admin/merchandise/settings': {
+      id: '/admin/merchandise/settings'
+      path: '/merchandise/settings'
+      fullPath: '/admin/merchandise/settings'
+      preLoaderRoute: typeof AdminMerchandiseSettingsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/merchandise/products': {
+      id: '/admin/merchandise/products'
+      path: '/merchandise/products'
+      fullPath: '/admin/merchandise/products'
+      preLoaderRoute: typeof AdminMerchandiseProductsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/merchandise/orders': {
+      id: '/admin/merchandise/orders'
+      path: '/merchandise/orders'
+      fullPath: '/admin/merchandise/orders'
+      preLoaderRoute: typeof AdminMerchandiseOrdersRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/admin/karyawan/payroll': {
       id: '/admin/karyawan/payroll'
@@ -3035,7 +3113,11 @@ interface AdminRouteRouteChildren {
   AdminShiftClosingRoute: typeof AdminShiftClosingRoute
   AdminStockOverviewRoute: typeof AdminStockOverviewRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminMerchandiseOrdersRoute: typeof AdminMerchandiseOrdersRoute
+  AdminMerchandiseProductsRoute: typeof AdminMerchandiseProductsRoute
+  AdminMerchandiseSettingsRoute: typeof AdminMerchandiseSettingsRoute
   AdminDeliverySettingsLazyRoute: typeof AdminDeliverySettingsLazyRoute
+  AdminMerchandiseIndexRoute: typeof AdminMerchandiseIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
@@ -3083,7 +3165,11 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminShiftClosingRoute: AdminShiftClosingRoute,
   AdminStockOverviewRoute: AdminStockOverviewRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminMerchandiseOrdersRoute: AdminMerchandiseOrdersRoute,
+  AdminMerchandiseProductsRoute: AdminMerchandiseProductsRoute,
+  AdminMerchandiseSettingsRoute: AdminMerchandiseSettingsRoute,
   AdminDeliverySettingsLazyRoute: AdminDeliverySettingsLazyRoute,
+  AdminMerchandiseIndexRoute: AdminMerchandiseIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(

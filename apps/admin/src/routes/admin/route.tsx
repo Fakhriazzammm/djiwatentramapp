@@ -159,9 +159,8 @@ const PAGE_TITLES: Record<string, string> = {
 	"/admin/kol-announcements": "Pengumuman KOL",
 	"/admin/merchandise": "Merchandise · Ringkasan",
 	"/admin/merchandise/": "Merchandise · Ringkasan",
-	"/admin/merchandise/campaigns": "Produk & Pre-order",
 	"/admin/merchandise/orders": "Pesanan Merchandise",
-	"/admin/merchandise/refunds": "Review Refund Merchandise",
+	"/admin/merchandise/products": "Produk Merchandise",
 	"/admin/merchandise/settings": "Pengaturan Merchandise",
 };
 
@@ -219,9 +218,8 @@ const MORE_MENU_PATHS = [
 	"/admin/kol-announcements",
 	"/admin/merchandise",
 	"/admin/merchandise/",
-	"/admin/merchandise/campaigns",
 	"/admin/merchandise/orders",
-	"/admin/merchandise/refunds",
+	"/admin/merchandise/products",
 	"/admin/merchandise/settings",
 	"/admin/operational-team",
 	"/admin/karyawan",
@@ -252,9 +250,8 @@ const QUICK_MENU_SECTIONS = [
 		label: "Merchandise",
 		items: [
 			{ to: "/admin/merchandise/", icon: LayoutDashboard, label: "Ringkasan", permission: "orders:view" },
-			{ to: "/admin/merchandise/campaigns", icon: Package, label: "Produk & Pre-order", permission: "products:manage" },
-			{ to: "/admin/merchandise/orders", icon: Truck, label: "Pesanan & Fulfillment", permission: "orders:view" },
-			{ to: "/admin/merchandise/refunds", icon: Receipt, label: "Review Refund", permission: "orders:view" },
+			{ to: "/admin/merchandise/orders", icon: Truck, label: "Pesanan", permission: "orders:view" },
+			{ to: "/admin/merchandise/products", icon: Package, label: "Produk", permission: "products:manage" },
 			{ to: "/admin/merchandise/settings", icon: Settings, label: "Pengaturan", permission: "products:manage" },
 		],
 	},
@@ -390,9 +387,8 @@ const DJIWA_APP_PATHS = [
 const MERCHANDISE_PATHS = [
 	"/admin/merchandise",
 	"/admin/merchandise/",
-	"/admin/merchandise/campaigns",
 	"/admin/merchandise/orders",
-	"/admin/merchandise/refunds",
+	"/admin/merchandise/products",
 	"/admin/merchandise/settings",
 ];
 
@@ -1201,9 +1197,8 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
 					{isCollapsed ? (
 						<>
 							<DesktopNavLink icon={<LayoutDashboard />} isCollapsed={isCollapsed} label="Ringkasan Merchandise" to="/admin/merchandise/" permission="orders:view" />
-							<DesktopNavLink icon={<Package />} isCollapsed={isCollapsed} label="Produk & Pre-order" to="/admin/merchandise/campaigns" permission="products:manage" />
 							<DesktopNavLink icon={<Truck />} isCollapsed={isCollapsed} label="Pesanan Merchandise" to="/admin/merchandise/orders" permission="orders:view" />
-							<DesktopNavLink icon={<Receipt />} isCollapsed={isCollapsed} label="Review Refund" to="/admin/merchandise/refunds" permission="orders:view" />
+							<DesktopNavLink icon={<Package />} isCollapsed={isCollapsed} label="Produk Merchandise" to="/admin/merchandise/products" permission="products:manage" />
 							<DesktopNavLink icon={<Settings />} isCollapsed={isCollapsed} label="Pengaturan Merchandise" to="/admin/merchandise/settings" permission="products:manage" />
 						</>
 					) : (
@@ -1213,9 +1208,8 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
 							</button>
 							<AnimatePresence initial={false}>{isMerchandiseOpen && <motion.div animate={{ height: "auto", opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} initial={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: "easeInOut" }}><div className="ml-4 space-y-0.5 border-muted-foreground/20 border-l pl-3 pt-1">
 									<DesktopSubNavLink activeOptions={{ exact: true }} icon={<LayoutDashboard />} label="Ringkasan" to="/admin/merchandise/" permission="orders:view" />
-									<DesktopSubNavLink icon={<Package />} label="Produk & Pre-order" to="/admin/merchandise/campaigns" permission="products:manage" />
-									<DesktopSubNavLink icon={<Truck />} label="Pesanan & Fulfillment" to="/admin/merchandise/orders" permission="orders:view" />
-									<DesktopSubNavLink icon={<Receipt />} label="Review Refund" to="/admin/merchandise/refunds" permission="orders:view" />
+									<DesktopSubNavLink icon={<Truck />} label="Pesanan" to="/admin/merchandise/orders" permission="orders:view" />
+									<DesktopSubNavLink icon={<Package />} label="Produk" to="/admin/merchandise/products" permission="products:manage" />
 									<DesktopSubNavLink icon={<Settings />} label="Pengaturan" to="/admin/merchandise/settings" permission="products:manage" />
 								</div></motion.div>}</AnimatePresence>
 						</>
