@@ -229,3 +229,17 @@ export function mergeItems(items: VoiceParsedItem[]) {
   }
   return out;
 }
+
+// ───────────────────────── AI (Helipod AI Gateway lewat edge function voice-order-ai) ─────────────────────────
+export type VoiceAiResult = {
+  items: Array<{ productId: string; qty: number; options: Record<string, string>; note: string }>;
+  suggestions: Array<{ productId: string; for: string; qty: number; ask: string }>;
+  reply: string;
+};
+
+export function toAiMenu(products: VoiceProduct[]) {
+  return products.map((p) => ({
+    id: p.id, name: p.name,
+    groups: (p.variations ?? []).map((g) => ({ name: String(g.type ?? g.name ?? ""), options: (g.options ?? []).map((o) => o.name.trim()) })),
+  }));
+}

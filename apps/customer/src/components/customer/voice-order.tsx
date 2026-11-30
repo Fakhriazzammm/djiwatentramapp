@@ -9,7 +9,8 @@ import { useHybridActiveDiscounts, useHybridAllProducts, useHybridCategories } f
 import { useOrderContext } from "@/hooks/use-order-context";
 import { getCustomerHiddenCategoryIds } from "@/lib/customer-catalog-visibility";
 import { calculateEffectivePrice } from "@/lib/utils/pricing";
-import { mergeItems, normalizeText, parseVoiceOrder, suggestFromChat, type VoiceParsedItem, type VoiceProduct, type VoiceSuggestion } from "@/lib/voice-order-parser";
+import { invokeEdgeFunction } from "@/lib/api-helper";
+import { mergeItems, normalizeText, parseVoiceOrder, suggestFromChat, toAiMenu, type VoiceAiResult, type VoiceParseResult, type VoiceParsedItem, type VoiceProduct, type VoiceSuggestion } from "@/lib/voice-order-parser";
 import { cn } from "@/lib/utils";
 
 /*
@@ -184,14 +185,17 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const byId = useMemo(() => new Map((catalog ?? []).map((p: any) => [String(p._id), p])), [catalog]);
   const examples = useMemo(() => (catalog ?? []).slice(0, 12).sort(() => 0.5 - Math.random()).slice(0, 3).map((p: any) => `${["satu", "dua"][Math.floor(Math.random() * 2)]} ${p.name.toLowerCase()}`), [catalog]);
 
-  const ingest = useCallback((text: string) => {
-    if (!text.trim() || voiceProducts.length === 0) return;
-    const result = parseVoiceOrder(text, voiceProducts);
-    setLastHeard(text.trim());
-    if (result.items.length) {
-      navigator.vibrate?.(8);
-      setLines((prev) => mergeItems([...prev, ...result.items]).map((l, i) => ({ ...l, key: (l as Line).key ?? `${l.productId}-${Date.now()}-${i}` })));
-    }
+  const [reply, setReply] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const aiSeq = useRef(0);
+
+  const pushLines = useCallback((incoming: VoiceParsedItem[]) => {
+    navigator.vibrate?.(8);
+    setLines((prev) => mergeItems([...prev, ...incoming]).map((l, i) => ({ ...l, key: (l as Line).key ?? `${l.productId}-${Date.now()}-${i}` })));
+  }, []);
+
+  const applyLocal = useCallback((result: VoiceParseResult) => {
+    if (result.items.length) pushLines(result.items);
     const fresh: Array<VoiceSuggestion & { id: string }> = result.suggestions.map((sg, i) => ({ ...sg, id: `${Date.now()}-${i}` }));
     // Tidak ada nama menu yang mirip: tawarkan menu dari kata kunci obrolan, atau menu favorit sebagai jalan keluar.
     for (const heard of result.unmatched) {
@@ -201,7 +205,39 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     }
     setSuggestions((prev) => [...fresh.reverse(), ...prev].slice(0, 3));
     setUnmatched(result.unmatched);
-  }, [voiceProducts]);
+  }, [voiceProducts, pushLines]);
+
+  const applyAi = useCallback((ai: VoiceAiResult, heard: string) => {
+    const valid = new Set(voiceProducts.map((p) => p.id));
+    const items: VoiceParsedItem[] = ai.items.filter((i) => valid.has(i.productId)).map((i) => ({ productId: i.productId, quantity: i.qty, options: i.options, note: i.note, heard, score: 1 }));
+    if (items.length) pushLines(items);
+    // Kandidat AI dikelompokkan per frasa ("nasi ayam") menjadi satu kartu "Maksudmu yang ini?".
+    const groups = new Map<string, VoiceSuggestion & { id: string }>();
+    for (const sg of ai.suggestions.filter((x) => valid.has(x.productId))) {
+      const k = sg.for || sg.ask || heard;
+      const g = groups.get(k) ?? { id: `${Date.now()}-ai-${groups.size}`, heard: k, quantity: sg.qty, note: "", candidates: [] };
+      if (g.candidates.length < 4) g.candidates.push({ productId: sg.productId, score: 1 });
+      groups.set(k, g);
+    }
+    setSuggestions((prev) => [...[...groups.values()].reverse(), ...prev].slice(0, 3));
+    setUnmatched([]);
+    setReply(ai.reply || "");
+  }, [voiceProducts, pushLines]);
+
+  // Lokal dulu (instan, gratis). Hanya bila hasilnya tidak pasti/tidak dikenal, tanyakan ke AI; gagal → pakai hasil lokal.
+  const ingest = useCallback((text: string) => {
+    if (!text.trim() || voiceProducts.length === 0) return;
+    const result = parseVoiceOrder(text, voiceProducts);
+    setLastHeard(text.trim());
+    setReply("");
+    if (result.suggestions.length === 0 && result.unmatched.length === 0) { applyLocal(result); return; }
+    const seq = ++aiSeq.current;
+    setThinking(true);
+    void invokeEdgeFunction<VoiceAiResult & { success?: boolean }>("voice-order-ai", { text: text.trim().slice(0, 300), menu: toAiMenu(voiceProducts) })
+      .then((ai) => { if (seq !== aiSeq.current) return; if (!ai || (ai as any).success === false || !Array.isArray(ai.items)) throw new Error("ai"); applyAi(ai, text.trim()); })
+      .catch(() => { if (seq === aiSeq.current) applyLocal(result); })
+      .finally(() => { if (seq === aiSeq.current) setThinking(false); });
+  }, [voiceProducts, applyLocal, applyAi]);
 
   const ingestBest = useCallback((alternatives: string[]) => {
     const options = alternatives.map((t) => t.trim()).filter(Boolean);
@@ -327,7 +363,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     return (catalog ?? []).filter((p: any) => !q || p.name.toLowerCase().includes(q)).slice(0, 40);
   }, [catalog, menuQuery]);
 
-  const restart = () => { committedRef.current = ""; stop(); setLines([]); setUnmatched([]); setSuggestions([]); setLastHeard(""); };
+  const restart = () => { committedRef.current = ""; aiSeq.current += 1; setThinking(false); setReply(""); stop(); setLines([]); setUnmatched([]); setSuggestions([]); setLastHeard(""); };
 
   return (
     <motion.div className="relative flex h-full flex-col pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
@@ -424,6 +460,8 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
             );
           })}
         </AnimatePresence>
+        {thinking ? <p className="mb-2 flex items-center gap-2 rounded-2xl bg-primary/5 px-3 py-2 text-sm text-primary"><span className="h-2 w-2 animate-pulse rounded-full bg-primary" />Memahami pesananmu…</p> : null}
+        {reply ? <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-2 rounded-2xl bg-card px-3 py-2.5 text-sm shadow-sm">{reply}</motion.p> : null}
         {(listening || lastHeard) ? (
           <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground" aria-live="polite">
             <Waveform active={listening} />
