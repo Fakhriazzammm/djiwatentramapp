@@ -152,7 +152,7 @@ function readOptions(segment: string, product: VoiceProduct) {
     for (const option of group.options ?? []) {
       const name = normalizeText(option.name);
       const short = name.length === 1 ? name : "";
-      const aliases = [name, ...(name === "large" ? ["besar", "gede"] : name === "small" ? ["kecil"] : name === "medium" || name === "regular" ? ["sedang", "reguler"] : name === "hot" ? ["panas", "hangat"] : name === "ice" || name === "iced" || name === "es" ? ["dingin", "es"] : [])];
+      const aliases = [name, ...(name === "large" ? ["besar", "gede"] : name === "small" ? ["kecil"] : name === "medium" || name === "regular" ? ["sedang", "reguler"] : name === "hot" ? ["panas", "hangat"] : name === "panas" ? ["hot", "hangat", "anget"] : name === "dingin" ? ["ice", "iced", "cold"] : name === "ice" || name === "iced" || name === "es" ? ["dingin", "es"] : [])];
       if (aliases.some((a) => a && words.includes(` ${a} `)) || (short && words.includes(` ${short} `))) { options[group.type ?? group.name ?? "Pilihan"] = option.name.trim(); break; }
     }
   }
@@ -161,7 +161,7 @@ function readOptions(segment: string, product: VoiceProduct) {
 
 const MIN_SCORE = 0.55;
 const SUGGEST_SCORE = 0.45;
-const MODIFIER_WORDS = ["besar", "kecil", "sedang", "panas", "dingin", "hangat", "large", "small", "medium"];
+const MODIFIER_WORDS = ["hot", "iced", "cold", "ice", "besar", "kecil", "sedang", "panas", "dingin", "hangat", "large", "small", "medium"];
 
 function rankProducts(rest: string, products: VoiceProduct[]) {
   return products.map((product) => {

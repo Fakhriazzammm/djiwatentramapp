@@ -9,7 +9,7 @@ import { useHybridActiveDiscounts, useHybridAllProducts, useHybridCategories } f
 import { useOrderContext } from "@/hooks/use-order-context";
 import { getCustomerHiddenCategoryIds } from "@/lib/customer-catalog-visibility";
 import { calculateEffectivePrice } from "@/lib/utils/pricing";
-import { mergeItems, parseVoiceOrder, suggestFromChat, type VoiceParsedItem, type VoiceProduct, type VoiceSuggestion } from "@/lib/voice-order-parser";
+import { mergeItems, normalizeText, parseVoiceOrder, suggestFromChat, type VoiceParsedItem, type VoiceProduct, type VoiceSuggestion } from "@/lib/voice-order-parser";
 import { cn } from "@/lib/utils";
 
 /*
@@ -161,6 +161,17 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const [typed, setTyped] = useState("");
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const interimRef = useRef("");
+  // Safari/iOS sering mengirim ulang transkrip kumulatif ("a", "a b", "a b c"): hanya bagian baru yang diproses.
+  const committedRef = useRef("");
+  const takeDelta = (raw: string) => {
+    const n = normalizeText(raw);
+    const c = committedRef.current;
+    if (!n) return "";
+    if (c && (n === c || c.endsWith(n) || c.includes(n))) return "";
+    if (c && n.startsWith(c)) { committedRef.current = n; return n.slice(c.length).trim(); }
+    committedRef.current = c ? `${c} ${n}` : n;
+    return n;
+  };
   const wantRef = useRef(false);
   const supported = Boolean(getRecognition());
 
@@ -199,7 +210,8 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
       const r = parseVoiceOrder(t, voiceProducts);
       return { t, n: r.items.length, s: r.items.reduce((sum, i) => sum + i.score, 0) + r.suggestions.length * 0.3 - r.unmatched.length * 0.5 };
     }).sort((a, b) => b.n - a.n || b.s - a.s);
-    ingest(ranked[0].t);
+    const fresh = takeDelta(ranked[0].t);
+    if (fresh) ingest(fresh);
   }, [ingest, voiceProducts]);
 
   const acceptSuggestion = (sg: VoiceSuggestion & { id: string }, productId: string) => {
@@ -210,7 +222,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
 
   const stop = useCallback(() => {
     // Ucapan terakhir yang belum final (sering terjadi bila suara pelan) tetap diproses saat stop ditekan.
-    if (interimRef.current.trim()) { ingest(interimRef.current); interimRef.current = ""; }
+    if (interimRef.current.trim()) { const fresh = takeDelta(interimRef.current); if (fresh) ingest(fresh); interimRef.current = ""; }
     wantRef.current = false;
     recRef.current?.stop();
     setListening(false);
@@ -221,6 +233,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     const Rec = getRecognition();
     if (!Rec) { setTyping(true); toast.info("Browser ini belum mendukung input suara. Ketik pesananmu."); return; }
     const rec = new Rec();
+    committedRef.current = "";
     rec.lang = "id-ID";
     rec.continuous = true;
     rec.interimResults = true;
@@ -247,7 +260,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     // Beberapa browser berhenti sendiri setelah jeda: mulai lagi selama pengguna belum menekan stop.
     rec.onend = () => {
       // Sesi berhenti sebelum hasil final (umum pada suara pelan): proses yang sudah terdengar.
-      if (interimRef.current.trim()) { ingest(interimRef.current); interimRef.current = ""; setInterim(""); }
+      if (interimRef.current.trim()) { const fresh = takeDelta(interimRef.current); if (fresh) ingest(fresh); interimRef.current = ""; setInterim(""); }
       if (wantRef.current) { try { rec.start(); } catch { setListening(false); } } else setListening(false);
     };
     recRef.current = rec;
@@ -314,7 +327,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     return (catalog ?? []).filter((p: any) => !q || p.name.toLowerCase().includes(q)).slice(0, 40);
   }, [catalog, menuQuery]);
 
-  const restart = () => { stop(); setLines([]); setUnmatched([]); setSuggestions([]); setLastHeard(""); };
+  const restart = () => { committedRef.current = ""; stop(); setLines([]); setUnmatched([]); setSuggestions([]); setLastHeard(""); };
 
   return (
     <motion.div className="relative flex h-full flex-col pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
