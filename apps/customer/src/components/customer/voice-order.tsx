@@ -22,6 +22,21 @@ import { cn } from "@/lib/utils";
  */
 
 const HINT_KEY = "djiwa.voice-order.hint-seen";
+/** Area yang benar-benar terlihat (di atas keyboard). iOS tidak mengecilkan layout saat keyboard muncul, jadi lembar input harus mengikuti visualViewport. */
+function useVisibleViewport() {
+  const [box, setBox] = useState<{ top: number; height: number } | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setBox({ top: vv.offsetTop, height: vv.height });
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => { vv.removeEventListener("resize", update); vv.removeEventListener("scroll", update); };
+  }, []);
+  return box;
+}
+
 const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
 
 type SpeechRecognitionLike = {
@@ -149,6 +164,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const [tableAsk, setTableAsk] = useState(false);
   const [table, setTable] = useState(() => tableNumber || "");
   const [menuOpen, setMenuOpen] = useState(false);
+  const visible = useVisibleViewport();
   const [menuQuery, setMenuQuery] = useState("");
   const navigate = useNavigate();
   const [lines, setLines] = useState<Line[]>([]);
@@ -522,19 +538,20 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
             </div>
           </motion.div>
         ) : null}
-        {tableAsk ? (
-          <motion.div key="table" className="absolute inset-0 z-20 flex items-end bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setTableAsk(false)}>
-            <motion.form initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (table.trim()) { setTableAsk(false); window.setTimeout(checkout, 0); } }} className="w-full rounded-t-3xl bg-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              <p className="font-display text-lg font-black">Duduk di meja berapa?</p>
-              <p className="text-sm text-muted-foreground">Pesanan diantar ke mejamu. Lihat nomor di meja.</p>
-              <div className="mt-3 flex gap-2">
-                <input autoFocus inputMode="numeric" value={table} onChange={(e) => setTable(e.target.value.replace(/[^0-9a-zA-Z-]/g, "").slice(0, 6))} placeholder="mis. 12" className="h-12 min-w-0 flex-1 rounded-2xl border border-border bg-card px-4 text-lg font-bold" />
-                <button type="submit" disabled={!table.trim()} className="h-12 rounded-2xl bg-foreground px-5 font-bold text-background disabled:opacity-40">Bayar</button>
-              </div>
-            </motion.form>
-          </motion.div>
-        ) : null}
       </AnimatePresence>
+      {tableAsk ? createPortal(
+        <div className="fixed inset-x-0 z-[90] flex items-end bg-black/40" style={visible ? { top: visible.top, height: visible.height } : { top: 0, bottom: 0 }} onClick={() => setTableAsk(false)}>
+          <form onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (table.trim()) { setTableAsk(false); window.setTimeout(checkout, 0); } }} className="w-full rounded-t-3xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
+            <p className="font-display text-lg font-black">Duduk di meja berapa?</p>
+            <p className="text-sm text-muted-foreground">Pesanan diantar ke mejamu. Lihat nomor di meja.</p>
+            <div className="mt-3 flex gap-2">
+              <input autoFocus inputMode="numeric" enterKeyHint="go" value={table} onChange={(e) => setTable(e.target.value.replace(/[^0-9a-zA-Z-]/g, "").slice(0, 6))} placeholder="mis. 12" className="h-12 min-w-0 flex-1 rounded-2xl border border-border bg-card px-4 text-lg font-bold" />
+              <button type="submit" disabled={!table.trim()} className="h-12 rounded-2xl bg-foreground px-5 font-bold text-background disabled:opacity-40">Bayar</button>
+            </div>
+          </form>
+        </div>,
+        document.body,
+      ) : null}
     </motion.div>
   );
 }
