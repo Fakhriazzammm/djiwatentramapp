@@ -35,6 +35,16 @@ describe("parseVoiceOrder", () => {
     expect(r.items).toHaveLength(0);
     expect(r.unmatched).toHaveLength(1);
   });
+  test("salah dengar dari speech-to-text", () => {
+    expect(ids("beli amerika no long black satu")).toEqual(["americanox1"]);
+    expect(ids("tentram kofi klasik")).toEqual(["classicx1"]);
+  });
+  test("ambigu jadi saran, bukan tebakan", () => {
+    const r = parseVoiceOrder("nasi ayam dua", P);
+    expect(r.items).toHaveLength(0);
+    expect(r.suggestions[0].candidates.map((c) => c.productId).sort()).toEqual(["kemangi", "mentega"]);
+    expect(r.suggestions[0].quantity).toBe(2);
+  });
   test("merge", () => {
     expect(mergeItems(parseVoiceOrder("latte satu, banana bread dua, banana bread satu", P).items).find((i) => i.productId === "banana")?.quantity).toBe(3);
   });

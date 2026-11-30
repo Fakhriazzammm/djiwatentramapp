@@ -9,7 +9,7 @@ import { useHybridActiveDiscounts, useHybridAllProducts, useHybridCategories } f
 import { useOrderContext } from "@/hooks/use-order-context";
 import { getCustomerHiddenCategoryIds } from "@/lib/customer-catalog-visibility";
 import { calculateEffectivePrice } from "@/lib/utils/pricing";
-import { mergeItems, parseVoiceOrder, type VoiceParsedItem, type VoiceProduct } from "@/lib/voice-order-parser";
+import { mergeItems, parseVoiceOrder, suggestFromChat, type VoiceParsedItem, type VoiceProduct, type VoiceSuggestion } from "@/lib/voice-order-parser";
 import { cn } from "@/lib/utils";
 
 /*
@@ -148,6 +148,8 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [lines, setLines] = useState<Line[]>([]);
   const [unmatched, setUnmatched] = useState<string[]>([]);
+  // "Maksudmu yang ini?": kandidat menu untuk ucapan yang belum pasti atau belum dikenal.
+  const [suggestions, setSuggestions] = useState<Array<VoiceSuggestion & { id: string }>>([]);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [lastHeard, setLastHeard] = useState("");
@@ -174,8 +176,22 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
       navigator.vibrate?.(8);
       setLines((prev) => mergeItems([...prev, ...result.items]).map((l, i) => ({ ...l, key: (l as Line).key ?? `${l.productId}-${Date.now()}-${i}` })));
     }
-    setUnmatched((prev) => [...prev, ...result.unmatched].slice(-3));
+    const fresh: Array<VoiceSuggestion & { id: string }> = result.suggestions.map((sg, i) => ({ ...sg, id: `${Date.now()}-${i}` }));
+    // Tidak ada nama menu yang mirip: tawarkan menu dari kata kunci obrolan, atau menu favorit sebagai jalan keluar.
+    for (const heard of result.unmatched) {
+      const chat = suggestFromChat(heard, voiceProducts);
+      const candidates = chat.length ? chat : voiceProducts.slice(0, 3).map((p) => ({ productId: p.id, score: 0 }));
+      fresh.push({ id: `${Date.now()}-u-${heard}`, heard, quantity: 1, note: "", candidates });
+    }
+    setSuggestions((prev) => [...fresh.reverse(), ...prev].slice(0, 3));
+    setUnmatched(result.unmatched);
   }, [voiceProducts]);
+
+  const acceptSuggestion = (sg: VoiceSuggestion & { id: string }, productId: string) => {
+    navigator.vibrate?.(8);
+    setLines((prev) => mergeItems([...prev, { productId, quantity: sg.quantity, options: {}, note: sg.note, heard: sg.heard, score: 1 }]).map((l, i) => ({ ...l, key: (l as Line).key ?? `${l.productId}-${Date.now()}-${i}` })));
+    setSuggestions((prev) => prev.filter((x) => x.id !== sg.id));
+  };
 
   const stop = useCallback(() => {
     wantRef.current = false;
@@ -261,7 +277,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     if (username) navigate({ to: "/$username/order", params: { username }, search: { step: "table" } as never });
   };
 
-  const restart = () => { stop(); setLines([]); setUnmatched([]); setLastHeard(""); };
+  const restart = () => { stop(); setLines([]); setUnmatched([]); setSuggestions([]); setLastHeard(""); };
 
   return (
     <motion.div className="relative flex h-full flex-col pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
@@ -278,7 +294,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
 
       <div className="flex min-h-0 flex-1 flex-col justify-end overflow-y-auto px-4 pb-4">
         {catalog === null ? <p className="py-10 text-center text-sm text-muted-foreground">Memuat menu…</p> : null}
-        {catalog && lines.length === 0 ? (
+        {catalog && lines.length === 0 && suggestions.length === 0 ? (
           <div className="py-6">
             <p className="font-display text-2xl font-black">Mau pesan apa?</p>
             <p className="mt-1 text-sm text-muted-foreground">Tap mic, lalu sebut pesananmu kayak ngomong ke pelayan.</p>
@@ -321,7 +337,32 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
           })}
         </AnimatePresence>
 
-        {unmatched.length ? <p className="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Belum ketemu di menu: “{unmatched[unmatched.length - 1]}”. Coba sebut nama menunya.</p> : null}
+        <AnimatePresence initial={false}>
+          {suggestions.map((sg) => {
+            const exact = !unmatched.includes(sg.heard);
+            return (
+              <motion.div key={sg.id} layout initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ type: "spring", stiffness: 380, damping: 28 }} className="mt-3 rounded-3xl border border-primary/20 bg-primary/5 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-bold">{exact ? "Maksudmu yang ini?" : "Belum ada di menu. Mungkin suka ini?"} <span className="font-normal text-muted-foreground">“{sg.heard}”</span></p>
+                  <button type="button" aria-label="Abaikan saran" onClick={() => setSuggestions((prev) => prev.filter((x) => x.id !== sg.id))} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground"><X className="h-4 w-4" /></button>
+                </div>
+                <div className="mt-2 space-y-2">
+                  {sg.candidates.map((c) => {
+                    const p: any = byId.get(c.productId);
+                    if (!p) return null;
+                    return (
+                      <motion.button key={c.productId} type="button" whileTap={{ scale: 0.97 }} onClick={() => acceptSuggestion(sg, c.productId)} className="flex w-full items-center gap-3 rounded-2xl bg-card p-2 text-left shadow-sm">
+                        {p.image ? <img src={p.image} alt="" className="h-12 w-12 rounded-xl object-cover" /> : <div className="h-12 w-12 rounded-xl bg-muted" />}
+                        <span className="min-w-0 flex-1"><b className="block truncate">{p.name}</b><span className="text-xs text-muted-foreground">{rupiah(Number(p.price) || 0)}{sg.quantity > 1 ? ` · ${sg.quantity} porsi` : ""}</span></span>
+                        <span className="flex h-9 items-center gap-1 rounded-full bg-primary px-3 text-xs font-bold text-primary-foreground"><Plus className="h-3.5 w-3.5" />Tambah</span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
         {(listening || lastHeard) ? (
           <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground" aria-live="polite">
             <Waveform active={listening} />

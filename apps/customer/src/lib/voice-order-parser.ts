@@ -6,7 +6,8 @@
 export type VoiceVariationGroup = { type?: string; name?: string; options: Array<{ name: string; price: number }> };
 export type VoiceProduct = { id: string; name: string; price: number; variations?: VoiceVariationGroup[] | null };
 export type VoiceParsedItem = { productId: string; quantity: number; options: Record<string, string>; note: string; heard: string; score: number };
-export type VoiceParseResult = { items: VoiceParsedItem[]; unmatched: string[] };
+export type VoiceSuggestion = { heard: string; quantity: number; note: string; candidates: Array<{ productId: string; score: number }> };
+export type VoiceParseResult = { items: VoiceParsedItem[]; unmatched: string[]; suggestions: VoiceSuggestion[] };
 
 const NUMBER_WORDS: Record<string, number> = {
   satu: 1, se: 1, sebuah: 1, sebiji: 1, segelas: 1, sepiring: 1, secangkir: 1, sebotol: 1, seporsi: 1, sepotong: 1,
@@ -14,7 +15,7 @@ const NUMBER_WORDS: Record<string, number> = {
   sebelas: 11, selusin: 12, one: 1, two: 2, three: 3, four: 4, five: 5,
 };
 const UNIT_WORDS = new Set(["porsi", "gelas", "cup", "piring", "biji", "buah", "botol", "cangkir", "potong", "pcs", "bungkus", "mangkok", "mangkuk", "item", "x", "kali"]);
-const FILLER = new Set(["saya", "aku", "mau", "pesan", "pesen", "order", "minta", "tolong", "ya", "yang", "deh", "dong", "kak", "mas", "mbak", "yah", "nya", "aja", "saja", "juga", "lagi", "ini", "itu", "tambah", "tambahin", "terus", "lalu", "kemudian", "pakai", "pake", "sama", "dengan", "and", "the", "please", "gak", "nggak", "ga", "eh", "hmm", "em"]);
+const FILLER = new Set(["saya", "aku", "mau", "pesan", "pesen", "order", "minta", "tolong", "ya", "yang", "deh", "dong", "kak", "mas", "mbak", "yah", "nya", "aja", "saja", "juga", "lagi", "ini", "itu", "tambah", "tambahin", "terus", "lalu", "kemudian", "pakai", "pake", "sama", "dengan", "and", "the", "please", "gak", "nggak", "ga", "eh", "hmm", "em", "beli", "beliin", "bikin", "bikinin", "kasih", "ambil", "dapet", "pengen", "pingin", "ingin", "boleh", "bisa", "mohon", "satu-satu", "nih", "tuh", "kok", "sih"]);
 // Keterangan per item yang bukan nama menu ("tanpa es", "less sugar", "pedas"): dicatat sebagai catatan.
 const NOTE_PATTERNS = [
   /\b(tanpa|gak pake|nggak pake|ga pake|no)\s+[a-z]+(\s+[a-z]+)?/g,
@@ -55,6 +56,18 @@ function dice(a: string, b: string) {
   return (2 * hit) / (A.length + B.length);
 }
 
+/**
+ * Kunci bunyi: speech-to-text sering memecah/mengeja ulang nama asing ("amerika no" untuk "americano",
+ * "kofi" untuk "koffie"). Ejaan disamakan lalu spasi dihapus supaya dibandingkan sebagai satu bunyi.
+ */
+export function phonetic(value: string) {
+  return normalizeText(value)
+    .replace(/ph/g, "f").replace(/ch/g, "c").replace(/sh/g, "s").replace(/th/g, "t").replace(/gh/g, "g")
+    .replace(/q/g, "k").replace(/c/g, "k").replace(/x/g, "ks").replace(/z/g, "s").replace(/v/g, "f").replace(/f/g, "p").replace(/w/g, "u")
+    .replace(/y/g, "i").replace(/ie\b/g, "i").replace(/ee/g, "i").replace(/oo/g, "u").replace(/ou/g, "u")
+    .replace(/(.)\1+/g, "$1").replace(/\s+/g, "");
+}
+
 /** Skor 0..1 seberapa cocok potongan kalimat dengan nama menu. */
 export function matchScore(phrase: string, productName: string) {
   const p = tokens(phrase);
@@ -73,7 +86,11 @@ export function matchScore(phrase: string, productName: string) {
   const phraseCov = phraseHits / p.length;
   const firstMatch = p[0] === n[0] || dice(p[0], n[0]) >= 0.75 ? 1 : 0;
   const partial = phraseCov === 1 ? 0.6 + 0.2 * tokenScore + 0.1 * firstMatch : 0;
-  return Math.max(tokenScore * 0.85 + whole * 0.15, partial, p.length >= n.length ? whole : 0);
+  // Bandingkan bunyi tanpa spasi; juga sebagai bagian awal nama ("amerikano" ⊂ "amerikanolongblak").
+  const pp = phonetic(p.join(" "));
+  const np = phonetic(n.join(" "));
+  const sound = Math.max(dice(pp, np), pp.length >= 5 && np.startsWith(pp) ? 0.62 + 0.3 * (pp.length / np.length) : 0, np.length >= 5 && pp.includes(np) ? 0.95 : 0);
+  return Math.max(tokenScore * 0.85 + whole * 0.15, partial, p.length >= n.length ? whole : 0, sound);
 }
 
 const isQty = (w: string) => /^\d{1,2}$/.test(w) || NUMBER_WORDS[w] != null;
@@ -142,10 +159,22 @@ function readOptions(segment: string, product: VoiceProduct) {
 }
 
 const MIN_SCORE = 0.55;
+const SUGGEST_SCORE = 0.45;
+const MODIFIER_WORDS = ["besar", "kecil", "sedang", "panas", "dingin", "hangat", "large", "small", "medium"];
+
+function rankProducts(rest: string, products: VoiceProduct[]) {
+  return products.map((product) => {
+    // Kata pilihan varian ("dingin", "pedas") bukan bagian nama menu.
+    const optionWords = new Set((product.variations ?? []).flatMap((g) => (g.options ?? []).map((o) => normalizeText(o.name))));
+    const phrase = rest.split(" ").filter((w) => !optionWords.has(w) && !MODIFIER_WORDS.includes(w)).join(" ");
+    return { product, score: matchScore(phrase || rest, product.name) };
+  }).sort((a, b) => b.score - a.score);
+}
 
 export function parseVoiceOrder(text: string, products: VoiceProduct[]): VoiceParseResult {
   const items: VoiceParsedItem[] = [];
   const unmatched: string[] = [];
+  const suggestions: VoiceSuggestion[] = [];
   for (const raw of splitSegments(text)) {
     const { note, rest: withoutNotes } = readNotes(raw);
     const { quantity, rest } = readQuantity(withoutNotes);
@@ -154,22 +183,38 @@ export function parseVoiceOrder(text: string, products: VoiceProduct[]): VoicePa
       if (note && items.length) items[items.length - 1].note = [items[items.length - 1].note, note].filter(Boolean).join(", ");
       continue;
     }
-    let best: { product: VoiceProduct; score: number } | null = null;
-    for (const product of products) {
-      // Kata pilihan varian ("dingin", "pedas") bukan bagian nama menu.
-      const optionWords = new Set((product.variations ?? []).flatMap((g) => (g.options ?? []).map((o) => normalizeText(o.name))));
-      const phrase = rest.split(" ").filter((w) => !optionWords.has(w) && !["besar", "kecil", "sedang", "panas", "dingin", "hangat", "large", "small", "medium"].includes(w)).join(" ");
-      const score = matchScore(phrase || rest, product.name);
-      if (!best || score > best.score) best = { product, score };
+    const ranked = rankProducts(rest, products);
+    const best = ranked[0];
+    // Dua kandidat sama kuat ("nasi ayam" → Kemangi/Mentega): tanyakan, jangan menebak.
+    const ambiguous = best && ranked[1] && best.score - ranked[1].score < 0.04 && best.score < 0.95;
+    if (!best || best.score < MIN_SCORE || ambiguous) {
+      const candidates = ranked.filter((r) => r.score >= SUGGEST_SCORE).slice(0, 3).map((r) => ({ productId: r.product.id, score: r.score }));
+      if (candidates.length) suggestions.push({ heard: raw, quantity, note, candidates });
+      else unmatched.push(raw);
+      continue;
     }
-    if (!best || best.score < MIN_SCORE) { unmatched.push(raw); continue; }
     const options = readOptions(raw, best.product);
     // Keterangan yang sudah menjadi pilihan varian (mis. "pedas", "dingin") tidak diulang di catatan.
     const chosen = new Set(Object.values(options).map((o) => normalizeText(o)));
     const cleanNote = note.split(", ").filter((n) => n && !chosen.has(normalizeText(n))).join(", ");
     items.push({ productId: best.product.id, quantity, options, note: cleanNote, heard: raw, score: best.score });
   }
-  return { items, unmatched };
+  return { items, unmatched, suggestions };
+}
+
+/** Rekomendasi bebas dari obrolan ("yang seger", "kopi", "makanan berat") untuk saran tanpa nama menu jelas. */
+export function suggestFromChat(text: string, products: VoiceProduct[], limit = 3) {
+  const t = tokens(text);
+  if (!t.length) return [];
+  return products
+    .map((product) => {
+      const name = tokens(product.name);
+      const hits = t.filter((w) => w.length >= 3 && name.some((n) => n === w || n.startsWith(w) || dice(n, w) >= 0.7)).length;
+      return { productId: product.id, score: hits / t.length };
+    })
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
 }
 
 /** Gabungkan item yang sama (produk + opsi + catatan) supaya "dua latte, latte satu lagi" jadi 3. */
