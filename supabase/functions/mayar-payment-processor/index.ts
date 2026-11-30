@@ -494,6 +494,55 @@ async function reconcilePendingBakery() {
   return { scanned: pending.length, settled };
 }
 
+async function settleMerchOrder(orderId: string, transaction: Record<string, unknown>) {
+  const transactionId = String(transaction.id || "");
+  const providerAmount = Number(transaction.amount ?? transaction.totalAmount ?? transaction.grossAmount ?? transaction.paidAmount ?? NaN);
+  if (!orderId || !transactionId || !Number.isFinite(providerAmount) || providerAmount <= 0) return null;
+  const response = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/merch_settle_order`, {
+    method: "POST",
+    headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, "Content-Type": "application/json", "Content-Profile": "pos" },
+    body: JSON.stringify({ p_order_id: orderId, p_transaction_id: transactionId, p_provider_amount: Math.round(providerAmount), p_method: "mayar", p_paid_at: new Date(Number(transaction.updatedAt || transaction.createdAt || Date.now())).toISOString() }),
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.error("Merchandise settlement rejected", response.status, detail.slice(0, 200));
+    throw new Error(`Merchandise settlement failed (${response.status})`);
+  }
+  return await response.json();
+}
+
+// Webhook yang terlewat: cocokkan invoice Mayar merchandise yang masih pending dengan status bayar sebenarnya.
+async function reconcilePendingMerch() {
+  const response = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/merch_pending_payments`, {
+    method: "POST",
+    headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}`, "Content-Type": "application/json", "Content-Profile": "pos" },
+    body: "{}",
+  });
+  if (!response.ok) throw new Error(`Pending merchandise lookup failed (${response.status})`);
+  const pending = await response.json() as Array<Record<string, unknown>>;
+  const settled: Array<Record<string, unknown>> = [];
+  for (const order of pending) {
+    let transactionId = String(order.transaction_id || "").trim();
+    if (!transactionId) {
+      const invoiceId = String(order.invoice_id || "").trim();
+      if (!invoiceId) continue;
+      const invoiceResponse = await fetchWithTimeout(`${MAYAR_API_BASE}/invoices/${encodeURIComponent(invoiceId)}`, { headers: { Authorization: `Bearer ${MAYAR_API_KEY}` } });
+      const invoiceBody = await invoiceResponse.json().catch(() => ({})) as Record<string, unknown>;
+      const invoice = invoiceBody.data && typeof invoiceBody.data === "object" && !Array.isArray(invoiceBody.data) ? invoiceBody.data as Record<string, unknown> : null;
+      if (!invoiceResponse.ok || !invoice) continue;
+      transactionId = String(invoice.transactionId || invoice.transaction_id || "").trim();
+      if (!transactionId) continue;
+    }
+    const transaction = await fetchVerifiedTransaction(transactionId).catch(() => null);
+    if (!transaction || String(transaction.status || "").trim().toLowerCase() !== "paid") continue;
+    const providerAmount = Number(transaction.amount ?? transaction.totalAmount ?? transaction.grossAmount ?? transaction.paidAmount ?? NaN);
+    if (!Number.isFinite(providerAmount) || providerAmount !== Number(order.total)) continue;
+    const result = await settleMerchOrder(String(order.order_id || ""), transaction);
+    settled.push({ orderId: order.order_id, ...((result && typeof result === "object") ? result : {}) });
+  }
+  return { scanned: pending.length, settled };
+}
+
 type BrandTopup = { deposit_id: string; invoice_id: string; total: number | string };
 const brandPaymentProvider = Deno.env.get("KOL_BRAND_PAYMENTS_ENABLED") === "true"
   ? brandMayarConfig(Deno.env.get("KOL_BRAND_MAYAR_ENV"), Deno.env.get("KOL_BRAND_MAYAR_API_KEY")) : null;
@@ -561,6 +610,8 @@ async function processEvent(payload: Record<string, unknown>) {
   if (jumatBerkahDonationId) return { jumatBerkah: await settleJumatBerkahDonation(jumatBerkahDonationId, transaction) };
   const bakeryOrderId = String(extraData.bakeryOrderId || transactionExtraData.bakeryOrderId || "");
   if (bakeryOrderId) return { bakery: await settleBakeryOrder(bakeryOrderId, transaction) };
+  const merchOrderId = String(extraData.merchOrderId || transactionExtraData.merchOrderId || "");
+  if (merchOrderId) return { merch: await settleMerchOrder(merchOrderId, transaction) };
   const listingId = String(extraData.coffeePassportListingPaymentId || transactionExtraData.coffeePassportListingPaymentId || "");
   if (listingId) return { coffeePassportListing: await settleCoffeePassportListing(listingId, String(data.id || ""), transaction) };
   const bidId = String(extraData.coffeePassportBidEntryId || transactionExtraData.coffeePassportBidEntryId || "");
@@ -616,11 +667,15 @@ Deno.serve(async (req) => {
       console.error("djuni bakery reconciliation failed", { error: String((error as Error).message).slice(0, 160) });
       return { scanned: 0, settled: [], error: "bakery_reconcile_failed" };
     });
+    const merchReconciliation = await reconcilePendingMerch().catch((error) => {
+      console.error("merchandise reconciliation failed", { error: String((error as Error).message).slice(0, 160) });
+      return { scanned: 0, settled: [], error: "merch_reconcile_failed" };
+    });
     const brandReconciliation = await reconcileBrandBudgets().catch(() => {
       console.error("KOL Brand budget reconciliation unavailable");
       return { error: "brand_reconcile_failed" };
     });
-    return json({ ok: true, claimed: events.length, results, walletReconciliation, jumatBerkahReconciliation, bakeryReconciliation, brandReconciliation });
+    return json({ ok: true, claimed: events.length, results, walletReconciliation, jumatBerkahReconciliation, bakeryReconciliation, merchReconciliation, brandReconciliation });
   } catch (error) {
     console.error("mayar-payment-processor failed", error);
     return json({ error: "Processor failed" }, 500);

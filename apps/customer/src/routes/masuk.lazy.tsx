@@ -55,6 +55,15 @@ function CustomerAuthPage() {
         navigate({ to: "/$username/djuni-bakery", params: { username: customer.username }, search: { step: "bayar" } });
         return;
       }
+      // Merchandise: sama seperti Djuni Bakery, kembali ke langkah pembayaran.
+      let merchIntent = new URLSearchParams(window.location.search).get("next") === "merchandise";
+      try {
+        if (window.sessionStorage.getItem("djiwa.merch.intent") === "1") { merchIntent = true; window.sessionStorage.removeItem("djiwa.merch.intent"); }
+      } catch { /* mode privat */ }
+      if (merchIntent) {
+        navigate({ to: "/$username/merchandise", params: { username: customer.username }, search: { step: "bayar" } });
+        return;
+      }
       navigate({ to: `/${customer.username}` });
     }
   }, [customer, isAuthenticated, navigate]);

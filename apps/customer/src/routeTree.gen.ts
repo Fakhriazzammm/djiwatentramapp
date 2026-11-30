@@ -11,6 +11,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as MerchandiseRouteImport } from './routes/merchandise'
 import { Route as DjuniBakeryRouteImport } from './routes/djuni-bakery'
 import { Route as DaftarRouteImport } from './routes/daftar'
 import { Route as UsernameRouteRouteImport } from './routes/$username/route'
@@ -24,6 +25,7 @@ import { Route as UsernamePoinRouteImport } from './routes/$username/poin'
 import { Route as UsernameOrderRouteImport } from './routes/$username/order'
 import { Route as UsernameNotifikasiRouteImport } from './routes/$username/notifikasi'
 import { Route as UsernameMinigamesRouteImport } from './routes/$username/minigames'
+import { Route as UsernameMerchandiseRouteImport } from './routes/$username/merchandise'
 import { Route as UsernameKomunitasRouteImport } from './routes/$username/komunitas'
 import { Route as UsernameJumatBerkahRouteImport } from './routes/$username/jumat-berkah'
 import { Route as UsernameFavoritRouteImport } from './routes/$username/favorit'
@@ -37,6 +39,11 @@ const MasukLazyRoute = MasukLazyRouteImport.update({
   path: '/masuk',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/masuk.lazy').then((d) => d.Route))
+const MerchandiseRoute = MerchandiseRouteImport.update({
+  id: '/merchandise',
+  path: '/merchandise',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/merchandise.lazy').then((d) => d.Route))
 const DjuniBakeryRoute = DjuniBakeryRouteImport.update({
   id: '/djuni-bakery',
   path: '/djuni-bakery',
@@ -120,6 +127,13 @@ const UsernameMinigamesRoute = UsernameMinigamesRouteImport.update({
 } as any).lazy(() =>
   import('./routes/$username/minigames.lazy').then((d) => d.Route),
 )
+const UsernameMerchandiseRoute = UsernameMerchandiseRouteImport.update({
+  id: '/merchandise',
+  path: '/merchandise',
+  getParentRoute: () => UsernameRouteRoute,
+} as any).lazy(() =>
+  import('./routes/$username/merchandise.lazy').then((d) => d.Route),
+)
 const UsernameKomunitasRoute = UsernameKomunitasRouteImport.update({
   id: '/komunitas',
   path: '/komunitas',
@@ -161,11 +175,13 @@ export interface FileRoutesByFullPath {
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
   '/djuni-bakery': typeof DjuniBakeryRoute
+  '/merchandise': typeof MerchandiseRoute
   '/masuk': typeof MasukLazyRoute
   '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
   '/$username/jumat-berkah': typeof UsernameJumatBerkahRoute
   '/$username/komunitas': typeof UsernameKomunitasRouteWithChildren
+  '/$username/merchandise': typeof UsernameMerchandiseRoute
   '/$username/minigames': typeof UsernameMinigamesRoute
   '/$username/notifikasi': typeof UsernameNotifikasiRoute
   '/$username/order': typeof UsernameOrderRoute
@@ -182,11 +198,13 @@ export interface FileRoutesByTo {
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
   '/djuni-bakery': typeof DjuniBakeryRoute
+  '/merchandise': typeof MerchandiseRoute
   '/masuk': typeof MasukLazyRoute
   '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
   '/$username/jumat-berkah': typeof UsernameJumatBerkahRoute
   '/$username/komunitas': typeof UsernameKomunitasRouteWithChildren
+  '/$username/merchandise': typeof UsernameMerchandiseRoute
   '/$username/minigames': typeof UsernameMinigamesRoute
   '/$username/notifikasi': typeof UsernameNotifikasiRoute
   '/$username/order': typeof UsernameOrderRoute
@@ -204,11 +222,13 @@ export interface FileRoutesById {
   '/$username': typeof UsernameRouteRouteWithChildren
   '/daftar': typeof DaftarRoute
   '/djuni-bakery': typeof DjuniBakeryRoute
+  '/merchandise': typeof MerchandiseRoute
   '/masuk': typeof MasukLazyRoute
   '/$username/djuni-bakery': typeof UsernameDjuniBakeryRoute
   '/$username/favorit': typeof UsernameFavoritRoute
   '/$username/jumat-berkah': typeof UsernameJumatBerkahRoute
   '/$username/komunitas': typeof UsernameKomunitasRouteWithChildren
+  '/$username/merchandise': typeof UsernameMerchandiseRoute
   '/$username/minigames': typeof UsernameMinigamesRoute
   '/$username/notifikasi': typeof UsernameNotifikasiRoute
   '/$username/order': typeof UsernameOrderRoute
@@ -227,11 +247,13 @@ export interface FileRouteTypes {
     | '/$username'
     | '/daftar'
     | '/djuni-bakery'
+    | '/merchandise'
     | '/masuk'
     | '/$username/djuni-bakery'
     | '/$username/favorit'
     | '/$username/jumat-berkah'
     | '/$username/komunitas'
+    | '/$username/merchandise'
     | '/$username/minigames'
     | '/$username/notifikasi'
     | '/$username/order'
@@ -248,11 +270,13 @@ export interface FileRouteTypes {
     | '/$username'
     | '/daftar'
     | '/djuni-bakery'
+    | '/merchandise'
     | '/masuk'
     | '/$username/djuni-bakery'
     | '/$username/favorit'
     | '/$username/jumat-berkah'
     | '/$username/komunitas'
+    | '/$username/merchandise'
     | '/$username/minigames'
     | '/$username/notifikasi'
     | '/$username/order'
@@ -269,11 +293,13 @@ export interface FileRouteTypes {
     | '/$username'
     | '/daftar'
     | '/djuni-bakery'
+    | '/merchandise'
     | '/masuk'
     | '/$username/djuni-bakery'
     | '/$username/favorit'
     | '/$username/jumat-berkah'
     | '/$username/komunitas'
+    | '/$username/merchandise'
     | '/$username/minigames'
     | '/$username/notifikasi'
     | '/$username/order'
@@ -291,6 +317,7 @@ export interface RootRouteChildren {
   UsernameRouteRoute: typeof UsernameRouteRouteWithChildren
   DaftarRoute: typeof DaftarRoute
   DjuniBakeryRoute: typeof DjuniBakeryRoute
+  MerchandiseRoute: typeof MerchandiseRoute
   MasukLazyRoute: typeof MasukLazyRoute
 }
 
@@ -301,6 +328,13 @@ declare module '@tanstack/react-router' {
       path: '/masuk'
       fullPath: '/masuk'
       preLoaderRoute: typeof MasukLazyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/merchandise': {
+      id: '/merchandise'
+      path: '/merchandise'
+      fullPath: '/merchandise'
+      preLoaderRoute: typeof MerchandiseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/djuni-bakery': {
@@ -394,6 +428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsernameMinigamesRouteImport
       parentRoute: typeof UsernameRouteRoute
     }
+    '/$username/merchandise': {
+      id: '/$username/merchandise'
+      path: '/merchandise'
+      fullPath: '/$username/merchandise'
+      preLoaderRoute: typeof UsernameMerchandiseRouteImport
+      parentRoute: typeof UsernameRouteRoute
+    }
     '/$username/komunitas': {
       id: '/$username/komunitas'
       path: '/komunitas'
@@ -448,6 +489,7 @@ interface UsernameRouteRouteChildren {
   UsernameFavoritRoute: typeof UsernameFavoritRoute
   UsernameJumatBerkahRoute: typeof UsernameJumatBerkahRoute
   UsernameKomunitasRoute: typeof UsernameKomunitasRouteWithChildren
+  UsernameMerchandiseRoute: typeof UsernameMerchandiseRoute
   UsernameMinigamesRoute: typeof UsernameMinigamesRoute
   UsernameNotifikasiRoute: typeof UsernameNotifikasiRoute
   UsernameOrderRoute: typeof UsernameOrderRoute
@@ -464,6 +506,7 @@ const UsernameRouteRouteChildren: UsernameRouteRouteChildren = {
   UsernameFavoritRoute: UsernameFavoritRoute,
   UsernameJumatBerkahRoute: UsernameJumatBerkahRoute,
   UsernameKomunitasRoute: UsernameKomunitasRouteWithChildren,
+  UsernameMerchandiseRoute: UsernameMerchandiseRoute,
   UsernameMinigamesRoute: UsernameMinigamesRoute,
   UsernameNotifikasiRoute: UsernameNotifikasiRoute,
   UsernameOrderRoute: UsernameOrderRoute,
@@ -484,6 +527,7 @@ const rootRouteChildren: RootRouteChildren = {
   UsernameRouteRoute: UsernameRouteRouteWithChildren,
   DaftarRoute: DaftarRoute,
   DjuniBakeryRoute: DjuniBakeryRoute,
+  MerchandiseRoute: MerchandiseRoute,
   MasukLazyRoute: MasukLazyRoute,
 }
 export const routeTree = rootRouteImport

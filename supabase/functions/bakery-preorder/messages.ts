@@ -55,6 +55,26 @@ export function buildTelegramMessage(event: OutboxEvent): TelegramMessage | null
       // Dua pesan berbeda: transaksi memuat uang dan alamat, stok hanya yang perlu dibuat.
       return { texts: { transaction: transaction.join("\n"), stock: stock.join("\n") } };
     }
+    case "merch_order_paid": {
+      // Merchandise pre-order (app customer). Hanya ke grup [Transaksi].
+      const delivery = str(p.fulfillment) === "delivery";
+      const method = str(p.paymentMethod) === "wallet" ? "Djiwa Pay" : "Mayar";
+      const lines = (Array.isArray(p.items) ? (p.items as Item[]) : []).map((item) => `- ${str(item.name)} × ${num(item.qty)}`);
+      return { texts: { transaction: [
+        "MERCHANDISE · Pre-order lunas",
+        `No: ${str(p.orderNo)}`,
+        `Pelanggan: ${str(p.customerName) || "-"}${p.isGuest === true ? " (tamu)" : ""}`,
+        `Email: ${str(p.customerEmail) || "-"}`,
+        `WhatsApp: ${str(p.recipientPhone) || "-"}`,
+        `Siap: ${formatServiceDate(p.readyDate)} (pre-order 7 hari)`,
+        delivery ? "Jenis: Diantar kurir" : "Jenis: Ambil di toko",
+        ...(delivery ? [`Penerima: ${str(p.recipientName)} · ${str(p.recipientPhone) || "-"}`, `Alamat: ${str(p.address) || "-"}`] : []),
+        "Pesanan:", ...lines,
+        ...(str(p.note) ? [`Catatan: ${str(p.note)}`] : []),
+        `Subtotal ${rupiah(p.subtotal)}${num(p.deliveryFee) > 0 ? ` + ongkir ${rupiah(p.deliveryFee)}` : ""}`,
+        `Total ${rupiah(p.total)} (${method})`,
+      ].join("\n") } };
+    }
     case "quota_full":
       return { texts: { stock: [`${HEADER} · Kuota penuh`, `${formatServiceDate(p.serviceDate)}: ${num(p.used)}/${num(p.quota)} loyang. Tidak ada pesanan baru untuk tanggal ini.`].join("\n") } };
     case "daily_production":

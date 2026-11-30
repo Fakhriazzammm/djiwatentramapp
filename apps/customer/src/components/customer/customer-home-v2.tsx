@@ -312,6 +312,8 @@ export function HomeServiceRail(handlers: HomeServiceHandlers) {
   const jumatBerkah = useJumatBerkah().overview;
   const navigate = useNavigate();
   const { username } = useParams({ strict: false }) as { username?: string };
+  // Merchandise kini pre-order di dalam app customer (apps/merchandise dihapus).
+  const openMerch = useMemo(() => () => { if (username) navigate({ to: "/$username/merchandise", params: { username }, search: {} }); else navigate({ to: "/merchandise", search: {} }); }, [navigate, username]);
   const openBakery = useMemo(() => handlers.onBakery ?? (() => { if (username) navigate({ to: "/$username/djuni-bakery", params: { username }, search: {} }); }), [handlers.onBakery, navigate, username]);
   const railRef = useRef<HTMLDivElement>(null);
   const [touched, setTouched] = useState(false);
@@ -323,7 +325,7 @@ export function HomeServiceRail(handlers: HomeServiceHandlers) {
     const list: ServiceItem[] = [
       { label: "Komunitas", src: "/assets/djiwa-services/community.webp?v=2", onClick: handlers.onCommunity },
       { label: "Riwayat", src: "/assets/djiwa-services/history.webp?v=2", onClick: handlers.onHistory },
-      { label: "Merch", badge: "Baru", src: "/assets/djiwa-services/merchandise.webp?v=2", onClick: handlers.onMerchandise },
+      { label: "Merch", badge: "Baru", src: "/assets/djiwa-services/merchandise.webp?v=2", onClick: openMerch },
       { label: "Djuni Bakery", featureId: "djuni-bakery", src: "/assets/djiwa-services/djuni-bakery.webp?v=1", onClick: openBakery },
       { label: "Djiwa Run", badge: "Baru", src: "/assets/djiwa-services/run.webp?v=2", onClick: handlers.onDjiwaRun },
       { label: "Djiwa Pay", badge: "+Rp1.000", src: "/assets/djiwa-services/pay.webp?v=2", onClick: handlers.onWallet },
@@ -344,7 +346,7 @@ export function HomeServiceRail(handlers: HomeServiceHandlers) {
       });
     }
     return list;
-  }, [handlers.onCommunity, handlers.onHistory, handlers.onMerchandise, openBakery, handlers.onDjiwaRun, handlers.onWallet, handlers.onPromo, handlers.onJumatBerkah, jumatBerkah]);
+  }, [handlers.onCommunity, handlers.onHistory, openMerch, openBakery, handlers.onDjiwaRun, handlers.onWallet, handlers.onPromo, handlers.onJumatBerkah, jumatBerkah]);
 
   // Gerakan pancingan: geser sedikit lalu kembali (dua kali), berhenti begitu pengguna menyentuh baris.
   useEffect(() => {
