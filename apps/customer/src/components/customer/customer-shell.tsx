@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Radio } from "lucide-react";
 import { useHybridShiftStatus } from "@/hooks/use-hybrid-pos-data";
 import { cn } from "@/lib/utils";
+import { VoiceOrderNavButton } from "@/components/customer/voice-order";
 
 export function CustomerLiveShiftIndicator({ variant = "bar" }: { variant?: "bar" | "hero" } = {}) {
 	const shiftStatus = useHybridShiftStatus();
@@ -157,7 +158,7 @@ const NAV_ICONS = {
 } as const satisfies Record<string, Djiwa3DIconName>;
 type NavLabel = keyof typeof NAV_ICONS;
 const NAV_ORDER = Object.keys(NAV_ICONS);
-const NAV_LABEL: Record<string, string> = { Home: "Beranda", Saldo: "Bayar" };
+const NAV_LABEL: Record<string, string> = { Home: "Beranda", Saldo: "Pesan Suara" };
 const NAV_CENTER = "Saldo";
 
 export type CustomerBottomNavItem = {
@@ -167,7 +168,7 @@ export type CustomerBottomNavItem = {
 	onSelect?: () => void;
 };
 
-/** Tab bawah: Beranda, Pesan, Bayar (tengah, buka pemindai QR di Djiwa Pay), Komunitas, Profil. */
+/** Tab bawah: Beranda, Pesan, Pesan Suara (tengah, tombol utama), Komunitas, Profil. */
 export function CustomerBottomNav({
 	items,
 }: {
@@ -178,10 +179,6 @@ export function CustomerBottomNav({
 	const shiftStatus = useHybridShiftStatus();
 	const isLive = Boolean(shiftStatus?.isOpen && shiftStatus?.ongoingShift);
 	const tabs = [...items].sort((a, b) => NAV_ORDER.indexOf(a.label) - NAV_ORDER.indexOf(b.label));
-	const openScan = () => {
-		const username = window.location.pathname.split("/")[1];
-		if (username) window.location.assign(`/${encodeURIComponent(decodeURIComponent(username))}/saldo?aksi=scan`);
-	};
 
 	return (
 		<nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(1rem,var(--safe-area-bottom))]" aria-label="Navigasi utama">
@@ -192,22 +189,8 @@ export function CustomerBottomNav({
 				{tabs.map((item) => {
 					const label = NAV_LABEL[item.label] ?? item.label;
 					if (item.label === NAV_CENTER) {
-						return (
-							<motion.button
-								key={item.label}
-								type="button"
-								whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
-								transition={spring}
-								onClick={openScan}
-								aria-label="Bayar: pindai QR dengan Djiwa Pay"
-								className="relative -mt-3 flex h-[52px] min-w-[72px] flex-col items-center justify-center gap-0.5 justify-self-center rounded-full border border-white/70 bg-primary px-3 text-[10px] font-extrabold text-white shadow-[0_8px_20px_rgba(11,99,184,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-							>
-								<span className="flex h-6 w-6 items-center justify-center rounded-full bg-white p-0.5">
-									<Djiwa3DIcon name={NAV_ICONS[item.label]} size="micro" className="max-h-full max-w-full" />
-								</span>
-								<span>{label}</span>
-							</motion.button>
-						);
+						// Tombol utama tengah: pesan cepat pakai suara. Bayar (pindai QR) tetap lewat kartu Djiwa Pay di beranda.
+						return <VoiceOrderNavButton key={item.label} />;
 					}
 					return (
 						<motion.button

@@ -1,0 +1,367 @@
+import { useNavigate } from "@tanstack/react-router";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Keyboard, Mic, Minus, Plus, RotateCcw, Square, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
+import type { CartItem } from "@/components/customer/types";
+import { useHybridActiveDiscounts, useHybridAllProducts, useHybridCategories } from "@/hooks/use-hybrid-pos-data";
+import { useOrderContext } from "@/hooks/use-order-context";
+import { getCustomerHiddenCategoryIds } from "@/lib/customer-catalog-visibility";
+import { calculateEffectivePrice } from "@/lib/utils/pricing";
+import { mergeItems, parseVoiceOrder, type VoiceParsedItem, type VoiceProduct } from "@/lib/voice-order-parser";
+import { cn } from "@/lib/utils";
+
+/*
+ * Pesan cepat pakai suara. Tombol utama di tengah navigasi bawah:
+ * - diam: cincin "bernapas" + ikon mikrofon mengangguk + gelembung petunjuk sesekali, supaya terlihat bisa ditekan;
+ * - ditekan: gelembung tumbuh dari tombol, memantul, lalu membesar selayar dan halaman pesan suara muncul.
+ * Suara diubah jadi teks oleh browser (Web Speech API, id-ID); teks dicocokkan ke menu di perangkat
+ * (lib/voice-order-parser). Hasilnya masuk keranjang biasa lalu lanjut ke alur checkout yang sudah ada.
+ */
+
+const HINT_KEY = "djiwa.voice-order.hint-seen";
+const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
+
+type SpeechRecognitionLike = {
+  lang: string; continuous: boolean; interimResults: boolean;
+  onresult: ((event: any) => void) | null; onerror: ((event: any) => void) | null; onend: (() => void) | null;
+  start: () => void; stop: () => void; abort: () => void;
+};
+const getRecognition = (): (new () => SpeechRecognitionLike) | null =>
+  typeof window === "undefined" ? null : ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition ?? null);
+
+// ───────────────────────── tombol navigasi ─────────────────────────
+export function VoiceOrderNavButton() {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLButtonElement | null>(null);
+  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
+  const [hint, setHint] = useState(false);
+
+  // Gelembung petunjuk: muncul beberapa detik setelah halaman tampil, lalu berulang jarang sampai fitur pernah dibuka.
+  useEffect(() => {
+    let seen = false;
+    try { seen = window.localStorage.getItem(HINT_KEY) === "1"; } catch { /* mode privat */ }
+    if (seen) return;
+    const show = () => { setHint(true); window.setTimeout(() => setHint(false), 4200); };
+    const first = window.setTimeout(show, 1800);
+    const every = window.setInterval(show, 20000);
+    return () => { window.clearTimeout(first); window.clearInterval(every); };
+  }, []);
+
+  const open = () => {
+    const rect = ref.current?.getBoundingClientRect();
+    setOrigin(rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight - 60 });
+    setHint(false);
+    try { window.localStorage.setItem(HINT_KEY, "1"); } catch { /* mode privat */ }
+    navigator.vibrate?.(10);
+  };
+
+  return (
+    <>
+      <div className="relative -mt-4 justify-self-center">
+        <AnimatePresence>
+          {hint ? (
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 380, damping: 22 }}
+              className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 w-max -translate-x-1/2 rounded-2xl bg-foreground px-3 py-2 text-[12px] font-bold text-background shadow-lg"
+              role="status"
+            >
+              Pesan cukup ngomong 🎙️
+              <span className="absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent border-t-foreground" aria-hidden="true" />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+        {/* Cincin "bernapas" sebagai ajakan menekan. */}
+        {!reduce ? (
+          <>
+            <motion.span aria-hidden="true" className="absolute inset-0 rounded-full bg-primary/35" animate={{ scale: [1, 1.45], opacity: [0.55, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }} />
+            <motion.span aria-hidden="true" className="absolute inset-0 rounded-full bg-primary/25" animate={{ scale: [1, 1.7], opacity: [0.4, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut", delay: 0.6 }} />
+          </>
+        ) : null}
+        <motion.button
+          ref={ref}
+          type="button"
+          onClick={open}
+          aria-label="Pesan pakai suara"
+          whileTap={reduce ? undefined : { scale: 0.88 }}
+          animate={reduce ? undefined : { y: [0, -3, 0] }}
+          transition={reduce ? undefined : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+          className="relative flex h-[56px] w-[56px] items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-primary to-[#0a4d92] text-white shadow-[0_10px_24px_rgba(11,99,184,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <motion.span animate={reduce ? undefined : { rotate: [0, -10, 10, -6, 0] }} transition={reduce ? undefined : { duration: 1.2, repeat: Infinity, repeatDelay: 3.2 }}>
+            <Mic className="h-6 w-6" strokeWidth={2.4} />
+          </motion.span>
+          <span className="sr-only">Pesan Suara</span>
+        </motion.button>
+      </div>
+      {origin ? <VoiceOrderOverlay origin={origin} onClose={() => setOrigin(null)} /> : null}
+    </>
+  );
+}
+
+// ───────────────────────── layar penuh ─────────────────────────
+type Line = VoiceParsedItem & { key: string };
+
+function VoiceOrderOverlay({ origin, onClose }: { origin: { x: number; y: number }; onClose: () => void }) {
+  const reduce = useReducedMotion();
+  const [closing, setClosing] = useState(false);
+  const [ready, setReady] = useState(false);
+  const at = `${origin.x}px ${origin.y}px`;
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  const close = () => setClosing(true);
+  // Gelembung: muncul dari tombol, memantul (membesar-mengecil), lalu membesar selayar.
+  const openClip = reduce
+    ? { clipPath: `circle(150vmax at ${at})` }
+    : { clipPath: [`circle(0px at ${at})`, `circle(52px at ${at})`, `circle(34px at ${at})`, `circle(44px at ${at})`, `circle(150vmax at ${at})`] };
+
+  return createPortal(
+    <motion.div
+      className="fixed inset-0 z-[80] bg-background"
+      initial={{ clipPath: `circle(0px at ${at})` }}
+      animate={closing ? { clipPath: `circle(0px at ${at})` } : openClip}
+      transition={closing ? { duration: 0.38, ease: [0.4, 0, 0.6, 1] } : reduce ? { duration: 0.2 } : { duration: 1.05, times: [0, 0.22, 0.38, 0.5, 1], ease: ["easeOut", "easeInOut", "easeInOut", [0.65, 0, 0.35, 1]] }}
+      onAnimationComplete={() => { if (closing) onClose(); else setReady(true); }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pesan pakai suara"
+    >
+      <motion.div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/15 via-background to-background" aria-hidden="true" />
+      {ready || reduce ? <VoiceOrderContent onClose={close} /> : null}
+    </motion.div>,
+    document.body,
+  );
+}
+
+function VoiceOrderContent({ onClose }: { onClose: () => void }) {
+  const products = useHybridAllProducts();
+  const categories = useHybridCategories();
+  const discounts = useHybridActiveDiscounts();
+  const { addToCart, notes, setNotes } = useOrderContext();
+  const navigate = useNavigate();
+  const [lines, setLines] = useState<Line[]>([]);
+  const [unmatched, setUnmatched] = useState<string[]>([]);
+  const [listening, setListening] = useState(false);
+  const [interim, setInterim] = useState("");
+  const [lastHeard, setLastHeard] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState("");
+  const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const wantRef = useRef(false);
+  const supported = Boolean(getRecognition());
+
+  const catalog = useMemo(() => {
+    if (!products || !categories) return null;
+    const hidden = getCustomerHiddenCategoryIds(categories as any);
+    return products.filter((p: any) => p.isAvailable !== false && !hidden.has(String(p.categoryId)));
+  }, [products, categories]);
+  const voiceProducts = useMemo<VoiceProduct[]>(() => (catalog ?? []).map((p: any) => ({ id: String(p._id), name: p.name, price: Number(p.price) || 0, variations: Array.isArray(p.variations) ? p.variations : null })), [catalog]);
+  const byId = useMemo(() => new Map((catalog ?? []).map((p: any) => [String(p._id), p])), [catalog]);
+  const examples = useMemo(() => (catalog ?? []).slice(0, 12).sort(() => 0.5 - Math.random()).slice(0, 3).map((p: any) => `${["satu", "dua"][Math.floor(Math.random() * 2)]} ${p.name.toLowerCase()}`), [catalog]);
+
+  const ingest = useCallback((text: string) => {
+    if (!text.trim() || voiceProducts.length === 0) return;
+    const result = parseVoiceOrder(text, voiceProducts);
+    setLastHeard(text.trim());
+    if (result.items.length) {
+      navigator.vibrate?.(8);
+      setLines((prev) => mergeItems([...prev, ...result.items]).map((l, i) => ({ ...l, key: (l as Line).key ?? `${l.productId}-${Date.now()}-${i}` })));
+    }
+    setUnmatched((prev) => [...prev, ...result.unmatched].slice(-3));
+  }, [voiceProducts]);
+
+  const stop = useCallback(() => {
+    wantRef.current = false;
+    recRef.current?.stop();
+    setListening(false);
+    setInterim("");
+  }, []);
+
+  const start = useCallback(() => {
+    const Rec = getRecognition();
+    if (!Rec) { setTyping(true); toast.info("Browser ini belum mendukung input suara. Ketik pesananmu."); return; }
+    const rec = new Rec();
+    rec.lang = "id-ID";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (event: any) => {
+      let live = "";
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const r = event.results[i];
+        if (r.isFinal) ingest(r[0].transcript);
+        else live += r[0].transcript;
+      }
+      setInterim(live);
+    };
+    rec.onerror = (event: any) => {
+      if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
+        wantRef.current = false;
+        setListening(false);
+        setTyping(true);
+        toast.error("Izin mikrofon ditolak. Izinkan di pengaturan browser, atau ketik pesananmu.");
+      }
+    };
+    // Beberapa browser berhenti sendiri setelah jeda: mulai lagi selama pengguna belum menekan stop.
+    rec.onend = () => { if (wantRef.current) { try { rec.start(); } catch { setListening(false); } } else setListening(false); };
+    recRef.current = rec;
+    wantRef.current = true;
+    try { rec.start(); setListening(true); navigator.vibrate?.(12); } catch { setListening(false); }
+  }, [ingest]);
+
+  useEffect(() => () => { wantRef.current = false; recRef.current?.abort(); }, []);
+
+  const changeQty = (key: string, delta: number) => setLines((prev) => prev.map((l) => (l.key === key ? { ...l, quantity: Math.max(0, Math.min(20, l.quantity + delta)) } : l)).filter((l) => l.quantity > 0));
+  const setOption = (key: string, group: string, option: string) => setLines((prev) => prev.map((l) => (l.key === key ? { ...l, options: { ...l.options, [group]: option } } : l)));
+
+  const priceOf = (line: Line) => {
+    const p: any = byId.get(line.productId);
+    if (!p) return 0;
+    const groups: any[] = Array.isArray(p.variations) ? p.variations : [];
+    const extra = Object.entries(line.options).reduce((sum, [g, o]) => sum + Number(groups.find((x) => (x.type ?? x.name) === g)?.options?.find((y: any) => y.name.trim() === o)?.price ?? 0), 0);
+    const base = groups.length ? Number(p.price) : calculateEffectivePrice({ _id: p._id, price: p.price, categoryId: p.categoryId }, discounts ?? [], { channel: "djiwa_app" }).finalPrice;
+    return base + extra;
+  };
+  const missingOption = (line: Line) => {
+    const p: any = byId.get(line.productId);
+    const groups: any[] = Array.isArray(p?.variations) ? p.variations : [];
+    return groups.find((g) => !line.options[g.type ?? g.name]);
+  };
+  const total = lines.reduce((s, l) => s + priceOf(l) * l.quantity, 0);
+  const count = lines.reduce((s, l) => s + l.quantity, 0);
+  const blocked = lines.some((l) => missingOption(l));
+
+  const checkout = () => {
+    if (!lines.length) return;
+    if (blocked) { toast.info("Pilih varian yang belum dipilih dulu ya."); return; }
+    stop();
+    const itemNotes: string[] = [];
+    for (const line of lines) {
+      const p: any = byId.get(line.productId);
+      if (!p) continue;
+      const optionNames = Object.values(line.options);
+      const unit = priceOf(line);
+      const item: CartItem = {
+        productId: p._id, name: p.name, price: unit, originalPrice: unit, quantity: line.quantity,
+        variant: optionNames.length ? optionNames.join(", ") : undefined, image: p.image, categoryId: p.categoryId, menuNumber: p.menuNumber,
+      };
+      addToCart(item);
+      if (line.note) itemNotes.push(`${p.name}: ${line.note}`);
+    }
+    if (itemNotes.length) setNotes([notes, ...itemNotes].filter(Boolean).join("; "));
+    const username = decodeURIComponent(window.location.pathname.split("/")[1] ?? "");
+    toast.success(`${count} item masuk keranjang`);
+    onClose();
+    if (username) navigate({ to: "/$username/order", params: { username }, search: { step: "table" } as never });
+  };
+
+  const restart = () => { stop(); setLines([]); setUnmatched([]); setLastHeard(""); };
+
+  return (
+    <motion.div className="relative flex h-full flex-col pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
+      <header className="flex items-center justify-between gap-2 px-4">
+        <div>
+          <p className="font-display text-lg font-black text-primary">Djiwa Tentram</p>
+          <p className="text-xs text-muted-foreground">Pesan cepat pakai suara</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {lines.length ? <button type="button" onClick={restart} className="flex min-h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold text-muted-foreground"><RotateCcw className="h-4 w-4" />Mulai ulang</button> : null}
+          <button type="button" onClick={() => { stop(); onClose(); }} aria-label="Tutup" className="flex h-11 w-11 items-center justify-center rounded-full bg-muted"><X className="h-5 w-5" /></button>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col justify-end overflow-y-auto px-4 pb-4">
+        {catalog === null ? <p className="py-10 text-center text-sm text-muted-foreground">Memuat menu…</p> : null}
+        {catalog && lines.length === 0 ? (
+          <div className="py-6">
+            <p className="font-display text-2xl font-black">Mau pesan apa?</p>
+            <p className="mt-1 text-sm text-muted-foreground">Tap mic, lalu sebut pesananmu kayak ngomong ke pelayan.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {examples.map((e) => <button key={e} type="button" onClick={() => ingest(e)} className="rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold">“{e}”</button>)}
+            </div>
+          </div>
+        ) : null}
+
+        <AnimatePresence initial={false}>
+          {lines.map((line) => {
+            const p: any = byId.get(line.productId);
+            const groups: any[] = Array.isArray(p?.variations) ? p.variations : [];
+            return (
+              <motion.div key={line.key} layout initial={{ opacity: 0, y: 18, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: -40 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="flex gap-3 border-b border-border/70 py-3">
+                {p?.image ? <img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" /> : <div className="h-14 w-14 shrink-0 rounded-2xl bg-muted" />}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold">{p?.name ?? "Menu"}</p>
+                  <p className="text-xs text-muted-foreground">{rupiah(priceOf(line))}{line.note ? ` · ${line.note}` : ""}</p>
+                  {groups.map((g) => {
+                    const gname = g.type ?? g.name;
+                    return (
+                      <div key={gname} className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {!line.options[gname] ? <span className="text-[11px] font-semibold text-amber-700">Pilih {String(gname).toLowerCase()}:</span> : null}
+                        {(g.options ?? []).map((o: any) => {
+                          const on = line.options[gname] === o.name.trim();
+                          return <button key={o.name} type="button" onClick={() => setOption(line.key, gname, o.name.trim())} className={cn("min-h-8 rounded-full border px-3 text-xs font-bold", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{o.name.trim()}</button>;
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex h-9 items-center gap-1 self-center rounded-full bg-muted/80 px-1">
+                  <button type="button" aria-label="Kurangi" onClick={() => changeQty(line.key, -1)} className="flex h-7 w-7 items-center justify-center rounded-full"><Minus className="h-4 w-4" /></button>
+                  <span className="w-5 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
+                  <button type="button" aria-label="Tambah" onClick={() => changeQty(line.key, 1)} className="flex h-7 w-7 items-center justify-center rounded-full"><Plus className="h-4 w-4" /></button>
+                </div>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+
+        {unmatched.length ? <p className="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Belum ketemu di menu: “{unmatched[unmatched.length - 1]}”. Coba sebut nama menunya.</p> : null}
+        {(listening || lastHeard) ? (
+          <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground" aria-live="polite">
+            <Waveform active={listening} />
+            <span className="line-clamp-2">{interim || lastHeard || "Mendengarkan…"}</span>
+          </p>
+        ) : null}
+        {typing ? (
+          <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); ingest(typed); setTyped(""); }}>
+            <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="mis. dua latte, satu banana bread" className="min-h-12 flex-1 rounded-2xl border border-border bg-card px-4 text-base" />
+            <button type="submit" className="min-h-12 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground">Tambah</button>
+          </form>
+        ) : null}
+        {!supported && !typing ? <p className="mt-2 text-xs text-muted-foreground">Input suara tidak didukung browser ini. Pakai tombol keyboard.</p> : null}
+      </div>
+
+      <footer className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-border/60 bg-background/95 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+        <div>
+          {count ? <><p className="text-[11px] text-muted-foreground">{count} item</p><p className="font-display text-lg font-black tabular-nums">{rupiah(total)}</p></> : null}
+        </div>
+        <div className="relative">
+          {listening ? <motion.span aria-hidden="true" className="absolute inset-0 rounded-full bg-red-500/30" animate={{ scale: [1, 1.5], opacity: [0.6, 0] }} transition={{ duration: 1.1, repeat: Infinity }} /> : null}
+          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => (listening ? stop() : start())} aria-label={listening ? "Berhenti mendengarkan" : "Mulai bicara"} className={cn("relative flex h-[68px] w-[68px] items-center justify-center rounded-full text-white shadow-lg", listening ? "bg-red-500" : "bg-primary")}>
+            {listening ? <Square className="h-6 w-6 fill-white" /> : <Mic className="h-7 w-7" />}
+          </motion.button>
+        </div>
+        <div className="flex items-center justify-end gap-2">
+          <button type="button" onClick={() => setTyping((v) => !v)} aria-label="Ketik pesanan" className={cn("flex h-11 w-11 items-center justify-center rounded-full", typing ? "bg-primary/15 text-primary" : "bg-muted")}><Keyboard className="h-5 w-5" /></button>
+          {count ? <button type="button" onClick={checkout} disabled={blocked} className="min-h-11 rounded-full bg-foreground px-4 text-sm font-bold text-background disabled:opacity-40">Bayar</button> : null}
+        </div>
+      </footer>
+    </motion.div>
+  );
+}
+
+function Waveform({ active }: { active: boolean }) {
+  return (
+    <span className="mt-0.5 flex h-4 shrink-0 items-end gap-[2px]" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
+        <motion.span key={i} className="w-[3px] rounded-full bg-primary" animate={active ? { height: ["30%", "100%", "45%", "80%", "30%"] } : { height: "30%" }} transition={active ? { duration: 0.9, repeat: Infinity, delay: i * 0.12 } : undefined} />
+      ))}
+    </span>
+  );
+}
