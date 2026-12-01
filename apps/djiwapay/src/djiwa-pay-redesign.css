@@ -1520,16 +1520,37 @@ html{overscroll-behavior-y:contain}
 .dpx-weekly-ranks li span{min-width:0}
 .dpx-weekly-more{color:#783e21;font-weight:700;padding:8px 0}
 
-/* ---------- Bayar: saldo + kirim & bayar (pola halaman saldo) ---------- */
-.dpx-hub-card{background:#fff;border-radius:30px;padding:18px;box-shadow:var(--soft);margin-top:4px}
-.dpx-hub-top{display:flex;align-items:center;justify-content:space-between;font:600 13px var(--font);color:var(--mute)}
-.dpx-hub-amt{display:flex;align-items:center;gap:10px;margin-top:6px}
-.dpx-hub-amt .dpx-display{min-width:0;overflow:hidden}
-.dpx-hub-eye{width:36px;height:36px;border-radius:50%;background:var(--group);color:var(--mute);display:grid;place-items:center;flex:none}
-.dpx-hub-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:14px}
-.dpx-hub-acts .dpx-q{font-size:12.5px;gap:6px}
-.dpx-hub-acts .dpx-qi{width:56px;height:56px;border-radius:20px;background:var(--canvas);box-shadow:0 0 0 1px var(--hair)}
-.dpx-hub-acts .dpx-qi img{width:32px;height:32px;object-fit:contain}
-.dpx-hub-rows .dpx-row{min-height:64px}
-.dpx-hub-rows .dpx-cat{width:46px;height:46px;border-radius:16px;background:var(--canvas);box-shadow:0 0 0 1px var(--hair)}
-.dpx-hub-rows .dpx-cat img{width:28px;height:28px;object-fit:contain}
+
+/* ---------- Bayar: hero saldo, hero aksi, aksi cepat, layanan ----------
+   Menerapkan pola Beranda Djiwa Soft iOS: langit -> angka utama + satu baris konteks ->
+   satu hero aksi -> aksi cepat 4x2 -> kelompok baris. */
+.dpx-bay-hero{display:grid;gap:3px;margin-top:2px}
+.dpx-bay-ctx{display:flex;align-items:center;gap:8px;font:600 12.5px var(--font);color:var(--ink);opacity:.72}
+.dpx-bay-amt{display:flex;align-items:center;gap:10px;margin:1px 0 3px}
+.dpx-bay-amt .dpx-display{font-size:44px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpx-bay-eye{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.82);color:var(--mute);display:grid;place-items:center;flex:none}
+.dpx-bay-meta{display:flex;align-items:center;gap:9px;margin-top:1px;font:500 12.5px var(--font);color:var(--mute)}
+.dpx-bay-meta b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.dpx-bay-meta i{width:1px;height:12px;background:rgba(43,38,32,.16)}
+/* Hero aksi: satu kartu putih, ikon 3D di kanan atas, satu tombol navy. */
+.dpx-bay-card{position:relative;overflow:hidden;background:#fff;border-radius:30px;padding:15px 16px;margin-top:14px;box-shadow:0 1px 2px rgba(43,38,32,.05)}
+.dpx-bay-card .dpx-bay-art{position:absolute;right:10px;top:10px;width:74px;height:74px;object-fit:contain;pointer-events:none}
+.dpx-bay-copy{padding-right:76px;min-height:62px}
+.dpx-bay-copy small{font-size:12px;color:var(--mute)}
+.dpx-bay-copy h3{margin:2px 0 0;font:700 20px/1.15 var(--font);letter-spacing:-.02em}
+.dpx-bay-copy p{margin:3px 0 0;font-size:12.5px;color:var(--mute);line-height:1.35}
+.dpx-bay-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.dpx-bay-chip{min-height:34px;padding:0 14px;border-radius:99px;background:var(--blue-soft);font:600 12.5px var(--font);color:var(--navy)}
+.dpx-bay-card .dpx-btn{margin-top:12px;min-height:50px}
+/* Aksi cepat 4 x 2: tile lembut, ikon 3D di lingkaran putih. */
+.dpx-bay-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.dpx-bay-quick .dpx-q{gap:5px;min-height:100px;justify-content:flex-start;padding:10px 2px 9px;border-radius:20px;background:var(--group);font:500 11.5px/1.2 var(--font)}
+.dpx-bay-quick .dpx-q>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpx-bay-qi{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.dpx-bay-qi img{width:30px;height:30px;object-fit:contain}
+/* Promo reward: permukaan rata, tanpa gradien dekoratif. */
+.dpx-bay-promo{display:flex;align-items:center;gap:12px;margin-top:16px;background:var(--blue-soft)}
+.dpx-bay-promo img{width:44px;height:44px;object-fit:contain;flex:none}
+.dpx-bay-promo b{display:block;font:700 14px var(--font)}
+.dpx-bay-promo span{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--mute)}
+@media(max-width:360px){.dpx-bay-amt .dpx-display{font-size:38px}.dpx-bay-quick .dpx-q{font-size:11px}.dpx-bay-qi{width:40px;height:40px}.dpx-bay-qi img{width:27px;height:27px}}

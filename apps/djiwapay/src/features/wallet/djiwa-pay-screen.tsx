@@ -260,6 +260,8 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
     else if (key === "history") goPayRoute("/wallet/history");
     else if (key === "help") goPayRoute("/wallet/help");
   };
+  /** Isi saldo dari halaman Bayar: nominal preset (kalau ada) sudah terisi di sheet. */
+  const openTopupWith = (value?: number) => { if (value) setAmount(String(value)); actionClick("topup"); };
   const submitTopup = async () => {
     if (topupStage === "detail") { setTopupStage("payment"); return; }
     const topupAmount = Number(amount);
@@ -404,6 +406,17 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
   const postpaidNumberValidation = postpaidService ? validatePostpaidCustomerNumber(postpaidService, postpaidCustomerNumber) : { valid: false, message: null };
   // The splash follows the URL rather than `ppobOpen` because a deep link only
   // sets that flag in an effect, after the first render.
+  // "Aktif sejak": earliest evidence of use, remembered once so it stays stable across devices' first opens.
+  const activeSince = useMemo(() => {
+    const key = `djiwa-pay-active-since-v2:${profile.source_id}`;
+    try { const s = window.localStorage.getItem(key); if (s) { const n = Number(s); if (Number.isFinite(n) && n > 0) return n; } } catch { /* storage blocked */ }
+    let earliest = 0;
+    for (const t of transactions) { const d = +new Date(t.created_at); if (!Number.isNaN(d) && (!earliest || d < earliest)) earliest = d; }
+    for (const e of fin.allRecords) { const d = +new Date(e.at || e.createdAt); if (!Number.isNaN(d) && (!earliest || d < earliest)) earliest = d; }
+    const val = earliest || Date.now();
+    try { window.localStorage.setItem(key, String(val)); } catch { /* storage blocked */ }
+    return val;
+  }, [transactions, fin.allRecords, profile.source_id]);
   const ppobRoute = parsePpobPath(routePath);
   const ppobCategory = ppobRoute?.category ?? ppobFilter;
   const routePostpaidService = postpaidServiceForCategory(ppobCategory);
@@ -572,17 +585,6 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
     />
   );
   const unreadCount = allNotifications.filter((item) => item.unread).length;
-  // "Aktif sejak": earliest evidence of use, remembered once so it stays stable across devices' first opens.
-  const activeSince = useMemo(() => {
-    const key = `djiwa-pay-active-since-v2:${profile.source_id}`;
-    try { const s = window.localStorage.getItem(key); if (s) { const n = Number(s); if (Number.isFinite(n) && n > 0) return n; } } catch { /* storage blocked */ }
-    let earliest = 0;
-    for (const t of transactions) { const d = +new Date(t.created_at); if (!Number.isNaN(d) && (!earliest || d < earliest)) earliest = d; }
-    for (const e of fin.allRecords) { const d = +new Date(e.at || e.createdAt); if (!Number.isNaN(d) && (!earliest || d < earliest)) earliest = d; }
-    const val = earliest || Date.now();
-    try { window.localStorage.setItem(key, String(val)); } catch { /* storage blocked */ }
-    return val;
-  }, [transactions, fin.allRecords, profile.source_id]);
   const hasWallet = Boolean(wallet);
   const balance = wallet?.wallet.available_balance ?? 0;
   const embedded = frame.hideBottomNav;
@@ -651,7 +653,7 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
   if (walletRoute?.page === "discoveries") return frameShell(<DiscoveryPage ctx={finCtx} onBack={() => goBack("/")} onOpenReview={() => goPayRoute("/tinjau")} />, "home");
   if (walletRoute?.page === "review") return frameShell(<ReviewPage ctx={finCtx} onBack={() => goBack("/")} onOpenIntegrations={() => goPayRoute("/integrasi")} />, "home");
   if (walletRoute?.page === "catat") { const editId = paySearchParams.get("edit") ?? undefined; const k = paySearchParams.get("kind"); return frameShell(<ManualForm key={editId ?? k ?? "new"} ctx={finCtx} editId={editId} initialKind={k === "in" || k === "tf" ? k : undefined} onDone={() => { if (window.history.length > 1) window.history.back(); else goPayRoute("/"); }} />, null); }
-  if (walletRoute?.page === "services") return frameShell(<ServicesTab nav={payNav} focusSearch={paySearchParams.get("cari") === "1"} recentNumbers={recentCustomerNumbers} balance={balance} incoming={incoming} outgoing={outgoing} blocked={wallet?.wallet.status === "blocked"} visible={visible} onToggleVisible={toggleVisible} transactions={transactions} onOpenTx={openTx} unread={unreadCount} onOpenNotifications={openNotifications} />, "wallet");
+  if (walletRoute?.page === "services") return frameShell(<ServicesTab nav={payNav} focusSearch={paySearchParams.get("cari") === "1"} recentNumbers={recentCustomerNumbers} balance={balance} incoming={incoming} outgoing={outgoing} blocked={wallet?.wallet.status === "blocked"} visible={visible} onToggleVisible={toggleVisible} onTopup={openTopupWith} transactions={transactions} onOpenTx={openTx} unread={unreadCount} onOpenNotifications={openNotifications} />, "wallet");
   if (walletRoute?.page === "calendar") return frameShell(<CalendarPage ctx={finCtx} onBack={() => goBack("/rencana")} />, "budget");
   if (walletRoute?.page === "health") return frameShell(<HealthPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
   if (walletRoute?.page === "forecast") return frameShell(<ForecastPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
