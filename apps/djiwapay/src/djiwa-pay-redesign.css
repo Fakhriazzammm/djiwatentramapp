@@ -1519,3 +1519,17 @@ html{overscroll-behavior-y:contain}
 .dpx-weekly-ranks li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:5px 0;font-size:14px}
 .dpx-weekly-ranks li span{min-width:0}
 .dpx-weekly-more{color:#783e21;font-weight:700;padding:8px 0}
+
+/* ---------- Bayar: saldo + kirim & bayar (pola halaman saldo) ---------- */
+.dpx-hub-card{background:#fff;border-radius:30px;padding:18px;box-shadow:var(--soft);margin-top:4px}
+.dpx-hub-top{display:flex;align-items:center;justify-content:space-between;font:600 13px var(--font);color:var(--mute)}
+.dpx-hub-amt{display:flex;align-items:center;gap:10px;margin-top:6px}
+.dpx-hub-amt .dpx-display{min-width:0;overflow:hidden}
+.dpx-hub-eye{width:36px;height:36px;border-radius:50%;background:var(--group);color:var(--mute);display:grid;place-items:center;flex:none}
+.dpx-hub-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:14px}
+.dpx-hub-acts .dpx-q{font-size:12.5px;gap:6px}
+.dpx-hub-acts .dpx-qi{width:56px;height:56px;border-radius:20px;background:var(--canvas);box-shadow:0 0 0 1px var(--hair)}
+.dpx-hub-acts .dpx-qi img{width:32px;height:32px;object-fit:contain}
+.dpx-hub-rows .dpx-row{min-height:64px}
+.dpx-hub-rows .dpx-cat{width:46px;height:46px;border-radius:16px;background:var(--canvas);box-shadow:0 0 0 1px var(--hair)}
+.dpx-hub-rows .dpx-cat img{width:28px;height:28px;object-fit:contain}

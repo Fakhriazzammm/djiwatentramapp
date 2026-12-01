@@ -85,20 +85,63 @@ export function AllServicesSheet({ nav, onClose }: { nav: Nav; onClose: () => vo
   </Sheet>;
 }
 
-/* ---------- Beranda ---------- */
-/* ---------- Layanan ---------- */
-export function ServicesTab({ nav, focusSearch, recentNumbers }: { nav: Nav; focusSearch: boolean; recentNumbers: string[] }) {
+/* ---------- Bayar: saldo + kirim & bayar + layanan ---------- */
+const ACTION_ICON = (name: string) => `/assets/djiwa-pay-actions/${name}.webp?v=2`;
+
+type HubProps = {
+  nav: Nav; focusSearch: boolean; recentNumbers: string[];
+  /** Djiwa Pay wallet, shown the way the saldo page shows it. */
+  balance?: number; incoming?: number; outgoing?: number; blocked?: boolean;
+  visible?: boolean; onToggleVisible?: () => void;
+  transactions?: WalletTransaction[]; onOpenTx?: (id: string) => void;
+  unread?: number; onOpenNotifications?: () => void;
+};
+
+export function ServicesTab({ nav, focusSearch, recentNumbers, balance = 0, incoming = 0, outgoing = 0, blocked = false, visible = true, onToggleVisible, transactions = [], onOpenTx, unread = 0, onOpenNotifications }: HubProps) {
   const [q, setQ] = useState("");
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { if (focusSearch) ref.current?.focus(); }, [focusSearch]);
   const term = q.trim().toLowerCase();
   const digits = q.replace(/\D/g, "");
   const list = SERVICE_LIST.filter(([, label, desc]) => !term || `${label} ${desc}`.toLowerCase().includes(term));
+  const servicesRef = useRef<HTMLDivElement>(null);
+  const toServices = () => servicesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const actions: [string, string, string][] = [["Isi saldo", ACTION_ICON("topup"), "/wallet/topup"], ["Riwayat", ACTION_ICON("history"), "/riwayat"], ["Scan QR", ACTION_ICON("scan-qr"), "/wallet/transfer?mode=scan"], ["Bantuan", ACTION_ICON("help"), "/wallet/help"]];
+  // Same four moves as the customer saldo page; “Bayar & beli” scrolls to the PPOB grid below.
+  const money: [string, string, string, string, () => void][] = [
+    ["send", "Kirim saldo", "Ke sesama pengguna Djiwa Pay", ACTION_ICON("send"), () => nav.go("/wallet/transfer")],
+    ["receive", "Terima saldo", "Bagikan QR atau nomor HP-mu", ACTION_ICON("receive"), () => nav.go("/wallet/receive")],
+    ["scan", "Scan QR", "Kirim lewat QR penerima", ACTION_ICON("scan-qr"), () => nav.go("/wallet/transfer?mode=scan")],
+    ["ppob", "Bayar & beli", "Pulsa, data, token PLN, tagihan", ACTION_ICON("bills"), toServices],
+  ];
+  const recent = transactions.slice(0, 3);
   return <div className="dpx-page"><Sky><div className="dpx-pad">
-    <div className="dpx-hdr" style={{ paddingTop: 0 }}><h1 className="dpx-page-title" style={{ flex: 1 }}>Layanan</h1></div>
-    <label className="dpx-search dpx-mt8"><Ic n="search" size="sm" /><input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari layanan atau nomor" aria-label="Cari layanan atau nomor" inputMode="search" /></label>
+    <div className="dpx-hdr" style={{ paddingTop: 0 }}><h1 className="dpx-page-title" style={{ flex: 1 }}>Bayar</h1>
+      {onOpenNotifications ? <Btn type="button" className="dpx-rb" onClick={onOpenNotifications} aria-label={`Notifikasi${unread ? `, ${unread} belum dibaca` : ""}`}><Ic n="bell" />{unread ? <span className="dpx-bd">{unread > 9 ? "9+" : unread}</span> : null}</Btn> : null}
+    </div>
+    <motion.section className="dpx-hub-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
+      <div className="dpx-hub-top"><span>Saldo Djiwa Pay</span><span className={`dpx-tag ${blocked ? "dpx-warn" : "dpx-ok"}`}>{blocked ? "Diblokir" : "Aktif"}</span></div>
+      <div className="dpx-hub-amt">
+        <span className="dpx-display" style={{ fontSize: 36 }}><small>Rp</small>{visible ? <AnimatedNumber value={balance} /> : "•••••••"}</span>
+        <Btn type="button" className="dpx-hub-eye" onClick={onToggleVisible} aria-label={visible ? "Sembunyikan saldo" : "Tampilkan saldo"} aria-pressed={!visible}><Ic n={visible ? "eye" : "eyeoff"} size="sm" /></Btn>
+      </div>
+      <div className="dpx-sub">Dipakai untuk pulsa, tagihan, transfer, dan semua layanan Djiwa.</div>
+      <Btn type="button" className="dpx-btn" onClick={() => nav.go("/wallet/topup")}><img src={ACTION_ICON("topup")} width={22} height={22} alt="" />Isi Saldo</Btn>
+      <div className="dpx-hub-acts">{actions.map(([label, icon, path]) => <Btn key={label} type="button" className="dpx-q" whileTap={{ scale: 0.94 }} onClick={() => nav.go(path)}><span className="dpx-qi"><img src={icon} alt="" /></span>{label}</Btn>)}</div>
+    </motion.section>
+    <div className="dpx-flex dpx-mt" style={{ gap: 10 }}>
+      {([["Total masuk", incoming, "dpx-up"], ["Total digunakan", outgoing, ""]] as const).map(([label, value, tone]) => <div key={label} className="dpx-group dpx-white" style={{ flex: 1, marginTop: 0, padding: "14px 16px" }}><div className="dpx-sub">{label}</div><div className={`dpx-money ${tone}`} style={{ fontSize: 19, marginTop: 2 }}>{visible ? rupiah(value) : "•••••"}</div></div>)}
+    </div>
+    <div className="dpx-glabel">Kirim &amp; bayar</div>
+    <div className="dpx-group dpx-flush dpx-hub-rows">
+      {money.map(([key, title, sub, icon, run]) => <Btn key={key} type="button" className="dpx-row" whileTap={{ scale: 0.985 }} onClick={run}><span className="dpx-cat"><img src={icon} alt="" /></span><span className="dpx-main"><b>{title}</b><span>{sub}</span></span><Chev /></Btn>)}
+    </div>
+    {recent.length ? <><div className="dpx-glabel">Transaksi terakhir<Btn type="button" onClick={() => nav.go("/riwayat")}>Lihat semua</Btn></div>
+      <div className="dpx-group dpx-white dpx-flush">{recent.map((entry, i) => <TxRow key={entry.id} entry={entry} i={i} onOpen={(id) => (onOpenTx ? onOpenTx(id) : nav.go("/riwayat"))} />)}</div></> : null}
+    <div ref={servicesRef} style={{ scrollMarginTop: 12 }} />
+    <div className="dpx-glabel">Layanan</div>
+    <label className="dpx-search"><Ic n="search" size="sm" /><input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari layanan atau nomor" aria-label="Cari layanan atau nomor" inputMode="search" /></label>
     {digits.length >= 8 ? <div className="dpx-group dpx-flush" style={{ marginTop: 12 }}><Row icon="phone" tone="blue" title={`Isi pulsa ke ${q.trim()}`} sub="Pilih operator dan nominal" onClick={() => nav.openService("pulsa", "Pulsa")} /><Row icon="wifi" tone="violet" title={`Beli paket data ke ${q.trim()}`} sub="Internet & kuota" onClick={() => nav.openService("data", "Paket Data")} /></div> : null}
-    <div className="dpx-glabel">Semua layanan</div>
     {list.length === 0 ? <div className="dpx-empty"><I3 name="restaurant-cafe" px={112} /><b>Tidak ada hasil</b><p>Coba kata kunci lain, misalnya “pulsa” atau “listrik”.</p></div> :
       <div className="dpx-group dpx-white"><div className="dpx-tile3" style={{ gap: "6px 8px" }}>
         {list.map(([key, label], idx) => <Btn key={key} type="button" className="dpx-q" style={{ padding: "8px 0" }} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...spring, delay: idx * 0.035 }} whileTap={{ scale: 0.92 }} onClick={() => nav.openService(key, label)}><span className={`dpx-qi dpx-c-${serviceTone[key]}`} style={{ width: 56, height: 56, borderRadius: 20, display: "grid", placeItems: "center" }}><Ic n={serviceIcon[key]} size="lg" /></span><span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span>{COMING_SOON.has(key) ? <span className="dpx-tag" style={{ marginTop: -4 }}>Segera</span> : null}</Btn>)}
