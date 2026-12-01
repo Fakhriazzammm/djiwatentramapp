@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useCustomerAuth } from "@/hooks/use-customer-auth";
 import { useCustomerSplashGate } from "@/hooks/use-customer-splash-gate";
 import { useCustomerOrders } from "@/hooks/use-customer-data";
+import { useUnreadWalletNotificationCount } from "@/hooks/use-customer-wallet-notifications";
 import { useCustomerStories } from "@/features/stories/use-customer-stories";
 import { useOrderContext } from "@/hooks/use-order-context";
 import { useHybridAllProducts, useHybridBestSellers, useHybridSiteSettings } from "@/hooks/use-hybrid-pos-data";
@@ -74,8 +75,9 @@ function MemberHomePage() {
 			return Date.now();
 		}
 	});
+	const walletUnreadCount = useUnreadWalletNotificationCount();
 	const unreadNotificationCount = isAuthenticated && customer
-		? customerOrders.filter((order) => order.createdAt > notificationSeenAt).length
+		? customerOrders.filter((order) => order.createdAt > notificationSeenAt).length + walletUnreadCount
 		: 0;
 
 	useEffect(() => {

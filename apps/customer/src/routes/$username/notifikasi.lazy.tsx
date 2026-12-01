@@ -10,6 +10,7 @@ import { CustomerSectionSkeleton } from "@/components/customer/customer-states";
 import { CustomerPushActivation } from "@/components/customer/customer-push-activation";
 import { ReviewPromptCarousel } from "@/components/customer/review-prompt-carousel";
 import { markAllCustomerWalletNotificationsRead, markCustomerWalletNotificationRead, readCustomerWalletNotifications, type CustomerWalletNotification } from "@/lib/customer-wallet-adapter";
+import { notifyWalletNotificationsChanged } from "@/hooks/use-customer-wallet-notifications";
 
 export const Route = createLazyFileRoute("/$username/notifikasi")({
 	component: NotifikasiPage,
@@ -76,12 +77,12 @@ function NotifikasiPage() {
 	const markAllRead = async () => {
 		persistLastSeen(Date.now());
 		if (!customer?.sourceId || !customer.email) return;
-		try { await markAllCustomerWalletNotificationsRead(customer.sourceId, customer.email); setWalletNotifications((items) => items?.map((item) => ({ ...item, unread: false }))); } catch { /* local order notifications remain usable */ }
+		try { await markAllCustomerWalletNotificationsRead(customer.sourceId, customer.email); setWalletNotifications((items) => items?.map((item) => ({ ...item, unread: false }))); notifyWalletNotificationsChanged(); } catch { /* local order notifications remain usable */ }
 	};
 	const markNotificationRead = async (createdAt: number, walletNotificationId?: string) => {
 		persistLastSeen(createdAt);
 		if (!walletNotificationId || !customer?.sourceId || !customer.email) return;
-		try { await markCustomerWalletNotificationRead(customer.sourceId, customer.email, walletNotificationId); setWalletNotifications((items) => items?.map((item) => item.id === walletNotificationId ? { ...item, unread: false } : item)); } catch { /* best effort */ }
+		try { await markCustomerWalletNotificationRead(customer.sourceId, customer.email, walletNotificationId); setWalletNotifications((items) => items?.map((item) => item.id === walletNotificationId ? { ...item, unread: false } : item)); notifyWalletNotificationsChanged(); } catch { /* best effort */ }
 	};
 
 	const goHome = () => navigate({ to: "/$username", params: { username } });

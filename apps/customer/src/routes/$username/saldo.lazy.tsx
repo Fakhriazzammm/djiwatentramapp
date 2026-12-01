@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { invokeEdgeFunction } from "@/lib/api-helper";
 import { useCustomerAuth } from "@/hooks/use-customer-auth";
 import { useCustomerWallet, type CustomerWalletLedgerEntry } from "@/hooks/use-customer-data";
+import { useUnreadWalletNotificationCount } from "@/hooks/use-customer-wallet-notifications";
 import { currency } from "@/components/customer/types";
 import { getCustomerContactMessage, getMissingCustomerFields } from "@/lib/customer-profile-completeness";
 import { getCustomerPayPath } from "@/lib/customer-pay-navigation";
@@ -48,6 +49,7 @@ function SaldoPage() {
 	const reduce = useReducedMotion();
 	const { isAuthenticated, customer, isLoading: authLoading } = useCustomerAuth();
 	const { wallet, ledger, isLoading, error, refetch } = useCustomerWallet();
+	const walletUnreadCount = useUnreadWalletNotificationCount();
 	const siteSettings = useHybridSiteSettings();
 	const storePhone = typeof siteSettings?.storePhone === "string" ? siteSettings.storePhone.trim() : "";
 	const [hidden, setHidden] = useState(false);
@@ -156,7 +158,7 @@ function SaldoPage() {
 					<div><p className="text-xs font-semibold text-[#6b7080]">DJIWA TENTRAM</p><h1 className="mt-0.5 text-[32px] font-bold leading-tight tracking-tight text-[#14161c]">Saldo<NewTag id="wallet-saldo" /></h1></div>
 					<div className="flex gap-2">
 						<motion.button {...press} type="button" onClick={() => void refresh()} aria-label="Muat ulang saldo" className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(15,35,71,.08)]"><RefreshCw className={`h-[18px] w-[18px] ${refreshing ? "animate-spin" : ""}`} /></motion.button>
-						<motion.button {...press} type="button" onClick={() => navigate({ to: "/$username/notifikasi", params: { username } })} aria-label="Notifikasi" className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(15,35,71,.08)]"><Bell className="h-[18px] w-[18px]" /></motion.button>
+						<motion.button {...press} type="button" onClick={() => navigate({ to: "/$username/notifikasi", params: { username } })} aria-label={walletUnreadCount > 0 ? `Notifikasi, ${walletUnreadCount} baru` : "Notifikasi"} className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(15,35,71,.08)]"><Bell className="h-[18px] w-[18px]" />{walletUnreadCount > 0 ? <span className="absolute -right-0.5 -top-0.5 flex min-h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[9px] font-black leading-none text-white">{walletUnreadCount > 9 ? "9+" : walletUnreadCount}</span> : null}</motion.button>
 					</div>
 				</motion.header>
 
