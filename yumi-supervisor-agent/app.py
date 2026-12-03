@@ -3221,7 +3221,10 @@ def main():
     app.add_handler(CommandHandler("clockout", cmd_clockout))
     app.add_handler(CommandHandler("status", cmd_status))
     app.add_handler(CallbackQueryHandler(_handle_callback, pattern=r"^(dibuat|selesai)\|"))
-    app.run_polling(timeout=1, drop_pending_updates=True)
+    # allowed_updates WAJIB eksplisit: Telegram menyimpan filter allowed_updates
+    # terakhir untuk bot ini. Kalau pernah di-set hanya message/channel_post, tombol
+    # inline (callback_query) tidak akan pernah dikirim ke bot — tombol jadi mati.
+    app.run_polling(timeout=1, drop_pending_updates=True, allowed_updates=Update.ALL_TYPES)
 
 
 if __name__ == "__main__":
