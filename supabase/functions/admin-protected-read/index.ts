@@ -30,6 +30,7 @@ const RPC_ACTIONS = {
 	actions_summary: { fn: "admin_actions_summary", permission: "orders:view" },
 	shift_opname_admin_list: { fn: "shift_opname_admin_list", permission: "inventory:manage" },
 	shift_checks_for_shift: { fn: "shift_checks_for_shift", permission: "finance:view" },
+	loyalty_customer_stamps: { fn: "admin_loyalty_customer_stamps", permission: "customers:manage" },
 } as const;
 
 type Json = Record<string, unknown>;

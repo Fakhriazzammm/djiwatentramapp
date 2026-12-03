@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useSupabaseLiveValue } from "@/hooks/use-supabase-live-value";
 import { createClient } from "@/lib/client";
 import { invokeEdgeFunction } from "@/lib/api-helper";
-import { adminProtectedRead } from "@/lib/admin-protected-read";
+import { adminProtectedRead, adminProtectedRpc } from "@/lib/admin-protected-read";
 import { loadAllRows, loadCustomerRows } from "@/lib/customers-data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { agoLabel, Avatar, Kpis, monoLabel, num, Panel, Pill, Rank, rupiah, SegmentBar, Tabs } from "@/components/djiwa-app/ui";
@@ -57,6 +57,19 @@ interface Customer {
 	marketing_consent: boolean | null;
 	profile_completed_at: string | null;
 	customer_description: string | null;
+	loyalty?: LoyaltyStampSummary | null;
+}
+
+/** Ringkasan kartu stempel pelanggan (pos.loyalty_stamps via RPC admin). */
+interface LoyaltyStampSummary {
+	customer_id: string;
+	stamps_total: number;
+	stamps_on_card: number;
+	stamps_per_card: number;
+	cards_completed: number;
+	rewards_available: number;
+	rewards_used: number;
+	last_stamp_at: string | null;
 }
 
 interface WalletLedgerEntry {
@@ -397,7 +410,17 @@ function AdminCustomers() {
 						};
 					});
 				},
-			);
+			).then(async (rows) => {
+				// Stempel dibaca lewat RPC admin; kegagalan di sini tidak boleh mengosongkan daftar pelanggan.
+				try {
+					const summaries = await adminProtectedRpc<LoyaltyStampSummary[]>("loyalty_customer_stamps");
+					const byCustomer = new Map(summaries.map((summary) => [summary.customer_id, summary]));
+					return rows.map((customer) => ({ ...customer, loyalty: byCustomer.get(customer.source_id) ?? null }));
+				} catch (error) {
+					console.warn("[admin-customers] loyalty stamps unavailable:", error);
+					return rows;
+				}
+			});
 		},
 		[],
 		{ tables: ["customers", "customer_wallets", "orders", "order_items"] }
@@ -707,7 +730,7 @@ function AdminCustomers() {
 									<div className="min-w-0 flex-1">
 										<div className="flex items-baseline justify-between gap-2"><b className="truncate text-[13px]">{c.name || "Tanpa nama"}</b><span className="shrink-0 text-xs font-semibold text-emerald-700">{rupiah(c.wallet_balance)}</span></div>
 										<small className="block truncate text-[11.5px] text-muted-foreground">{c.email || c.phone || c.source_id.slice(0, 10)}</small>
-										<div className="mt-1 flex flex-wrap items-center gap-y-1 text-[11px] text-muted-foreground"><Pill tone={retentionPillTone(retentionSegment(c))}>{retentionSegment(c)}</Pill>{c.total_orders > 0 ? <span>{num(c.total_orders)} pesanan · {rupiah(c.total_spent)}</span> : null}<span className="ml-auto">{agoLabel(c.last_active_at)}</span></div>
+										<div className="mt-1 flex flex-wrap items-center gap-y-1 text-[11px] text-muted-foreground"><Pill tone={retentionPillTone(retentionSegment(c))}>{retentionSegment(c)}</Pill>{c.loyalty && c.loyalty.stamps_total > 0 ? <span>Stempel {c.loyalty.stamps_on_card}/{c.loyalty.stamps_per_card}</span> : null}{c.total_orders > 0 ? <span>{num(c.total_orders)} pesanan · {rupiah(c.total_spent)}</span> : null}<span className="ml-auto">{agoLabel(c.last_active_at)}</span></div>
 									</div>
 								</div>
 							))}
@@ -722,6 +745,7 @@ function AdminCustomers() {
 										<th className={`${monoLabel} px-3.5 py-2.5 text-right`}>Saldo</th>
 										<th className={`${monoLabel} px-3.5 py-2.5 text-right`}>Belanja</th>
 										<th className={`${monoLabel} px-3.5 py-2.5 text-right`}>Kunjungan</th>
+										<th className={`${monoLabel} px-3.5 py-2.5 text-right`}>Stempel</th>
 										<th className={`${monoLabel} px-3.5 py-2.5 text-left`}>Member</th>
 										<th className={`${monoLabel} px-3.5 py-2.5 text-left`}>Status</th>
 										<th className={`${monoLabel} px-3.5 py-2.5 text-right`}>Daftar</th>
@@ -738,6 +762,7 @@ function AdminCustomers() {
 												<td className={`px-3.5 py-2.5 text-right tabular-nums ${c.wallet_balance > 0 ? "font-semibold text-emerald-700" : ""}`}>{rupiah(c.wallet_balance)}</td>
 												<td className="px-3.5 py-2.5 text-right tabular-nums">{rupiah(c.total_spent)}<small className="block text-[11.5px] text-muted-foreground">{num(c.total_orders)} pesanan</small></td>
 												<td className="px-3.5 py-2.5 text-right tabular-nums">{num(c.djiwaapp_visit_count ?? 0)}</td>
+												<td className="px-3.5 py-2.5 text-right tabular-nums">{c.loyalty && c.loyalty.stamps_total > 0 ? <><b>{c.loyalty.stamps_on_card}/{c.loyalty.stamps_per_card}</b><small className="block text-[11.5px] text-muted-foreground">{num(c.loyalty.stamps_total)} stempel{c.loyalty.cards_completed > 0 ? ` · ${num(c.loyalty.cards_completed)} kartu penuh` : ""}{c.loyalty.rewards_available > 0 ? ` · ${num(c.loyalty.rewards_available)} hadiah` : ""}</small></> : <span className="text-muted-foreground">—</span>}</td>
 												<td className="px-3.5 py-2.5">{memberActive ? <><Pill tone="ok">member</Pill><small className="block text-[11.5px] text-muted-foreground">s/d {formatMembershipExpiry(c.membership_expires_at)}</small></> : <span className="text-muted-foreground">—</span>}</td>
 												<td className="px-3.5 py-2.5"><Pill tone={retentionPillTone(segment)}>{segment}</Pill>{customerPresence(c) === "online" ? <Pill tone="ok">online</Pill> : null}<small className="block text-[11.5px] text-muted-foreground">{agoLabel(latestCustomerActivity(c) ? new Date(latestCustomerActivity(c)).toISOString() : null)}</small></td>
 												<td className="px-3.5 py-2.5 text-right tabular-nums">{formatDate(c.created_at)}</td>
@@ -795,6 +820,11 @@ function AdminCustomers() {
 							<DetailField label="Status Djiwa App" value={presenceLabel(detailCustomer)} />
 							<DetailField label="Exp Member" value={formatMembershipExpiry(detailCustomer.membership_expires_at)} />
 							<DetailField label="Kunjungan DjiwaApp" value={detailCustomer.djiwaapp_visit_count ?? 0} />
+							<DetailField label="Stempel kartu" value={detailCustomer.loyalty && detailCustomer.loyalty.stamps_total > 0 ? `${detailCustomer.loyalty.stamps_on_card}/${detailCustomer.loyalty.stamps_per_card}` : "Belum ada stempel"} />
+							<DetailField label="Total stempel" value={detailCustomer.loyalty ? detailCustomer.loyalty.stamps_total : 0} />
+							<DetailField label="Kartu selesai" value={detailCustomer.loyalty ? detailCustomer.loyalty.cards_completed : 0} />
+							<DetailField label="Hadiah stempel" value={detailCustomer.loyalty ? `${detailCustomer.loyalty.rewards_available} tersedia · ${detailCustomer.loyalty.rewards_used} terpakai` : "—"} />
+							<DetailField label="Stempel terakhir" value={formatDate(detailCustomer.loyalty?.last_stamp_at ?? null, true)} />
 							<DetailField label="Tanggal lahir" value={formatDate(detailCustomer.birth_date)} />
 							<DetailField label="Gender" value={detailCustomer.gender} />
 							<DetailField label="Marketing consent" value={detailCustomer.marketing_consent === null ? null : detailCustomer.marketing_consent ? "Ya" : "Tidak"} />
