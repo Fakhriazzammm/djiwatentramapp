@@ -60,6 +60,7 @@ export interface CheckoutSectionProps {
 	walletBalance: number;
 	/** Delivery: nomor meja tidak relevan, jadi kolomnya disembunyikan. */
 	isDelivery?: boolean;
+	preorderDelivery?: { name: string; phone: string; address: string; courier: string };
 	onTopup: () => void;
 	checkoutError: string | null;
 }
@@ -167,7 +168,7 @@ function CheckoutView(props: CheckoutSectionProps) {
 		);
 	}
 
-	const mayarGuest = props.paymentChoice === "mayar" && !props.isAuthenticated;
+	const mayarGuest = props.paymentChoice === "mayar" && !props.isAuthenticated && !props.preorderDelivery;
 	const actionDisabled = isReview ? !props.onContinueToPayment || props.canPay === false : props.isSubmitting || props.canPay === false;
 
 	return (
@@ -191,22 +192,18 @@ function CheckoutView(props: CheckoutSectionProps) {
 
 			{!isPaymentOnly ? (
 				<Rise className="space-y-3">
+					{props.preorderDelivery ? (
+						<div className="space-y-1 rounded-[20px] bg-card p-4 text-sm shadow-sm" aria-label="Detail pengiriman">
+							<p className="font-bold">{props.preorderDelivery.name} · {props.preorderDelivery.courier}</p>
+							<p>{props.preorderDelivery.phone}</p>
+							<p>{props.preorderDelivery.address}</p>
+						</div>
+					) : <>
 					<Field label="Nama customer"><input aria-label="Nama customer" className={fieldClass} value={props.customerName} onChange={(event) => props.setCustomerName(event.target.value)} placeholder="Nama untuk pesanan" /></Field>
 					<Field label="Ciri khusus customer" optional><input aria-label="Ciri khusus customer" maxLength={160} className={fieldClass} value={props.customerDescription} onChange={(event) => props.setCustomerDescription(event.target.value)} placeholder="Contoh: kaos hitam, dekat jendela" /></Field>
 					{props.isDelivery ? null : <Field label="Nomor meja"><input aria-label="Nomor meja" inputMode="numeric" className={fieldClass} value={props.tableNumber} onChange={(event) => props.setTableNumber(event.target.value.replace(/[^0-9]/g, "").slice(0, 8))} placeholder="Contoh: 4" /></Field>}
-					<AnimatePresence initial={false}>
-						{mayarGuest ? (
-							<motion.div initial={reduce ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden rounded-[22px] bg-primary/5">
-								<div className="space-y-3 p-4">
-									<p className="text-sm font-bold text-primary">Data untuk pembayaran QRIS</p>
-									<p className="text-xs leading-relaxed text-muted-foreground">Email dan nomor WhatsApp diperlukan untuk menyiapkan pembayaran QRIS.</p>
-									<Field label="Email *"><input aria-label="Email untuk pembayaran QRIS" autoComplete="email" className={fieldClass} value={props.guestEmail} onChange={(event) => props.setGuestEmail(event.target.value)} placeholder="nama@email.com" /></Field>
-									<Field label="Nomor WhatsApp *"><input aria-label="Nomor WhatsApp untuk pembayaran QRIS" autoComplete="tel" className={fieldClass} value={props.guestPhone} onChange={(event) => props.setGuestPhone(event.target.value)} placeholder="08xxxxxxxxxx" /></Field>
-								</div>
-							</motion.div>
-						) : null}
-					</AnimatePresence>
-					<Field label="Catatan order"><textarea aria-label="Catatan order" rows={3} className={cn(fieldClass, "resize-none")} value={props.notes} onChange={(event) => props.setNotes(event.target.value)} placeholder="Contoh: tanpa pedas, es dipisah" /></Field>
+					</>}
+					<Field label="Catatan order"><textarea aria-label="Catatan order" rows={3} className={cn(fieldClass, "resize-none")} value={props.notes} onChange={(event) => props.setNotes(event.target.value)} placeholder={props.preorderDelivery ? "Contoh: titip ke resepsionis" : "Contoh: tanpa pedas, es dipisah"} /></Field>
 					{props.config.enableDessertLater && props.hasDessertInCart ? (
 						<div className="flex items-center justify-between gap-3 rounded-[20px] bg-white p-3.5 shadow-[inset_0_0_0_1px_rgba(60,60,67,0.16)]">
 							<div><p className="text-sm font-bold">Bawakan dessert nanti</p><p className="text-xs text-muted-foreground">Bisa dipanggil saat sudah siap.</p></div>
@@ -217,6 +214,21 @@ function CheckoutView(props: CheckoutSectionProps) {
 					) : null}
 				</Rise>
 			) : null}
+
+			{/* Tamu yang membayar QRIS tetap bisa melengkapi email/WhatsApp di langkah pembayaran.
+			    Pesan cepat (suara) langsung ke langkah ini, jadi blok ini tidak boleh ikut tersembunyi. */}
+			<AnimatePresence initial={false}>
+				{mayarGuest ? (
+					<motion.div initial={reduce ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className={cn("overflow-hidden rounded-[22px] bg-primary/5", isPaymentOnly && "mt-4")}>
+						<div className="space-y-3 p-4">
+							<p className="text-sm font-bold text-primary">Data untuk pembayaran QRIS</p>
+							<p className="text-xs leading-relaxed text-muted-foreground">Email dan nomor WhatsApp diperlukan untuk menyiapkan pembayaran QRIS.</p>
+							<Field label="Email *"><input aria-label="Email untuk pembayaran QRIS" autoComplete="email" className={fieldClass} value={props.guestEmail} onChange={(event) => props.setGuestEmail(event.target.value)} placeholder="nama@email.com" /></Field>
+							<Field label="Nomor WhatsApp *"><input aria-label="Nomor WhatsApp untuk pembayaran QRIS" autoComplete="tel" className={fieldClass} value={props.guestPhone} onChange={(event) => props.setGuestPhone(event.target.value)} placeholder="08xxxxxxxxxx" /></Field>
+						</div>
+					</motion.div>
+				) : null}
+			</AnimatePresence>
 
 			{!isReview ? (
 				<Rise className="mt-1">
@@ -236,10 +248,12 @@ function CheckoutView(props: CheckoutSectionProps) {
 
 			<Rise className="mt-4">
 				<div className="rounded-[24px] bg-white p-4 shadow-[0_10px_30px_rgba(15,35,71,0.07)]">
-					<SummaryCardLines productGrossSubtotal={props.productGrossSubtotal} freeRefillCharge={props.freeRefillCharge} shippingFee={props.shippingFee} promoDiscount={props.promoDiscount} djiwaPayDiscount={props.djiwaPayDiscount} djiwaPayDiscountRate={props.djiwaPayDiscountRate} loyaltyDiscount={props.loyaltyDiscount} paymentChoice={props.paymentChoice === "cashier" ? "cashier" : props.paymentChoice} serviceChargeAmount={props.serviceChargeAmount} serviceChargeRate={props.serviceChargeRate} taxEnabled={props.taxEnabled} taxAmount={props.taxAmount} taxRate={props.taxRate} total={props.total} />
+					<SummaryCardLines merchandise={Boolean(props.preorderDelivery)} productGrossSubtotal={props.productGrossSubtotal} freeRefillCharge={props.freeRefillCharge} shippingFee={props.shippingFee} promoDiscount={props.promoDiscount} djiwaPayDiscount={props.djiwaPayDiscount} djiwaPayDiscountRate={props.djiwaPayDiscountRate} loyaltyDiscount={props.loyaltyDiscount} paymentChoice={props.paymentChoice === "cashier" ? "cashier" : props.paymentChoice} serviceChargeAmount={props.serviceChargeAmount} serviceChargeRate={props.serviceChargeRate} taxEnabled={props.taxEnabled} taxAmount={props.taxAmount} taxRate={props.taxRate} total={props.total} />
 					{props.shippingQuotePending ? <p className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary/5 px-3 py-2 text-xs font-semibold text-primary"><Loader2 className="h-3.5 w-3.5 animate-spin" />Memuat tarif pengantaran…</p> : null}
 					{props.shippingQuoteError ? <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold leading-relaxed text-red-800">{props.shippingQuoteError}</p> : null}
+					{props.preorderDelivery ? <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">Ongkir mengikuti pengaturan pengiriman Mayar.</p> : (
 					<p className={cn("mt-3 rounded-xl px-3 py-2 text-xs font-semibold leading-relaxed", props.paymentChoice === "wallet" ? "bg-emerald-50 text-emerald-800" : "bg-muted/60 text-muted-foreground")}>{props.paymentChoice === "wallet" ? "Bayar dengan Djiwa Pay dan dapatkan saldo Djiwa Pay +Rp1.000 setelah transaksi berhasil." : "Reward +Rp1.000 saldo Djiwa Pay diberikan setelah transaksi berhasil."}</p>
+					)}
 				</div>
 			</Rise>
 
@@ -248,7 +262,7 @@ function CheckoutView(props: CheckoutSectionProps) {
 				<PrimaryButton arrow={!props.isSubmitting} disabled={actionDisabled} onClick={() => { if (isReview) props.onContinueToPayment?.(); else void props.checkout(); }}>
 					{props.isSubmitting ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Memproses...</span> : isReview ? "Lanjut ke pembayaran" : <>Bayar {props.currency(props.total)}</>}
 				</PrimaryButton>
-				<div className="mt-2"><GhostButton onClick={props.onBackToMenu}>{isReview ? "Kembali ke menu" : "Kembali"}</GhostButton></div>
+				<div className="mt-2"><GhostButton onClick={props.onBackToMenu}>{isReview && props.preorderDelivery ? "Kembali ke kurir" : isReview ? "Kembali ke menu" : "Kembali"}</GhostButton></div>
 			</div>
 		</StepScreen>
 		</CheckoutPage>

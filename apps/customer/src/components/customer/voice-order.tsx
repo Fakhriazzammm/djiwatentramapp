@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import type { CartItem } from "@/components/customer/types";
 import { useHybridActiveDiscounts, useHybridAllProducts, useHybridCategories } from "@/hooks/use-hybrid-pos-data";
+import { useCustomerAuth } from "@/hooks/use-customer-auth";
 import { useOrderContext } from "@/hooks/use-order-context";
 import { getCustomerHiddenCategoryIds } from "@/lib/customer-catalog-visibility";
 import { calculateEffectivePrice } from "@/lib/utils/pricing";
@@ -36,6 +37,10 @@ function useVisibleViewport() {
   }, []);
   return box;
 }
+
+type AskField = "name" | "table" | "pax" | "phone";
+type AskValues = Record<AskField, string>;
+const GUEST_DATA_KEY = "guest-data";
 
 const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
 
@@ -160,9 +165,12 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const products = useHybridAllProducts();
   const categories = useHybridCategories();
   const discounts = useHybridActiveDiscounts();
-  const { setCart, notes, setNotes, tableNumber, setTableNumber } = useOrderContext();
-  const [tableAsk, setTableAsk] = useState(false);
+  const { setCart, notes, setNotes, tableNumber, setTableNumber, customerName, setCustomerName, partySize, setPartySize } = useOrderContext();
+  const { isAuthenticated } = useCustomerAuth();
   const [table, setTable] = useState(() => tableNumber || "");
+  const [askOpen, setAskOpen] = useState(false);
+  const [askFields, setAskFields] = useState<AskField[]>([]);
+  const [askValues, setAskValues] = useState<AskValues>({ name: "", table: "", pax: "", phone: "" });
   const [menuOpen, setMenuOpen] = useState(false);
   const visible = useVisibleViewport();
   const [menuQuery, setMenuQuery] = useState("");
@@ -343,11 +351,15 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const blocked = lines.some((l) => missingOption(l));
 
   // Pesan cepat: keranjang diganti hasil suara, lalu langsung ke halaman pembayaran (tanpa pilih menu/langkah lain).
-  const checkout = () => {
-    if (!lines.length) return;
-    if (blocked) { toast.info("Pilih varian yang belum dipilih dulu ya."); return; }
-    stop();
-    if (!table.trim()) { setTableAsk(true); return; }
+  // Data yang sudah ada di sistem (nama member, meja, jumlah orang, WhatsApp) dilewati; hanya yang kosong yang ditanyakan.
+  const readGuest = (): Record<string, unknown> => {
+    try { return JSON.parse(window.localStorage.getItem(GUEST_DATA_KEY) || "{}") as Record<string, unknown>; } catch { return {}; }
+  };
+  const writeGuest = (patch: Record<string, string>) => {
+    try { window.localStorage.setItem(GUEST_DATA_KEY, JSON.stringify({ ...readGuest(), ...patch })); } catch { /* prefill tetap jalan di halaman pembayaran */ }
+  };
+
+  const goToPayment = (final: AskValues) => {
     const itemNotes: string[] = [];
     const items: CartItem[] = [];
     for (const line of lines) {
@@ -361,13 +373,44 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
       });
       if (line.note) itemNotes.push(`${p.name}: ${line.note}`);
     }
+    const name = final.name.trim();
     setCart(items);
     if (itemNotes.length) setNotes([notes, ...itemNotes].filter(Boolean).join("; "));
-    setTableNumber(table.trim());
+    setTableNumber(final.table.trim());
+    setPartySize(Math.max(1, Number(final.pax) || 1));
+    if (name) setCustomerName(name);
+    if (!isAuthenticated) writeGuest({ ...(name ? { name } : {}), ...(final.phone.trim() ? { phone: final.phone.trim() } : {}) });
     const username = decodeURIComponent(window.location.pathname.split("/")[1] ?? "");
     onClose();
-    if (username) navigate({ to: "/$username/order", params: { username }, search: { step: "payment", table: table.trim() } as never });
+    if (username) navigate({ to: "/$username/order", params: { username }, search: { step: "payment", table: final.table.trim() } as never });
   };
+
+  const checkout = () => {
+    if (!lines.length) return;
+    if (blocked) { toast.info("Pilih varian yang belum dipilih dulu ya."); return; }
+    stop();
+    const guest = isAuthenticated ? {} : readGuest();
+    const known: AskValues = {
+      name: customerName.trim(),
+      table: table.trim() || tableNumber.trim(),
+      pax: partySize > 1 ? String(partySize) : "",
+      phone: isAuthenticated ? "" : String(guest.phone ?? "").trim(),
+    };
+    const missing: AskField[] = [];
+    if (!known.name) missing.push("name");
+    if (!known.table) missing.push("table");
+    if (!known.pax) missing.push("pax");
+    if (!isAuthenticated && !known.phone) missing.push("phone");
+    if (missing.length) {
+      setAskValues(known);
+      setAskFields(missing);
+      setAskOpen(true);
+      return;
+    }
+    goToPayment(known);
+  };
+
+  const askInvalid = askFields.some((f) => (f === "phone" ? false : !askValues[f].trim()));
 
   const addFromMenu = (productId: string) => {
     navigator.vibrate?.(8);
@@ -539,15 +582,35 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
           </motion.div>
         ) : null}
       </AnimatePresence>
-      {tableAsk ? createPortal(
-        <div className="fixed inset-x-0 z-[90] flex items-end bg-black/40" style={visible ? { top: visible.top, height: visible.height } : { top: 0, bottom: 0 }} onClick={() => setTableAsk(false)}>
-          <form onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (table.trim()) { setTableAsk(false); window.setTimeout(checkout, 0); } }} className="w-full rounded-t-3xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
-            <p className="font-display text-lg font-black">Duduk di meja berapa?</p>
-            <p className="text-sm text-muted-foreground">Pesanan diantar ke mejamu. Lihat nomor di meja.</p>
-            <div className="mt-3 flex gap-2">
-              <input autoFocus inputMode="numeric" enterKeyHint="go" value={table} onChange={(e) => setTable(e.target.value.replace(/[^0-9a-zA-Z-]/g, "").slice(0, 6))} placeholder="mis. 12" className="h-12 min-w-0 flex-1 rounded-2xl border border-border bg-card px-4 text-lg font-bold" />
-              <button type="submit" disabled={!table.trim()} className="h-12 rounded-2xl bg-foreground px-5 font-bold text-background disabled:opacity-40">Bayar</button>
+      {askOpen ? createPortal(
+        <div className="fixed inset-x-0 z-[90] flex items-end bg-black/40" style={visible ? { top: visible.top, height: visible.height } : { top: 0, bottom: 0 }} onClick={() => setAskOpen(false)}>
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => { e.preventDefault(); if (askInvalid) return; const merged = { ...askValues }; askFields.forEach((f) => { merged[f] = merged[f].trim(); }); setAskOpen(false); window.setTimeout(() => goToPayment(merged), 0); }}
+            className="max-h-full w-full overflow-y-auto rounded-t-3xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted" aria-hidden="true" />
+            <p className="font-display text-lg font-black">Lengkapi pesanan</p>
+            <p className="text-sm text-muted-foreground">Hanya yang kosong. Nama, meja, atau jumlah yang sudah ada dilewati.</p>
+            <div className="mt-3 space-y-2.5">
+              {askFields.includes("name") ? (
+                <label className="block"><span className="text-xs font-bold text-muted-foreground">Nama</span>
+                  <input autoFocus={askFields[0] === "name"} autoComplete="name" enterKeyHint="next" value={askValues.name} onChange={(e) => setAskValues((v) => ({ ...v, name: e.target.value.slice(0, 60) }))} placeholder="Nama kamu" className="mt-1 h-12 w-full rounded-2xl border border-border bg-card px-4 text-base font-semibold" /></label>
+              ) : null}
+              {askFields.includes("table") ? (
+                <label className="block"><span className="text-xs font-bold text-muted-foreground">Nomor meja</span>
+                  <input autoFocus={askFields[0] === "table"} inputMode="numeric" enterKeyHint="next" value={askValues.table} onChange={(e) => setAskValues((v) => ({ ...v, table: e.target.value.replace(/[^0-9a-zA-Z-]/g, "").slice(0, 6) }))} placeholder="mis. 12" className="mt-1 h-12 w-full rounded-2xl border border-border bg-card px-4 text-base font-semibold" /></label>
+              ) : null}
+              {askFields.includes("pax") ? (
+                <label className="block"><span className="text-xs font-bold text-muted-foreground">Jumlah orang</span>
+                  <input autoFocus={askFields[0] === "pax"} inputMode="numeric" enterKeyHint="next" value={askValues.pax} onChange={(e) => setAskValues((v) => ({ ...v, pax: e.target.value.replace(/\D/g, "").slice(0, 2) }))} placeholder="mis. 2" className="mt-1 h-12 w-full rounded-2xl border border-border bg-card px-4 text-base font-semibold" /></label>
+              ) : null}
+              {askFields.includes("phone") ? (
+                <label className="block"><span className="text-xs font-bold text-muted-foreground">Nomor WhatsApp <span className="font-medium text-muted-foreground/70">(opsional, buat bayar QRIS)</span></span>
+                  <input autoFocus={askFields[0] === "phone"} inputMode="tel" autoComplete="tel" enterKeyHint="go" value={askValues.phone} onChange={(e) => setAskValues((v) => ({ ...v, phone: e.target.value.replace(/[^0-9+]/g, "").slice(0, 16) }))} placeholder="08xxxxxxxxxx" className="mt-1 h-12 w-full rounded-2xl border border-border bg-card px-4 text-base font-semibold" /></label>
+              ) : null}
             </div>
+            <button type="submit" disabled={askInvalid} className="mt-4 h-12 w-full rounded-2xl bg-foreground text-base font-bold text-background disabled:opacity-40">Bayar · {rupiah(total)}</button>
           </form>
         </div>,
         document.body,

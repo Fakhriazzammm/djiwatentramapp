@@ -1,3 +1,4 @@
+import { MERCHANDISE_BRAND_SLUG } from "@/lib/storefront-channel";
 import { CheckCircle2, MapPin, Truck, Wallet } from "lucide-react";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
@@ -49,10 +50,27 @@ function getDeliveryStepIndex(status?: string) {
 	return 0;
 }
 
+// Progres produksi per bagian (Bar & Kitchen) yang dikirim /api/customer/orders.
+// Sumbernya sama dengan tombol ✅ Dibuat / 🏁 Selesai di bot Telegram supervisor,
+// jadi pelanggan melihat status yang benar-benar dikerjakan staf.
+const STATION_LABEL: Record<string, string> = { kitchen: "Kitchen", barista: "Bar", bar: "Bar" };
+const STATION_STATUS_LABEL: Record<string, string> = { new: "Menunggu", dibuat: "Dibuat", selesai: "Siap" };
+
+type ProductionGroup = { groupType?: string; status?: string; completedAt?: string | null };
+
+function productionSummary(groups: ProductionGroup[]) {
+	const waiting = groups.filter((group) => String(group.status ?? "") === "new").length;
+	const making = groups.filter((group) => String(group.status ?? "") === "dibuat").length;
+	if (!waiting && !making) return "Semua bagian siap";
+	return [making ? `${making} sedang dibuat` : "", waiting ? `${waiting} menunggu` : ""].filter(Boolean).join(" · ");
+}
+
 function getCourierLabel(provider?: string) {
 	const normalized = String(provider ?? "").toLowerCase();
 	if (normalized === "grab") return "Grab Instant";
 	if (normalized === "gojek") return "Gojek Instant";
+	if (normalized === "anteraja") return "Anteraja";
+	if (normalized === "sicepat") return "SiCepat Express";
 	return provider || "Kurir dipilih";
 }
 
@@ -97,7 +115,7 @@ export interface ReceiptSectionProps {
 	currentOrder: Doc<"orders"> | undefined;
 	dessertLater: boolean;
 	logoUrl: string;
-	onOpenService: () => void;
+	onOpenService?: () => void;
 	onOrderAgain: () => void;
 	onRetryPayment: () => Promise<void>;
 	retryPaymentLabel: string;
@@ -122,6 +140,11 @@ export function renderReceiptSection(props: ReceiptSectionProps) {
 		platform: currentOrder?.platform,
 	}).replace(/^-$/, "") || props.receipt.fallbackReference;
 	const orderStatus = props.currentOrder?.status;
+	const productionGroups: ProductionGroup[] = Array.isArray(currentOrder?.trackingGroups)
+		? (currentOrder.trackingGroups as ProductionGroup[]).filter((group) => Boolean(group) && typeof group?.groupType === "string")
+		: [];
+	const normalizedOrderStatus = String(orderStatus ?? "").toLowerCase();
+	const showProduction = productionGroups.length > 0 && normalizedOrderStatus !== "cancelled" && normalizedOrderStatus !== "pending";
 	const mode = orderStatus === "paid" || orderStatus === "completed" ? "paid" : props.receipt.mode;
 	const receiptStatus = resolveReceiptStatus(mode, orderStatus);
 	const isExpired = mode === "cashier_expired" || String(orderStatus ?? "").toLowerCase() === "cancelled" || String(orderStatus ?? "").toLowerCase() === "expired";
@@ -150,7 +173,8 @@ export function renderReceiptSection(props: ReceiptSectionProps) {
 	const customerDescription = props.currentOrder?.customerDescription || "-";
 	const tableNumber = props.currentOrder?.tableNumber || "-";
 	const orderTypeValue = String(props.currentOrder?.orderType ?? (props.currentOrder as any)?.order_type ?? "").toLowerCase();
-	const orderType = orderTypeValue === "delivery" ? "Delivery" : props.currentOrder?.orderType === "takeaway" ? "Takeaway" : "Dine In";
+	const isMerchandiseOrder = props.currentOrder?.brandSlug === MERCHANDISE_BRAND_SLUG;
+	const orderType = isMerchandiseOrder ? "Preorder Merchandise" : orderTypeValue === "delivery" ? "Delivery" : props.currentOrder?.orderType === "takeaway" ? "Takeaway" : "Dine In";
 	const customerNotes = props.currentOrder?.notes || "-";
 	const deliveryAddress = (props.currentOrder as any)?.deliveryAddress ?? (props.currentOrder as any)?.delivery_address;
 	const deliveryTrackingId = (props.currentOrder as any)?.deliveryTrackingId ?? (props.currentOrder as any)?.delivery_tracking_id;
@@ -234,7 +258,7 @@ export function renderReceiptSection(props: ReceiptSectionProps) {
 				<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{receiptDescription}</p>
 				<div className="mt-3 border-t border-border pt-3">{props.logoUrl ? <img alt={props.storeName} className="mx-auto h-10 object-contain" src={props.logoUrl} /> : null}<div className="mt-2.5 space-y-0.5"><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Nomor order</p><p className="text-xl font-black tracking-[0.12em] text-foreground">{orderReference}</p></div><div className="mt-3 border-t border-border pt-3"><div className="flex items-center justify-between text-[11px]"><span className="text-muted-foreground">Metode</span><span className="font-bold">{paymentLabel}</span></div><div className="mt-1 flex items-center justify-between text-[11px]"><span className="text-muted-foreground">Status</span><span className={cn("font-bold", unifiedStatusColor)}>{unifiedStatusLabel}</span></div><div className="mt-1 flex items-center justify-between text-[11px]"><span className="text-muted-foreground">Total</span><span className="font-black">{currency(props.currentOrder?.totalAmount ?? props.total)}</span></div></div>
 					{isDeliveryOrder && persistedShippingFee > 0 ? <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-[11px]"><span className="text-muted-foreground">Ongkir {courierLabel}</span><span className="font-black text-primary">{currency(persistedShippingFee)}</span></div> : null}
-					{hasPersistedTotals ? <ReceiptTotalsBreakdown rawTotal={persistedRawTotal} taxBase={persistedTaxBase} taxAmount={Number(props.currentOrder?.taxAmount ?? 0)} taxRate={Number((props.currentOrder?.receiptMeta as any)?.taxRateSnapshot ?? 0)} taxEnabled={Number(props.currentOrder?.taxAmount ?? 0) > 0 || Number((props.currentOrder?.receiptMeta as any)?.taxRateSnapshot ?? 0) > 0} serviceChargeAmount={Number(props.currentOrder?.serviceChargeAmount ?? 0)} roundingAdjustment={persistedRounding} total={persistedTotal} /> : null}
+					{hasPersistedTotals ? <ReceiptTotalsBreakdown merchandise={isMerchandiseOrder} rawTotal={persistedRawTotal} taxBase={persistedTaxBase} taxAmount={Number(props.currentOrder?.taxAmount ?? 0)} taxRate={Number((props.currentOrder?.receiptMeta as any)?.taxRateSnapshot ?? 0)} taxEnabled={Number(props.currentOrder?.taxAmount ?? 0) > 0 || Number((props.currentOrder?.receiptMeta as any)?.taxRateSnapshot ?? 0) > 0} serviceChargeAmount={Number(props.currentOrder?.serviceChargeAmount ?? 0)} roundingAdjustment={persistedRounding} total={persistedTotal} /> : null}
 					<div className="mt-3 border-t border-border pt-3 text-left">
 						<p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Data customer</p>
 						<div className="mt-1.5 space-y-1">
@@ -246,7 +270,7 @@ export function renderReceiptSection(props: ReceiptSectionProps) {
 								<span className="text-muted-foreground">Ciri</span>
 								<span className="max-w-[70%] text-right font-semibold text-foreground">{customerDescription}</span>
 							</div>
-							{isDeliveryOrder ? <>
+							{isDeliveryOrder || isMerchandiseOrder ? <>
 								<div className="flex items-start justify-between gap-2 text-[11px]"><span className="text-muted-foreground">Kurir</span><span className="text-right font-semibold text-foreground">{courierLabel}</span></div>
 								<div className="flex items-start justify-between gap-2 text-[11px]"><span className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-3 w-3" />Alamat</span><span className="max-w-[70%] text-right font-semibold text-foreground">{deliveryAddress || "-"}</span></div>
 								{deliveryTrackingId || deliveryWaybillId ? <div className="flex items-start justify-between gap-2 text-[11px]"><span className="text-muted-foreground">Tracking</span><span className="max-w-[70%] text-right font-semibold text-foreground">{deliveryTrackingId || deliveryWaybillId}</span></div> : null}
@@ -263,12 +287,35 @@ export function renderReceiptSection(props: ReceiptSectionProps) {
 					</div>
 					</div>
 					</PaymentDocumentAnimation>
+			{/* ── Progres Bar & Kitchen (tombol bot supervisor) ── */}
+			{showProduction ? (
+				<motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-3 rounded-2xl bg-card p-3.5 text-left shadow-sm" aria-label="Progres pesanan">
+					<div className="flex items-center justify-between gap-2">
+						<p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Progres pesanan</p>
+						<span className="text-[10px] font-bold text-primary">{productionSummary(productionGroups)}</span>
+					</div>
+					<div className="mt-2 flex flex-wrap gap-1.5">
+						{productionGroups.map((group) => {
+							const status = String(group.status ?? "new");
+							const done = status === "selesai";
+							const making = status === "dibuat";
+							return (
+								<span key={group.groupType} className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold", done ? "bg-emerald-500/12 text-emerald-700" : making ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground")}>
+									{done ? <CheckCircle2 className="h-3 w-3" /> : <span className={cn("h-1.5 w-1.5 rounded-full", making ? "animate-pulse bg-primary" : "bg-muted-foreground/60")} aria-hidden="true" />}
+									{STATION_LABEL[String(group.groupType)] ?? String(group.groupType)}: {STATION_STATUS_LABEL[status] ?? status}
+								</span>
+							);
+						})}
+					</div>
+					<p className="mt-2 text-[11px] leading-snug text-muted-foreground">{productionSummary(productionGroups) === "Semua bagian siap" ? "Pesananmu siap, sebentar lagi diantar ke meja." : "Bar & Kitchen sedang menyiapkan pesananmu. Halaman ini ikut ter-update sendiri."}</p>
+				</motion.div>
+			) : null}
 			{/* ── Live status tracker ─────────────────────────── */}
 			{!props.actionsHidden && !isExpired ? <ReceiptActions items={exportItems} storeName={props.storeName} orderReference={orderReference} payment={paymentLabel} status={unifiedStatusLabel} total={Number(props.currentOrder?.totalAmount ?? props.total)} onRetryPayment={canRetryPayment ? props.onRetryPayment : undefined} retryPaymentLabel="Buat link pembayaran baru" retryingPayment={props.retryingPayment} /> : null}
 			<motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 360, damping: 26, delay: 1.05 }} className="mt-3 space-y-2 pb-4">
 				<div className="grid grid-cols-2 gap-2">
 					<motion.button whileTap={{ scale: 0.96 }} type="button" className="min-h-12 rounded-full bg-white/85 px-3 text-[13px] font-bold text-foreground shadow-[0_6px_20px_rgba(15,35,71,0.08)] ring-1 ring-black/5" onClick={props.onOrderAgain}>Pesan lagi</motion.button>
-					<motion.button whileTap={{ scale: 0.96 }} type="button" className="min-h-12 rounded-full bg-primary px-3 text-[13px] font-bold text-primary-foreground shadow-[0_8px_22px_rgba(0,102,204,0.3)]" onClick={props.onOpenService}>{props.dessertLater ? "Panggil staff / dessert" : "Panggil staff"}</motion.button>
+					{props.onOpenService ? <motion.button whileTap={{ scale: 0.96 }} type="button" className="min-h-12 rounded-full bg-primary px-3 text-[13px] font-bold text-primary-foreground shadow-[0_8px_22px_rgba(0,102,204,0.3)]" onClick={props.onOpenService}>{props.dessertLater ? "Panggil staff / dessert" : "Panggil staff"}</motion.button> : null}
 				</div>
 				<motion.button whileTap={{ scale: 0.97 }} type="button" className="min-h-11 w-full rounded-full px-3 text-[13px] font-bold text-primary" onClick={props.onHome}>Kembali ke Home</motion.button>
 			</motion.div>

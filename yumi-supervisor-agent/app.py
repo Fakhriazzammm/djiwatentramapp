@@ -4,6 +4,7 @@ import logging
 import asyncio
 import re
 import time
+import fcntl
 from html import escape
 from collections import Counter
 from datetime import datetime, timezone, timedelta
@@ -31,7 +32,7 @@ SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 BARISTA_GROUP_ID = int(os.getenv("BARISTA_GROUP_ID", "-5182004468"))
 KITCHEN_GROUP_ID = int(os.getenv("KITCHEN_GROUP_ID", "-5199093599"))
 TRANSACTION_GROUP_ID = int(os.getenv("TRANSACTION_GROUP_ID", "-1003927364523"))
-MAYAR_RECONCILE_URL = os.getenv("MAYAR_RECONCILE_URL", "https://supabase.djiwatentram.web.id/functions/v1/mayar-webhook")
+MAYAR_RECONCILE_URL = os.getenv("MAYAR_RECONCILE_URL", "https://djiwatentram.web.id/functions/v1/mayar-webhook")
 MAYAR_WEBHOOK_TOKEN = os.getenv("MAYAR_WEBHOOK_TOKEN", "")
 
 WIB = timezone(timedelta(hours=7))
@@ -903,30 +904,61 @@ def _build_status_text(order: dict) -> str:
         lines.append(f"🕐 {_format_time_ms(order['selesai_at'])}")
     return "\n".join(lines)
 
+# Telegram membatasi edit pesan per chat (flood control). Semua edit lewat helper ini
+# supaya satu chat tidak menerima edit lebih rapat dari _EDIT_MIN_INTERVAL detik.
+_EDIT_MIN_INTERVAL = 3.5
+_last_edit_at: dict[str, float] = {}
+
+
+def _flood_retry_seconds(error: Exception) -> float | None:
+    """Sisa waktu tunggu dari error flood control Telegram (detik), bila ada."""
+    retry_after = getattr(error, "retry_after", None)
+    if isinstance(retry_after, (int, float)):
+        return float(retry_after)
+    match = re.search(r"retry in (\d+)\s*seconds?", str(error), re.IGNORECASE)
+    return float(match.group(1)) if match else None
+
+
+async def _throttle_edit(chat_key: str):
+    if not chat_key:
+        return
+    wait = _last_edit_at.get(chat_key, 0.0) + _EDIT_MIN_INTERVAL - time.monotonic()
+    if wait > 0:
+        await asyncio.sleep(min(wait, _EDIT_MIN_INTERVAL))
+    _last_edit_at[chat_key] = time.monotonic()
+
+
 async def _update_message(order: dict, text: str, keyboard=None):
     """Edit Telegram message — uses stored chat_id + message_id if message object is stale."""
-    try:
-        msg = order.get("message")
-        if msg:
-            new_msg = await msg.edit_text(text, reply_markup=keyboard)
-            order["message"] = new_msg
-            order["message_id"] = new_msg.message_id
-        else:
-            # Fallback using chat_id + message_id (needed after restart)
-            new_msg = await _bot().edit_message_text(
-                text,
-                chat_id=order["chat_id"],
-                message_id=order["message_id"],
-                reply_markup=keyboard,
-            )
-            order["message"] = new_msg
-            order["message_id"] = new_msg.message_id
-        # Update message_id in Supabase
-        await _update_message_id(order)
-        return True
-    except Exception as e:
-        logger.error("edit_text failed for %s: %s", order.get("key"), e)
-        return False
+    await _throttle_edit(str(order.get("chat_id") or ""))
+    for attempt in range(2):
+        try:
+            msg = order.get("message")
+            if msg:
+                new_msg = await msg.edit_text(text, reply_markup=keyboard)
+                order["message"] = new_msg
+                order["message_id"] = new_msg.message_id
+            else:
+                # Fallback using chat_id + message_id (needed after restart)
+                new_msg = await _bot().edit_message_text(
+                    text,
+                    chat_id=order["chat_id"],
+                    message_id=order["message_id"],
+                    reply_markup=keyboard,
+                )
+                order["message"] = new_msg
+                order["message_id"] = new_msg.message_id
+            # Update message_id in Supabase
+            await _update_message_id(order)
+            return True
+        except Exception as e:
+            retry_in = _flood_retry_seconds(e)
+            logger.error("edit_text failed for %s: %s", order.get("key"), e)
+            if attempt == 0 and retry_in is not None:
+                await asyncio.sleep(min(retry_in + 0.5, 20))
+                continue
+            return False
+    return False
 
 def _payment_status_keyboard(order: dict):
     """Keep production actions available after a cashier settlement edit."""
@@ -1087,8 +1119,8 @@ async def _do_selesai(key: str, by: str = "Otomatis", tg_user_id: int | None = N
                             logger.info("[%s] Skipping SELESAI propagation of %s to %s (role mismatch)", key, by, sibling_key)
 
 async def _auto_dibuat(key: str, delay: int):
-    """Auto-dibuat with live countdown in message text."""
-    # Keep the initial keyboard (✅ Dibuat + 🏁 Selesai) visible during countdown
+    """Tandai otomatis setelah delay. Tanpa hitung mundur tiap 2 detik: Telegram
+    memblokir edit terlalu rapat (flood control) dan tombol jadi tidak stabil."""
     order_no, group_type = key.split("|")
     kb = InlineKeyboardMarkup([
         [
@@ -1096,41 +1128,30 @@ async def _auto_dibuat(key: str, delay: int):
             InlineKeyboardButton("🏁 Selesai", callback_data=f"selesai|{order_no}|{group_type}"),
         ]
     ])
-    remaining = delay
-    while remaining > 0:
-        order = _active_orders.get(key)
-        if not order or order["status"] != "new":
-            return  # User already clicked
-        base = order["base_text"]
-        text = f"{base}\n\nKlik tombol ✅ Dibuat atau otomatis dalam {remaining} detik..."
-        await _update_message(order, text, kb)
-        step = min(2, remaining)
-        await asyncio.sleep(step)
-        remaining -= step
-    # Fire auto-dibuat
+    order = _active_orders.get(key)
+    if not order or order["status"] != "new":
+        return
+    minutes = max(1, round(delay / 60))
+    await _update_message(order, f"{order['base_text']}\n\nKlik ✅ Dibuat, atau otomatis dalam {minutes} menit...", kb)
+    await asyncio.sleep(delay)
     order = _active_orders.get(key)
     if order and order["status"] == "new":
         await _do_dibuat(key, by="Otomatis")
 
 async def _auto_selesai(key: str, delay: int):
-    """Auto-selesai with live countdown in message text."""
-    # Keep 🏁 Selesai button visible during the entire 10-minute countdown
+    """Tandai selesai otomatis setelah delay, tanpa edit berulang (hindari flood control)."""
     order_no, group_type = key.split("|")
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("🏁 Selesai", callback_data=f"selesai|{order_no}|{group_type}")]
     ])
-    remaining = delay
-    while remaining > 0:
-        order = _active_orders.get(key)
-        if not order or order["status"] != "dibuat":
-            return
-        base = _build_status_text(order)
-        m, s = divmod(remaining, 60)
-        text = f"{base}\n\nKlik tombol 🏁 Selesai atau otomatis dalam {m}:{s:02d}..."
-        await _update_message(order, text, kb)
-        step = min(30, remaining)
-        await asyncio.sleep(step)
-        remaining -= step
+    order = _active_orders.get(key)
+    if not order or order["status"] != "dibuat":
+        return
+    m, sisa = divmod(delay, 60)
+    window = f"{m} menit" if sisa == 0 else f"{m} menit {sisa} detik"
+    base = _build_status_text(order)
+    await _update_message(order, f"{base}\n\nKlik 🏁 Selesai, atau otomatis dalam {window}...", kb)
+    await asyncio.sleep(delay)
     order = _active_orders.get(key)
     if order and order["status"] == "dibuat":
         await _do_selesai(key, by="Otomatis")
@@ -1491,6 +1512,27 @@ async def _handle_callback(update: Update, context):
 _AGENT_DIR = os.path.dirname(os.path.abspath(__file__))
 _STATE_DIR = os.path.join(os.path.dirname(_AGENT_DIR), ".runtime", "yumi-supervisor-agent")
 os.makedirs(_STATE_DIR, exist_ok=True)
+_WORKER_LOCK_FILE = os.path.join(_STATE_DIR, "notification-worker.lock")
+_worker_lock_handle = None
+
+def _acquire_worker_lock() -> None:
+    """Enforce one notification owner per host across restarts/autopull."""
+    global _worker_lock_handle
+    if _worker_lock_handle is not None:
+        return
+    _worker_lock_handle = open(_WORKER_LOCK_FILE, "a+")
+    try:
+        fcntl.flock(_worker_lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        _worker_lock_handle.close()
+        _worker_lock_handle = None
+        raise RuntimeError("notification worker already owns durable lock") from exc
+    _worker_lock_handle.seek(0)
+    _worker_lock_handle.truncate()
+    _worker_lock_handle.write(str(os.getpid()))
+    _worker_lock_handle.flush()
+_acquire_worker_lock()
+
 _LEGACY_CURSOR_FILE = os.path.join(_AGENT_DIR, ".yumi_supervisor_cursor.txt")
 _CURSOR_FILE = os.path.join(_STATE_DIR, "yumi_supervisor_cursor.txt")
 
@@ -1549,13 +1591,14 @@ def _load_supervisor_cursor() -> tuple[int, set[str], int, set[str]]:
                 return ts, nos, csr_ts, paid_update_nos
         except (FileNotFoundError, ValueError, IndexError):
             pass
-    # Default: look back 24 hours on first run
-    ts = int((_now_wib() - timedelta(hours=24)).timestamp() * 1000)
-    return ts, set(), 0, set()
+    # Missing/corrupt state must never manufacture a historical replay window.
+    # The successful startup baseline is the only authority for old rows.
+    return 0, set(), 0, set()
 
 def _save_supervisor_cursor(ts: int, nos: set[str], csr_ts: int = 0, paid_update_nos: set[str] | None = None):
     """Persist cursor and order identities (legacy display entries remain valid)."""
-    with open(_CURSOR_FILE, "w") as f:
+    tmp = f"{_CURSOR_FILE}.tmp.{os.getpid()}"
+    with open(tmp, "w") as f:
         f.write(f"{ts}\n")
         for no in sorted(nos):
             f.write(f"{no}\n")
@@ -1564,6 +1607,9 @@ def _save_supervisor_cursor(ts: int, nos: set[str], csr_ts: int = 0, paid_update
         f.write("---paid-updates---\n")
         for no in sorted(paid_update_nos or set()):
             f.write(f"{no}\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, _CURSOR_FILE)
 
 _BOOKING_CURSOR_FILE = os.path.join(_STATE_DIR, "yumi_supervisor_booking_transactions.txt")
 
@@ -1586,6 +1632,7 @@ _last_order_check_ms, _reported_order_nos, _last_csr_check_ms, _cashier_paid_upd
 # Failed settlement edits must not hammer Telegram every 5 seconds.
 _settlement_retry_not_before: dict[str, int] = {}
 _cashier_paid_seed_ready = False
+_startup_baseline_ready = False
 # Rows at or before this boundary are recovery data, not new events. This
 # prevents the bounded customer lookback from replaying historical orders
 # after a restart or an order-number format migration.
@@ -1604,9 +1651,13 @@ except FileNotFoundError:
 _channel_sent.update(f"{order_no}|transaction" for order_no in _reported_order_nos)
 
 def _save_channel_sent() -> None:
-    with open(_CHANNEL_SENT_FILE, "w") as f:
+    tmp = f"{_CHANNEL_SENT_FILE}.tmp.{os.getpid()}"
+    with open(tmp, "w") as f:
         for key in sorted(_channel_sent)[-3000:]:
             f.write(f"{key}\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, _CHANNEL_SENT_FILE)
 
 _save_channel_sent()
 
@@ -1698,7 +1749,7 @@ async def _seed_existing_order_notifications() -> bool:
     The normal poll intentionally reads a seven-day recovery window. On startup,
     all rows already inside that window are existing state, not new events.
     """
-    global _reported_order_nos, _cashier_paid_update_nos, _cashier_paid_seed_ready, _startup_event_cutoff_ms
+    global _reported_order_nos, _cashier_paid_update_nos, _cashier_paid_seed_ready, _startup_event_cutoff_ms, _startup_baseline_ready
     now_ms = int(_now_wib().timestamp() * 1000)
     lower_bound = max(0, now_ms - 7 * 86_400_000)
     try:
@@ -1718,7 +1769,8 @@ async def _seed_existing_order_notifications() -> bool:
         )
     except Exception as e:
         _cashier_paid_seed_ready = False
-        logger.warning("Existing order baseline skipped: %s", e)
+        _startup_baseline_ready = False
+        logger.warning("Existing order baseline unavailable; polling remains fail-closed: %s", e)
         return False
 
     rows = [*settled_rows, *cashier_rows]
@@ -1743,6 +1795,7 @@ async def _seed_existing_order_notifications() -> bool:
         )
     _cashier_paid_seed_ready = True
     _startup_event_cutoff_ms = now_ms
+    _startup_baseline_ready = True
     logger.info(
         "Existing order baseline: acknowledged=%d new_reported=%d new_paid=%d",
         len(existing), len(new_reported), len(new_paid),
@@ -2239,6 +2292,9 @@ async def _check_new_booking_transactions(app):
 
 
 async def _check_new_orders(app):
+    if not _startup_baseline_ready:
+        logger.info("order poll held: startup baseline unavailable")
+        return 0
     global _last_order_check_ms, _reported_order_nos, _cashier_paid_update_nos, _startup_event_cutoff_ms
     if not _cashier_paid_seed_ready:
         logger.warning("Order polling paused: cashier settlement seed is not ready")
@@ -2995,7 +3051,8 @@ async def _post_init(app):
     """Called after Application initialization — sets up lookups and background tasks."""
     global _app
     _app = app
-    logger.info("Starting Yumi Supervisor Agent...")
+    _acquire_worker_lock()
+    logger.info("Starting Yumi Supervisor Agent with durable single-owner lock...")
     me = await app.bot.get_me()
     logger.info("Bot: @%s", me.username)
     logger.info("Barista group: %s", BARISTA_GROUP_ID)
@@ -3026,7 +3083,9 @@ async def _post_init(app):
     # Restore active orders from Supabase (persistent across restarts)
     await _load_active_orders(app.bot)
     # Baseline all historical lookback rows before the first delivery poll.
-    await _seed_existing_order_notifications()
+    # Do not start delivery polling until the baseline succeeds.
+    while not await _seed_existing_order_notifications():
+        await asyncio.sleep(5)
 
     # First poll check (catch up with any orders since start)
     await _reconcile_mayar_payments(force=True)
