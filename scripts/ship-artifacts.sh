@@ -50,7 +50,7 @@ for app in "${APPS[@]}"; do
   # Upload to .partial, then rename: the VPS timer never sees a half-copied artifact.
   NAME="$app-$SHA"
   ssh "$HOST" "mkdir -p '$INBOX' && rm -rf '$INBOX/$NAME.partial'"
-  rsync -a --delete "apps/$app/dist/" "$HOST:$INBOX/$NAME.partial/"
+  rsync -a "apps/$app/dist/" "$HOST:$INBOX/$NAME.partial/"  # .partial baru saja dihapus, tidak perlu --delete
   ssh "$HOST" "rm -rf '$INBOX/$NAME' && mv '$INBOX/$NAME.partial' '$INBOX/$NAME'"
   echo "$app uploaded; VPS akan publish dalam <=3 menit"
 done
