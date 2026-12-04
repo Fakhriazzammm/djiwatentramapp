@@ -5,7 +5,7 @@ const objectPath = "/storage/v1/object/public/app-assets/migrated/products/menu-
 
 describe("resolvePosAssetUrl", () => {
 	it("moves legacy Supabase image hosts to the active storage host", () => {
-		expect(resolvePosAssetUrl(`https://supabase.yumme.id${objectPath}`)).toBe(
+		expect(resolvePosAssetUrl(`https://supabase.djiwatentram.web.id${objectPath}`)).toBe(
 			`https://supabase.djiwatentram.web.id${objectPath}`,
 		);
 		expect(resolvePosAssetUrl(`https://xaemykhjpkgypqqpfdcb.supabase.co${objectPath}`)).toBe(
@@ -17,8 +17,8 @@ describe("resolvePosAssetUrl", () => {
 		expect(resolvePosAssetUrl(`https://supabase.djiwatentram.web.id${objectPath}`)).toBe(
 			`https://supabase.djiwatentram.web.id${objectPath}`,
 		);
-		expect(resolvePosAssetUrl("https://ordermieyamin.yumme.id/mie-yamin-product.png")).toBe(
-			"https://ordermieyamin.yumme.id/mie-yamin-product.png",
+		expect(resolvePosAssetUrl("https://ordermieyamin.djiwatentram.web.id/mie-yamin-product.png")).toBe(
+			"https://ordermieyamin.djiwatentram.web.id/mie-yamin-product.png",
 		);
 	});
 

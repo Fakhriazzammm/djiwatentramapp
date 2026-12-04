@@ -15,7 +15,7 @@ const SUPERVISOR_TOKEN = Deno.env.get("TELEGRAM_SUPERVISOR_BOT_TOKEN") ?? ""
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? ""
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
 const PUBLIC_SUPABASE_URL = (
-  Deno.env.get("YUMI_PUBLIC_SUPABASE_URL") ?? "https://supabase.yumme.id"
+  Deno.env.get("YUMI_PUBLIC_SUPABASE_URL") ?? "https://supabase.djiwatentram.web.id"
 ).replace(/\/+$/, "")
 
 const EVIDENCE_BUCKET = "shift-closing-photos"

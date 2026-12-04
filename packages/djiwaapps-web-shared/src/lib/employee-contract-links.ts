@@ -1,6 +1,6 @@
 const storageOrigin = "https://supabase.djiwatentram.web.id";
 const formerCloudOrigin = "https://xaemykhjpkgypqqpfdcb.supabase.co";
-const contractOrigins = new Set([storageOrigin, "https://supabase.yumme.id", formerCloudOrigin]);
+const contractOrigins = new Set([storageOrigin, formerCloudOrigin]);
 const contractPath = "/storage/v1/object/public/employee-contracts/contracts/";
 
 export function employeeContractPdfLinks(value: string | null | undefined) {

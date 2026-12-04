@@ -61,11 +61,8 @@ services:
         config:
           origins:
             - https://admin.djiwatentram.web.id
-            - https://admindjiwatentram.yumme.id
-            - https://pos.yumme.id
-            - https://karyawan.yumme.id
-            - https://djiwatentram.yumme.id
             - https://pos.djiwatentram.web.id
+            - https://karyawan.djiwatentram.web.id
             - https://djiwatentram.web.id
           credentials: true
           methods:
