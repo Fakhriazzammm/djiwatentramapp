@@ -320,3 +320,8 @@ label{display:block;font:500 10px var(--mono);letter-spacing:.08em;text-transfor
   .op-pair{grid-template-columns:1fr auto}
   .op-pair .btn{grid-column:1;margin-top:0}
 }
+.op-star{border:0;background:none;color:var(--faint);font-size:15px;padding:0 3px}
+.op-star.on{color:#d97706}
+.op-star:disabled{opacity:.4}
+.op-row{grid-template-columns:minmax(0,1fr) auto auto auto}
+@media(min-width:900px){.op-row{grid-template-columns:minmax(0,1.6fr) auto minmax(0,1fr) auto auto auto}}

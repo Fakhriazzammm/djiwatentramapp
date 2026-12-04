@@ -71,6 +71,13 @@ export function StockView({ role }: { role: Role }) {
     finally { setBusy(false); }
   };
 
+  const star = async (it: StockItem) => {
+    if (dis) return;
+    const on = !pol.important.includes(it.source_id);
+    try { await api("/api/manager/stock/important", { method: "POST", body: { inventoryId: it.source_id, on } }); setPol({ ...pol, important: on ? [...pol.important, it.source_id] : pol.important.filter((x) => x !== it.source_id) }); }
+    catch { toast.error("Hanya Manager yang bisa mengubah bahan penting"); }
+  };
+
   const setPolicy = async (patch: Partial<Policy>) => {
     if (dis) return;
     const next = { ...pol, ...patch };
@@ -119,7 +126,7 @@ export function StockView({ role }: { role: Role }) {
               <div className="op-glabel"><span>{name} · {rows.length}</span>
                 <button className="chipb" onClick={() => rows.filter((i) => !entryDone(draft[i.source_id]) && factorOf(i) <= 0).forEach((i) => setEntry(i.source_id, { kind: "level", level: "full" }))}>✓ Sisanya ada</button>
               </div>
-              {rows.map((i) => <CountRow key={i.source_id} i={i} entry={draft[i.source_id]} system={pol.blind ? null : Number(i.quantity ?? 0)} onPad={() => setPad(i.source_id)} onLevel={(l) => setEntry(i.source_id, { kind: "level", level: l })} onClear={() => clearEntry(i.source_id)} />)}
+              {rows.map((i) => <CountRow key={i.source_id} i={i} entry={draft[i.source_id]} system={pol.blind ? null : Number(i.quantity ?? 0)} star={!dis} important={pol.important.includes(i.source_id)} onStar={() => void star(i)} onPad={() => setPad(i.source_id)} onLevel={(l) => setEntry(i.source_id, { kind: "level", level: l })} onClear={() => clearEntry(i.source_id)} />)}
             </div>
           ))}
         </Panel>
@@ -147,7 +154,7 @@ function groupByCat(rows: StockItem[], codeById: Record<string, string>): [strin
   return [...m.entries()];
 }
 
-function CountRow({ i, entry, system, onPad, onLevel, onClear }: { i: StockItem; entry: Entry | undefined; system: number | null; onPad: () => void; onLevel: (l: "full" | "low" | "out") => void; onClear: () => void }) {
+function CountRow({ i, entry, system, star, important, onStar, onPad, onLevel, onClear }: { i: StockItem; entry: Entry | undefined; system: number | null; star: boolean; important: boolean; onStar: () => void; onPad: () => void; onLevel: (l: "full" | "low" | "out") => void; onClear: () => void }) {
   const countable = factorOf(i) > 0;
   const done = entryDone(entry);
   const total = entry ? totalOf(i, entry) : 0;
@@ -168,6 +175,7 @@ function CountRow({ i, entry, system, onPad, onLevel, onClear }: { i: StockItem;
           {LEVELS.map((l) => <button key={l.key} className={`${l.key} ${entry?.kind === "level" && entry.level === l.key ? "on" : ""}`} onClick={() => onLevel(l.key)}>{l.label}</button>)}
         </span>
       )}
+      <button className={`op-star ${important ? "on" : ""}`} disabled={!star} title={star ? (important ? "Bahan penting" : "Tandai penting") : "Hanya Manager"} aria-label={`Penting ${i.ingredient_name}`} onClick={onStar}>{important ? "★" : "☆"}</button>
       {done && <button className="op-x2" aria-label={`Kosongkan ${i.ingredient_name}`} onClick={onClear}>×</button>}
       {off && <span className="op-off">sistem {system}</span>}
     </div>
