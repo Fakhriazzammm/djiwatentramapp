@@ -26,7 +26,7 @@ export function createManualStockDraft(item: ManualStockItem): ManualStockDraft 
 		mode: item.mode,
 		status: item.status,
 		quantity: item.quantity === null ? "" : String(item.quantity),
-		unit: MANUAL_STOCK_UNITS.includes(item.unit as (typeof MANUAL_STOCK_UNITS)[number]) ? item.unit : "pcs",
+		unit: item.unit || "pcs",
 		note: "",
 		expectedUpdatedAt: item.updatedAt,
 	};
@@ -56,7 +56,7 @@ export function buildManualStockSaveInput(
 }
 
 export function isManualStockDraftDirty(item: ManualStockItem, draft: ManualStockDraft): boolean {
-	const itemUnit = MANUAL_STOCK_UNITS.includes(item.unit as (typeof MANUAL_STOCK_UNITS)[number]) ? item.unit : "pcs";
+	const itemUnit = item.unit || "pcs";
 	return draft.mode !== item.mode
 		|| draft.status !== item.status
 		|| draft.quantity !== (item.quantity === null ? "" : String(item.quantity))

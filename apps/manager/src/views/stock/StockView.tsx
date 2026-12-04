@@ -81,7 +81,6 @@ export function StockView({ role }: { role: Role }) {
 
   const list = items ?? [];
   const visible = useMemo(() => filterItems(items ?? [], q, area, filter), [items, q, area, filter]);
-  const brands = useMemo(() => [...new Set(list.map((i) => i.brand).filter((b): b is string => !!b))].sort(), [list]);
   if (!items) return <div className="empty">Memuat stok…</div>;
   const editing = edit ? list.find((i) => i.source_id === edit) : undefined;
 
@@ -116,7 +115,7 @@ export function StockView({ role }: { role: Role }) {
       </Panel>}
 
       {undo && tab === "hitung" && <div className="op-toast" role="status"><span>{undo.label}</span><button onClick={() => { const i = list.find((x) => x.source_id === undo.id); if (i) change(i, undo.prev, false); setUndo(null); }}>Urungkan</button></div>}
-      {editing && <EditSheet i={editing} brands={brands} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); void load(); }} />}
+      {editing && <EditSheet i={editing} onRenamed={() => void load()} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); void load(); }} />}
     </div>
   );
 }

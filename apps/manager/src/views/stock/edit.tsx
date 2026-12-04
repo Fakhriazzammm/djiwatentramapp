@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import type { StockItem } from "../../lib/api";
-import { ARCHIVE_REASONS, PACK_UNITS, UNITS, convertQty, isCount } from "./model";
+import { ARCHIVE_REASONS, PACK_UNITS, convertQty, isCount } from "./model";
+import { Combo, useStockOptions } from "./combo";
 import { archiveItems, updateItem, type ItemPatch } from "./api";
 
-export function EditSheet({ i, brands, onClose, onSaved }: { i: StockItem; brands: string[]; onClose: () => void; onSaved: () => void }) {
+export function EditSheet({ i, onClose, onSaved, onRenamed }: { i: StockItem; onClose: () => void; onSaved: () => void; onRenamed: () => void }) {
+  const { options, save: saveOpt } = useStockOptions(onRenamed);
   const unit0 = i.unit || "pcs";
   const qty0 = isCount(i) ? Number(i.quantity ?? 0) : null;
   const [name, setName] = useState(i.ingredient_name);
@@ -47,11 +49,11 @@ export function EditSheet({ i, brands, onClose, onSaved }: { i: StockItem; brand
       <div className="op-sheet" role="dialog" aria-modal="true" aria-label={`Ubah ${i.ingredient_name}`} onClick={(e) => e.stopPropagation()}>
         <div className="op-sheet-h"><h3>Ubah bahan</h3><button className="op-x" aria-label="Tutup" onClick={onClose}>✕</button></div>
         <label className="op-fl">Nama<input className="f" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="op-fl">Brand<input className="f" maxLength={60} list="op-brands" placeholder="Contoh: Greenfield" value={brand} onChange={(e) => setBrand(e.target.value)} /><datalist id="op-brands">{brands.map((b) => <option key={b} value={b} />)}</datalist></label>
+        <div className="op-fl">Brand<Combo label="Brand" emptyLabel="tanpa brand" value={brand} options={options.brands} onChange={setBrand} onSave={saveOpt("brand")} /></div>
         <div className="op-fl">Isi kemasan
-          <div className="op-line"><span>1</span><select className="f" aria-label="Kemasan" value={packUnit} onChange={(e) => setPackUnit(e.target.value)}><option value="">tanpa kemasan</option>{PACK_UNITS.map((u) => <option key={u}>{u}</option>)}</select><span>=</span><input className="f" aria-label="Isi per kemasan" inputMode="numeric" placeholder="12" value={packSize} onChange={(e) => setPackSize(e.target.value.replace(/\D/g, "").slice(0, 6))} /></div></div>
+          <div className="op-line top"><span>1</span><Combo label="Kemasan" lower emptyLabel="tanpa kemasan" value={packUnit} options={options.units} onChange={setPackUnit} onSave={saveOpt("unit")} /><span>=</span><input className="f op-size" aria-label="Isi per kemasan" inputMode="numeric" placeholder="12" value={packSize} onChange={(e) => setPackSize(e.target.value.replace(/\D/g, "").slice(0, 6))} /></div></div>
         <div className="op-fl">Dihitung dalam satuan
-          <div className="op-line"><input className="f" aria-label="Sisa" inputMode="numeric" placeholder="sisa" value={qty} onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 7))} /><select className="f" aria-label="Satuan" value={unit} onChange={(e) => { setUnit(e.target.value); setTyped(null); }}>{[...new Set([unit0, ...UNITS])].map((u) => <option key={u}>{u}</option>)}</select></div></div>
+          <div className="op-line top"><input className="f" aria-label="Sisa" inputMode="numeric" placeholder="sisa" value={qty} onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 7))} /><Combo label="Satuan" lower value={unit} options={options.units} onChange={(v) => { if (v) { setUnit(v); setTyped(null); } }} onSave={saveOpt("unit")} /></div></div>
         {unit !== unit0 && qty0 !== null && <div className={`op-note ${needQty ? "warn" : ""}`}>{needQty ? `Isi jumlah dalam ${unit}, atau lengkapi isi kemasan agar dihitung otomatis.` : `${qty0} ${unit0} menjadi ${qty} ${unit}.`}</div>}
         <button className="btn p" disabled={busy || needQty || name.trim().length < 2} onClick={save}>Simpan</button>
         {!removing ? <button className="btn r" disabled={busy} onClick={() => setRemoving(true)}>Hapus bahan ini</button>

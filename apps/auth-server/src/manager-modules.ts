@@ -582,7 +582,7 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
     const inventoryId = text(b.inventoryId, 80);
     const mode = text(b.mode, 20);
     if (!inventoryId || !["availability", "count"].includes(mode)) return json({ success: false, error: "INPUT_INVALID" }, 400);
-    const input: Record<string, unknown> = { inventoryId, mode, unit: text(b.unit, 10) || "pcs" };
+    const input: Record<string, unknown> = { inventoryId, mode, unit: text(b.unit, 20) || "pcs" };
     if (text(b.note, 500)) input.note = text(b.note, 500);
     if (mode === "count") {
       const q = Number(b.quantity);
@@ -702,6 +702,29 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "BATCH_SAVE_FAILED";
       return json({ success: false, error: "BATCH_SAVE_FAILED", message: msg }, 409);
+    }
+  });
+
+  // Opsi dropdown brand & satuan (tambah/ubah/hapus: Supervisor/Manager).
+  app.get("/api/manager/stock/options", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    const r = await pool.query(`SELECT public.stock_options() AS r`);
+    return json({ success: true, ...(r.rows[0]?.r as object) });
+  });
+
+  app.post("/api/manager/stock/options", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    if (m.role !== "supervisor" && m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    const b = (await c.req.json().catch(() => ({}))) as { kind?: unknown; from?: unknown; to?: unknown };
+    const kind = text(b.kind, 10), from = text(b.from, 60) || null, to = text(b.to, 80);
+    try {
+      const r = await pool.query(`SELECT public.stock_option_save($1,$2,$3,$4) AS r`, [kind, from, to, m.name]);
+      await logChange({ id: m.userId, name: m.name, role: m.role }, "Aplikasi Manager", `Pilihan ${kind === "unit" ? "satuan" : "brand"}`, from ?? "baru", to || "dihapus");
+      return json({ success: true, ...(r.rows[0]?.r as object) });
+    } catch (e) {
+      return json({ success: false, error: "OPTION_FAILED", message: e instanceof Error ? e.message : "OPTION_FAILED" }, 409);
     }
   });
 

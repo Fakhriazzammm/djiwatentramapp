@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Empty, Panel } from "../../ui";
-import { UNITS } from "./model";
+import { Combo, useStockOptions } from "./combo";
 import { fetchReceipts, receiptAction, searchMaterials, type ReceiptItem, type ReceiptMaterial } from "./api";
 
 const label = (m: ReceiptMaterial) => (m.brand && !m.name.toLowerCase().includes(m.brand.toLowerCase()) ? `${m.name} (${m.brand})` : m.name);
@@ -62,12 +62,17 @@ function Card({ i, act }: { i: ReceiptItem; act: (i: ReceiptItem, action: string
       <div className="op-tools" style={{ flexWrap: "wrap" }}>{options.map((o) => <button key={o.inventoryId} className="chipb" onClick={() => pick(o.inventoryId)}>{label(o)} · {stock(o)}</button>)}{!options.length && <span className="meta">Tidak ada yang mirip.</span>}</div>
       <div className="op-tools"><input className="f op-search" placeholder="Cari nama atau brand" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} /><button className="btn s" disabled={q.trim().length < 2} onClick={() => void search()}>Cari</button>{changing && <button className="btn s" onClick={() => setChanging(false)}>Batal</button>}</div>
     </>}
-    {fresh ? <div className="op-tools" style={{ flexWrap: "wrap" }}>
+    {fresh ? <NewMaterialOptions>{(opts, saveOpt) => <div className="op-tools" style={{ flexWrap: "wrap" }}>
       <input className="f" aria-label="Nama bahan baru" placeholder="Nama" value={fresh.name} onChange={(e) => setFresh({ ...fresh, name: e.target.value })} />
-      <input className="f" aria-label="Brand" placeholder="Brand" value={fresh.brand} onChange={(e) => setFresh({ ...fresh, brand: e.target.value })} />
-      <select className="f" aria-label="Satuan" value={fresh.unit} onChange={(e) => setFresh({ ...fresh, unit: e.target.value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select>
+      <Combo label="Brand" emptyLabel="tanpa brand" value={fresh.brand} options={opts.brands} onChange={(brand) => setFresh({ ...fresh, brand })} onSave={saveOpt("brand")} />
+      <Combo label="Satuan" lower value={fresh.unit} options={opts.units} onChange={(unit) => unit && setFresh({ ...fresh, unit })} onSave={saveOpt("unit")} />
       <button className="btn s p" disabled={fresh.name.trim().length < 2} onClick={() => { void act(i, "new_material", fresh); setFresh(null); setChanging(false); }}>Buat</button>
       <button className="btn s" onClick={() => setFresh(null)}>Batal</button>
-    </div> : <div className="op-tools"><button className="chipb" onClick={() => setFresh({ name: i.rawName, brand: "", unit: "pcs" })}>Bahan baru</button><button className="chipb" onClick={() => void act(i, "ignore")}>Bukan stok</button></div>}
+    </div>}</NewMaterialOptions> : <div className="op-tools"><button className="chipb" onClick={() => setFresh({ name: i.rawName, brand: "", unit: "pcs" })}>Bahan baru</button><button className="chipb" onClick={() => void act(i, "ignore")}>Bukan stok</button></div>}
   </div>;
+}
+
+function NewMaterialOptions({ children }: { children: (options: ReturnType<typeof useStockOptions>["options"], save: ReturnType<typeof useStockOptions>["save"]) => React.ReactNode }) {
+  const { options, save } = useStockOptions();
+  return <>{children(options, save)}</>;
 }

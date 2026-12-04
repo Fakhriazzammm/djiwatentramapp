@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { archiveMaterial, deleteMaterial, fetchArchivedMaterials, fetchManualStock, fetchStockRights, restoreMaterial, updateMaterial, type ArchivedMaterial, type ManualStockItem, type MaterialPatch, type StockRights } from "../../lib/manual-stock";
+import { archiveMaterial, deleteMaterial, fetchArchivedMaterials, fetchManualStock, fetchStockRights, fetchStockOptions, saveStockOption, restoreMaterial, updateMaterial, type ArchivedMaterial, type ManualStockItem, type MaterialPatch, type StockOptions, type StockRights } from "../../lib/manual-stock";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { MANUAL_STOCK_UNITS } from "./manual-stock-draft";
+import { OptionSelect } from "./option-select";
 import { convertQty, PACK_UNITS } from "./material-model";
 
 const REASONS = ["Sudah tidak dipakai", "Data ganda", "Menu dihentikan", "Salah input"];
@@ -30,11 +31,14 @@ export function MaterialEditButton({ inventoryId, name, onChanged }: { inventory
 	return <>
 		<button type="button" className="min-h-9 px-1 text-xs font-medium text-[#1a5dc6] underline" aria-label={`Ubah data ${name}`} onClick={() => void open()}>Ubah</button>
 		{error && <span role="alert" className="text-xs text-destructive">{error}</span>}
-		{item && <Dialog item={item} onClose={() => setItem(null)} onDone={() => { setItem(null); onChanged(); }} />}
+		{item && <Dialog item={item} onClose={() => setItem(null)} onDone={() => { setItem(null); onChanged(); }} onOptions={async () => { onChanged(); const next = (await fetchManualStock()).items.find((i) => i.inventoryId === inventoryId); if (next) setItem(next); }} />}
 	</>;
 }
 
-function Dialog({ item, onClose, onDone }: { item: ManualStockItem; onClose: () => void; onDone: () => void }) {
+function Dialog({ item, onClose, onDone, onOptions }: { item: ManualStockItem; onClose: () => void; onDone: () => void; onOptions: () => Promise<void> }) {
+	const [options, setOptions] = useState<StockOptions>({ brands: [], units: MANUAL_STOCK_UNITS.map((value) => ({ value, count: 0, builtin: true })) });
+	useEffect(() => { void fetchStockOptions().then(setOptions).catch(() => {}); }, []);
+	const saveOption = (kind: "brand" | "unit") => async (from: string | null, to: string) => { setOptions(await saveStockOption(kind, from, to)); if (from) await onOptions(); };
 	const qty0 = item.mode === "count" ? item.quantity : null;
 	const [name, setName] = useState(item.name);
 	const [brand, setBrand] = useState(item.brand ?? "");
@@ -72,9 +76,9 @@ function Dialog({ item, onClose, onDone }: { item: ManualStockItem; onClose: () 
 		<div role="dialog" aria-modal="true" aria-label={`Ubah ${item.name}`} className="max-h-full w-full max-w-md space-y-3 overflow-y-auto bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-sm text-[#111114]" onClick={(e) => e.stopPropagation()}>
 			<div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Ubah bahan</h2><button type="button" aria-label="Tutup" className="h-10 w-10" onClick={onClose}>✕</button></div>
 			<label className="block">Nama<Input className="h-11 rounded-none bg-white text-base" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label>
-			<label className="block">Brand<Input className="h-11 rounded-none bg-white text-base" maxLength={60} placeholder="Contoh: Greenfield" value={brand} onChange={(e) => setBrand(e.target.value)} /></label>
-			<div>Isi kemasan<div className="flex items-center gap-2"><span>1</span><select aria-label="Kemasan" className={field} value={packUnit} onChange={(e) => setPackUnit(e.target.value)}><option value="">tanpa kemasan</option>{PACK_UNITS.map((u) => <option key={u}>{u}</option>)}</select><span>=</span><input aria-label="Isi per kemasan" inputMode="numeric" placeholder="12" className={field} value={packSize} onChange={(e) => setPackSize(e.target.value.replace(/\D/g, "").slice(0, 6))} /></div></div>
-			<div>Sisa dan satuan hitung<div className="flex gap-2"><input aria-label="Sisa" inputMode="numeric" placeholder="sisa" className={field} value={qty} onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 7))} /><select aria-label="Satuan" className={field} value={unit} onChange={(e) => { setUnit(e.target.value); setTyped(null); }}>{[...new Set<string>([item.unit, ...MANUAL_STOCK_UNITS])].map((u) => <option key={u}>{u}</option>)}</select></div></div>
+			<div>Brand<div className="flex"><OptionSelect label="Brand" emptyLabel="tanpa brand" value={brand} options={options.brands} onChange={setBrand} onSave={saveOption("brand")} /></div></div>
+			<div>Isi kemasan<div className="flex items-start gap-2"><span className="pt-3">1</span><OptionSelect label="Kemasan" emptyLabel="tanpa kemasan" value={packUnit} options={options.units} onChange={setPackUnit} onSave={saveOption("unit")} /><span className="pt-3">=</span><input aria-label="Isi per kemasan" inputMode="numeric" placeholder="12" className={`${field} max-w-24`} value={packSize} onChange={(e) => setPackSize(e.target.value.replace(/\D/g, "").slice(0, 6))} /></div></div>
+			<div>Sisa dan satuan hitung<div className="flex items-start gap-2"><input aria-label="Sisa" inputMode="numeric" placeholder="sisa" className={field} value={qty} onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 7))} /><OptionSelect label="Satuan" value={unit} options={options.units} onChange={(v) => { if (v) { setUnit(v); setTyped(null); } }} onSave={saveOption("unit")} /></div></div>
 			{unit !== item.unit && qty0 !== null && <p className="text-xs">{needQty ? `Isi jumlah dalam ${unit}, atau lengkapi isi kemasan.` : `${qty0} ${item.unit} menjadi ${qty} ${unit}.`}</p>}
 			{error && <p role="alert" className="text-destructive">{error}</p>}
 			<Button type="button" className="h-11 w-full rounded-none" disabled={busy || needQty || name.trim().length < 2} onClick={save}>Simpan</Button>

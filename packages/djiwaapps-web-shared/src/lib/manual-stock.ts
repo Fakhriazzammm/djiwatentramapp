@@ -52,3 +52,7 @@ export function fetchStockRights():Promise<StockRights>{
  if(rightsCache?.token!==token){rightsCache={token,value:(protectedStock('inventory_edit_rights',{}) as Promise<StockRights>).catch(()=>{rightsCache=null;return {edit:false,remove:false};})};}
  return rightsCache!.value;
 }
+export type StockOption={value:string;count:number;builtin:boolean};
+export type StockOptions={brands:StockOption[];units:StockOption[]};
+export async function fetchStockOptions():Promise<StockOptions>{const {data,error}=await createClient().rpc('stock_options');if(error||!Array.isArray(data?.units))throw new Error('Daftar pilihan gagal dimuat');return data;}
+export async function saveStockOption(kind:'brand'|'unit',from:string|null,to:string):Promise<StockOptions>{return protectedStock('stock_option_save',{kind,from,to});}

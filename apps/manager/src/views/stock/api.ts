@@ -19,4 +19,8 @@ export type ReceiptItem = { linkId: string; rawName: string; quantity: number | 
 export const fetchReceipts = () => api<{ pending: number; items: ReceiptItem[] }>("/api/manager/receipts");
 export const searchMaterials = (q: string) => api<{ options: ReceiptMaterial[] }>(`/api/manager/receipts?q=${encodeURIComponent(q)}`);
 export const receiptAction = (linkId: string, action: string, input: Record<string, unknown> = {}) => api<{ item: ReceiptItem }>("/api/manager/receipts/action", { method: "POST", body: { linkId, action, input } });
+export type StockOption = { value: string; count: number; builtin: boolean };
+export type StockOptions = { brands: StockOption[]; units: StockOption[] };
+export const fetchOptions = () => api<StockOptions>("/api/manager/stock/options");
+export const saveOption = (kind: "brand" | "unit", from: string | null, to: string) => api<StockOptions>("/api/manager/stock/options", { method: "POST", body: { kind, from, to } });
 export type { StockItem };

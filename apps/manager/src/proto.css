@@ -338,3 +338,17 @@ label{display:block;font:500 10px var(--mono);letter-spacing:.08em;text-transfor
 .op-fl{display:grid;gap:4px;margin:0;font:500 11px var(--mono);color:var(--muted)}.op-fl .f{margin:0;font-size:16px}
 .op-line{display:flex;align-items:center;gap:6px}.op-line .f{flex:1;min-width:0}
 .op-rc{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}.op-rc .op-tools{margin:0}.op-rc .op-num{width:88px;flex:0 0 auto}.op-rc .op-name b{white-space:normal}
+.op-line.top{align-items:flex-start}.op-line.top>span{padding-top:13px}.op-line .op-size{flex:0 0 84px}
+.cb{flex:1;min-width:0;text-transform:none;letter-spacing:0}
+.cb-btn{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#111114;font:500 15px var(--sans);text-align:left;cursor:pointer}
+.cb-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb-btn svg{flex:none;transition:transform .15s}.cb-btn.open{border-color:#111114}.cb-btn.open svg{transform:rotate(180deg)}
+.cb .ph0{color:var(--muted)}
+.cb-pop{margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(17,17,20,.12);display:grid;gap:6px}
+.cb-q{width:100%;min-width:0;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#f6f6f7;font:400 16px var(--sans);color:#111114}
+.cb-list{max-height:216px;overflow-y:auto}
+.cb-row{display:flex;align-items:center;gap:4px;border-radius:10px}.cb-row.on{background:#f1f1f3}.cb-row+.cb-row{margin-top:2px}
+.cb-pick{flex:1;min-width:0;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border:0;background:none;font:500 14px var(--sans);color:#111114;text-align:left;cursor:pointer}
+.cb-pick small{flex:none;font:400 11px var(--sans);color:var(--muted)}
+.cb-act{flex:none;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font:600 12px var(--sans);color:#111114;cursor:pointer}.cb-act.r{color:#b42318}
+.cb-add{min-height:44px;border:0;border-radius:10px;background:#111114;color:#fff;font:600 14px var(--sans);cursor:pointer}
+.cb-none,.cb-err{padding:8px 10px;font:400 13px var(--sans);color:var(--muted)}.cb-err{color:#b42318}

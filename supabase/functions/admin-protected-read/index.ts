@@ -246,6 +246,16 @@ Deno.serve(async (req) => {
 			const actor = await requireStaff(token);
 			return response({ success: true, data: { edit: STOCK_EDIT_ROLES.has(actor.roleName), remove: STOCK_DELETE_ROLES.has(actor.roleName) } });
 		}
+		if (body.action === "stock_option_save") {
+			const actor = await requireStockRole(token, STOCK_EDIT_ROLES);
+			const data = await restRpc("stock_option_save", {
+				p_kind: String(body.kind ?? ""),
+				p_old: body.from == null ? null : String(body.from).slice(0, 60),
+				p_new: String(body.to ?? "").slice(0, 80),
+				p_actor_name: actor.userName,
+			});
+			return response({ success: true, data });
+		}
 		if (body.action === "inventory_item_update") {
 			const actor = await requireStockRole(token, STOCK_EDIT_ROLES);
 			const data = await restRpc("inventory_item_update", {

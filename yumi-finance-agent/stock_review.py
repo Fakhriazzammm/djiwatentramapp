@@ -116,20 +116,28 @@ def parse_quantity(text: str) -> int | None:
     return int(value) if value.isdigit() and len(value) <= 6 else None
 
 
-def parse_new_material(text: str) -> dict | None:
+async def unit_list() -> list[str]:
+    """Satuan yang sama dengan dropdown di aplikasi (termasuk yang ditambahkan sendiri)."""
+    try:
+        return [u["value"] for u in (await rpc("stock_options", {}))["units"]]
+    except Exception:
+        return list(UNITS)
+
+
+def parse_new_material(text: str, units=UNITS) -> dict | None:
     """Format: Nama | Brand | satuan   (brand boleh "-")."""
     parts = [part.strip() for part in text.split("|")]
-    if len(parts) != 3 or len(parts[0]) < 2 or parts[2].lower() not in UNITS:
+    if len(parts) != 3 or len(parts[0]) < 2 or parts[2].lower() not in units:
         return None
     return {"name": parts[0], "brand": "" if parts[1] == "-" else parts[1], "unit": parts[2].lower()}
 
 
-def parse_pack(text: str) -> dict | None:
+def parse_pack(text: str, units=UNITS) -> dict | None:
     """Format: dus 12   (1 dus berisi 12 satuan hitung)."""
     parts = text.lower().split()
     if parts == ["-"]:
         return {"packUnit": "", "packSize": None}
-    if len(parts) != 2 or parts[0] not in UNITS or not parts[1].isdigit() or int(parts[1]) < 2:
+    if len(parts) != 2 or parts[0] not in units or not parts[1].isdigit() or int(parts[1]) < 2:
         return None
     return {"packUnit": parts[0], "packSize": int(parts[1])}
 
@@ -305,7 +313,8 @@ async def handle_callback(update, context, emp: dict | None) -> None:
             await _show(query, card_view(await act(link_id, "pick", emp, {"inventoryId": match["inventoryId"]})))
         elif action == "eu":
             code = short(link_id)
-            rows = [[button(u, f"sr:su:{code}:{u}") for u in UNITS[i:i + 4]] for i in range(0, len(UNITS), 4)]
+            units = await unit_list()
+            rows = [[button(u, f"sr:su:{code}:{u}") for u in units[i:i + 4]] for i in range(0, len(units), 4)]
             rows.append([button("⬅️ Kembali", f"sr:o:{code}")])
             await _show(query, ("📏 Pilih satuan hitung. Setelah ini isi jumlah dalam satuan baru bila diminta.",
                                 InlineKeyboardMarkup(rows)))
@@ -385,9 +394,10 @@ async def handle_text(update, context, emp: dict | None) -> bool:
             await message.reply_text(f"🏪 Toko disimpan: {text}")
             return True
         elif kind == "new":
-            data = parse_new_material(text)
+            units = await unit_list()
+            data = parse_new_material(text, units)
             if not data:
-                await message.reply_text("Format: Nama | Brand | satuan. Satuan: " + ", ".join(UNITS) + ". Balas pertanyaan tadi lagi.")
+                await message.reply_text("Format: Nama | Brand | satuan. Satuan: " + ", ".join(units) + ". Balas pertanyaan tadi lagi.")
                 return True
             item = await act(link_id, "new_material", emp, data)
         elif kind == "rename":
@@ -397,7 +407,7 @@ async def handle_text(update, context, emp: dict | None) -> bool:
         elif kind == "brand":
             item = await act(link_id, "edit_material", emp, {"brand": "" if text == "-" else text})
         elif kind == "pack":
-            data = parse_pack(text)
+            data = parse_pack(text, await unit_list())
             if data is None:
                 await message.reply_text("Contoh: dus 12. Balas pertanyaan tadi lagi.")
                 return True
