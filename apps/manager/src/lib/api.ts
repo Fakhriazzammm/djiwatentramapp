@@ -56,7 +56,7 @@ export type StockItem = {
   low_stock_threshold: string; quantity: string;
   mode?: "availability" | "count"; status?: string; updatedAt?: number | null; updatedBy?: string | null;
   inventoryId?: string;
-  sku?: string; category_name?: string; min_stock?: number | null;
+  sku?: string; category_name?: string; min_stock?: number | null; level?: string | null;
 };
 
 

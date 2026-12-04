@@ -675,6 +675,108 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
     return json({ success: true, history: r.rows[0]?.r ?? [] });
   });
 
+  // Simpan massal dari halaman Hitung: satu panggilan untuk banyak bahan + level (full/low/out).
+  app.post("/api/manager/stock/batch", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    const b = (await c.req.json().catch(() => ({}))) as { items?: unknown };
+    const raw = Array.isArray(b.items) ? b.items : [];
+    if (!raw.length) return json({ success: false, error: "ITEMS_REQUIRED" }, 400);
+    if (raw.length > 400) return json({ success: false, error: "TOO_MANY" }, 400);
+    const items: Record<string, unknown>[] = [];
+    for (const entry of raw) {
+      const o = (entry ?? {}) as Record<string, unknown>;
+      const inventoryId = text(o.inventoryId, 80);
+      const mode = text(o.mode, 20);
+      if (!inventoryId || !["availability", "count"].includes(mode)) return json({ success: false, error: "INPUT_INVALID" }, 400);
+      const item: Record<string, unknown> = { inventoryId, mode, unit: text(o.unit, 10) || "pcs" };
+      if (text(o.note, 500)) item.note = text(o.note, 500);
+      if (mode === "count") {
+        const q = Number(o.quantity);
+        if (!Number.isInteger(q) || q < 0) return json({ success: false, error: "QUANTITY_INVALID" }, 400);
+        item.quantity = q;
+      } else {
+        const status = text(o.status, 20);
+        if (!["available", "out", "unknown"].includes(status)) return json({ success: false, error: "STATUS_INVALID" }, 400);
+        item.status = status;
+      }
+      const level = text(o.level, 10);
+      if (["full", "low", "out"].includes(level)) item.level = level;
+      items.push(item);
+    }
+    try {
+      const r = await pool.query(`SELECT public.manual_stock_batch_save($1::jsonb,$2,$3) AS r`, [JSON.stringify(items), m.userId, m.name]);
+      const saved = Number((r.rows[0]?.r as { saved?: number } | undefined)?.saved ?? 0);
+      await logChange({ id: m.userId, name: m.name, role: m.role }, "Aplikasi Manager", `Opname disimpan: ${saved} bahan`, "—", `${saved} bahan`);
+      return json({ success: true, ...(r.rows[0]?.r as object) });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "BATCH_SAVE_FAILED";
+      return json({ success: false, error: "BATCH_SAVE_FAILED", message: msg }, 409);
+    }
+  });
+
+  // Kandidat pembersihan bahan: tak ada di struk, mungkin kembar, dan arsip (dengan pemakaian resep).
+  app.get("/api/manager/stock/cleanup", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    if (m.role !== "supervisor" && m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    const r = await pool.query(`SELECT public.inventory_cleanup_candidates() AS r`);
+    return json({ success: true, ...(r.rows[0]?.r as object ?? { noReceipt: [], twins: [], archived: [] }) });
+  });
+
+  // Arsipkan bahan (Manager saja). Bahan yang dipakai resep otomatis ditolak.
+  app.post("/api/manager/stock/archive", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    if (m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    const b = (await c.req.json().catch(() => ({}))) as { ids?: unknown; reason?: unknown };
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => text(x, 80)).filter(Boolean);
+    if (!ids.length) return json({ success: false, error: "IDS_REQUIRED" }, 400);
+    try {
+      const r = await pool.query(`SELECT public.inventory_archive_set($1::jsonb,$2,$3) AS r`, [JSON.stringify(ids), text(b.reason, 120), m.name]);
+      const res = (r.rows[0]?.r ?? {}) as { archived?: number; locked?: number };
+      await logChange({ id: m.userId, name: m.name, role: m.role }, "Aplikasi Manager", `Arsipkan ${res.archived ?? 0} bahan${res.locked ? ` (${res.locked} dipakai resep, ditolak)` : ""}`, "aktif", "arsip");
+      return json({ success: true, ...res });
+    } catch (e) {
+      return json({ success: false, error: "ARCHIVE_FAILED", message: e instanceof Error ? e.message : "ARCHIVE_FAILED" }, 409);
+    }
+  });
+
+  app.post("/api/manager/stock/restore", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    if (m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    const b = (await c.req.json().catch(() => ({}))) as { ids?: unknown };
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => text(x, 80)).filter(Boolean);
+    if (!ids.length) return json({ success: false, error: "IDS_REQUIRED" }, 400);
+    try {
+      const r = await pool.query(`SELECT public.inventory_archive_restore($1::jsonb) AS r`, [JSON.stringify(ids)]);
+      const res = (r.rows[0]?.r ?? {}) as { restored?: number };
+      await logChange({ id: m.userId, name: m.name, role: m.role }, "Aplikasi Manager", `Pulihkan ${res.restored ?? 0} bahan`, "arsip", "aktif");
+      return json({ success: true, ...res });
+    } catch (e) {
+      return json({ success: false, error: "RESTORE_FAILED", message: e instanceof Error ? e.message : "RESTORE_FAILED" }, 409);
+    }
+  });
+
+  // Hapus permanen (Manager saja; wajib sudah diarsipkan dan tidak dipakai resep).
+  app.post("/api/manager/stock/delete", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    if (m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    const b = (await c.req.json().catch(() => ({}))) as { id?: unknown };
+    const id = text(b.id, 80);
+    if (!id) return json({ success: false, error: "ID_REQUIRED" }, 400);
+    try {
+      const r = await pool.query(`SELECT public.inventory_delete_permanent($1,$2) AS r`, [id, m.name]);
+      const res = (r.rows[0]?.r ?? {}) as { name?: string };
+      await logChange({ id: m.userId, name: m.name, role: m.role }, "Aplikasi Manager", `Hapus permanen bahan: ${res.name ?? id}`, "arsip", "dihapus");
+      return json({ success: true, ...res });
+    } catch (e) {
+      return json({ success: false, error: "DELETE_FAILED", message: e instanceof Error ? e.message : "DELETE_FAILED" }, 409);
+    }
+  });
+
   // ---------- team, leave approvals, payroll ----------
   app.get("/api/manager/team", async (c) => {
     const m = await member(c);
