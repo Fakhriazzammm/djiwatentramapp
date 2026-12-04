@@ -45,3 +45,10 @@ export async function restoreMaterial(inventoryId:string){return protectedStock(
 export async function deleteMaterial(inventoryId:string){return protectedStock('inventory_delete',{inventoryId});}
 export type ArchivedMaterial={id:string;name:string;sku:string;uses:number;reason:string|null;by:string|null};
 export async function fetchArchivedMaterials():Promise<ArchivedMaterial[]>{const {data,error}=await createClient().rpc('inventory_cleanup_candidates');if(error||!Array.isArray(data?.archived))throw new Error('Arsip bahan gagal dimuat');return data.archived;}
+export type StockRights={edit:boolean;remove:boolean};
+let rightsCache:{token:string;value:Promise<StockRights>}|null=null;
+export function fetchStockRights():Promise<StockRights>{
+ const token=typeof localStorage==='undefined'?'':localStorage.getItem('yumi_session_token')??'';
+ if(rightsCache?.token!==token){rightsCache={token,value:(protectedStock('inventory_edit_rights',{}) as Promise<StockRights>).catch(()=>{rightsCache=null;return {edit:false,remove:false};})};}
+ return rightsCache!.value;
+}

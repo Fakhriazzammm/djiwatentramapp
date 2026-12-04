@@ -604,11 +604,11 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
     }
   });
 
-  // Koreksi data bahan (Manager saja): nama, brand, satuan hitung, isi kemasan, sisa. Berlaku di semua app.
+  // Koreksi data bahan (Supervisor/Manager): nama, brand, satuan hitung, isi kemasan, sisa. Berlaku di semua app.
   app.post("/api/manager/stock/item", async (c) => {
     const m = await member(c);
     if ("res" in m) return m.res;
-    if (m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    if (m.role !== "supervisor" && m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
     const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const inventoryId = text(b.inventoryId, 80);
     if (!inventoryId) return json({ success: false, error: "INVENTORY_REQUIRED" }, 400);
@@ -705,6 +705,38 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
     }
   });
 
+  // Antrean "item struk → stok": logika sama dengan bot Telegram finance (RPC receipt_stock_*).
+  app.get("/api/manager/receipts", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    if (m.role !== "supervisor" && m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    const q = text(c.req.query("q"), 120);
+    const r = q
+      ? await pool.query(`SELECT public.receipt_stock_match($1, 8) AS r`, [q])
+      : await pool.query(`SELECT public.receipt_stock_queue(NULL, 40) AS r`);
+    return json({ success: true, ...(r.rows[0]?.r as object) });
+  });
+
+  app.post("/api/manager/receipts/action", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    if (m.role !== "supervisor" && m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    const b = (await c.req.json().catch(() => ({}))) as { linkId?: unknown; action?: unknown; input?: unknown };
+    const linkId = text(b.linkId, 80);
+    const action = text(b.action, 20);
+    if (!linkId || !["pick", "qty", "rename", "confirm", "ignore", "undo", "new_material"].includes(action)) return json({ success: false, error: "INPUT_INVALID" }, 400);
+    try {
+      const r = await pool.query(`SELECT public.receipt_stock_action($1,$2,$3::jsonb,$4,$5,true) AS r`,
+        [linkId, action, JSON.stringify(b.input && typeof b.input === "object" ? b.input : {}), m.userId, m.name]);
+      const item = r.rows[0]?.r as { rawName?: string; status?: string } | null;
+      if (action === "confirm" || action === "undo") await logChange({ id: m.userId, name: m.name, role: m.role }, "Aplikasi Manager", `${action === "confirm" ? "Stok dari struk" : "Urungkan struk"}: ${item?.rawName ?? linkId}`, "—", item?.status ?? "—");
+      return json({ success: true, item });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "RECEIPT_ACTION_FAILED";
+      return json({ success: false, error: "RECEIPT_ACTION_FAILED", message: msg }, 409);
+    }
+  });
+
   // Kandidat pembersihan bahan: tak ada di struk, mungkin kembar, dan arsip (dengan pemakaian resep).
   app.get("/api/manager/stock/cleanup", async (c) => {
     const m = await member(c);
@@ -718,7 +750,7 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
   app.post("/api/manager/stock/archive", async (c) => {
     const m = await member(c);
     if ("res" in m) return m.res;
-    if (m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    if (m.role !== "supervisor" && m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
     const b = (await c.req.json().catch(() => ({}))) as { ids?: unknown; reason?: unknown };
     const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => text(x, 80)).filter(Boolean);
     if (!ids.length) return json({ success: false, error: "IDS_REQUIRED" }, 400);
@@ -735,7 +767,7 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
   app.post("/api/manager/stock/restore", async (c) => {
     const m = await member(c);
     if ("res" in m) return m.res;
-    if (m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    if (m.role !== "supervisor" && m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
     const b = (await c.req.json().catch(() => ({}))) as { ids?: unknown };
     const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => text(x, 80)).filter(Boolean);
     if (!ids.length) return json({ success: false, error: "IDS_REQUIRED" }, 400);

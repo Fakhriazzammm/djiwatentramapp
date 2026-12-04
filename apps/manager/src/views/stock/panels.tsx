@@ -13,7 +13,7 @@ const TABS: { key: "struk" | "twins" | "all" | "archived"; label: string; hint: 
   { key: "all", label: "Semua bahan", hint: "Pilih manual bahan yang benar-benar tidak dipakai." },
   { key: "archived", label: "Arsip", hint: "Bisa dipulihkan kalau ternyata masih dipakai." },
 ];
-export function CleanupTab({ canEdit, onChanged }: { canEdit: boolean; onChanged: () => void }) {
+export function CleanupTab({ canEdit, canDelete, onChanged }: { canEdit: boolean; canDelete: boolean; onChanged: () => void }) {
   const [data, setData] = useState<Cleanup | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<"struk" | "twins" | "all" | "archived">("struk");
@@ -45,7 +45,7 @@ export function CleanupTab({ canEdit, onChanged }: { canEdit: boolean; onChanged
 
   return <>
     <KpiRow items={[{ v: data?.noReceipt.length ?? 0, l: "Tak ada di struk" }, { v: data?.twins.length ?? 0, l: "Mungkin kembar" }, { v: archived.length, l: "Di arsip" }, { v: (data?.noReceipt.length ?? 0) + (data?.twins.length ?? 0), l: "Kandidat bersih" }]} />
-    <Panel title="Bersihkan bahan" meta={canEdit ? "Manager" : "Hanya bisa dilihat"}>
+    <Panel title="Bersihkan bahan" meta={canDelete ? "Manager" : canEdit ? "Hapus permanen: Manager" : "Hanya bisa dilihat"}>
       <div className="op-tools">
         {TABS.map((t) => <button key={t.key} className={`chipb ${tab === t.key ? "on" : ""}`} onClick={() => { setTab(t.key); setSel(new Set()); }}>{t.label}</button>)}
         <input className="f" placeholder="Cari bahan…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 190, padding: "6px 10px", marginLeft: "auto" }} />
@@ -75,7 +75,7 @@ export function CleanupTab({ canEdit, onChanged }: { canEdit: boolean; onChanged
               <div className="op-name"><b>{x.name}</b><span>{x.sku || "—"} · dipakai {uses} resep{a && (x as ArchivedRow).reason ? ` · ${(x as ArchivedRow).reason}` : ""}</span></div>
               {uses > 0 ? <span className="tg w">Dipakai resep</span> : a ? <span style={{ display: "flex", gap: 4 }}>
                 <button className="btn s" disabled={!canEdit || busy} onClick={(e) => { e.stopPropagation(); void run(() => restoreItems([x.id]), `${x.name} dipulihkan`); }}>Pulihkan</button>
-                <button className="btn s r" disabled={!canEdit || busy} onClick={(e) => { e.stopPropagation(); setConfirm({ kind: "delete", rows: [{ id: x.id, name: x.name, uses }] }); }}>Hapus</button>
+                <button className="btn s r" disabled={!canDelete || busy} onClick={(e) => { e.stopPropagation(); setConfirm({ kind: "delete", rows: [{ id: x.id, name: x.name, uses }] }); }}>Hapus</button>
               </span> : <span className="tg">{tab === "struk" ? "Tak ada di struk" : ""}</span>}
             </div>;
           })}

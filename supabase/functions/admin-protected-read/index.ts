@@ -190,6 +190,14 @@ function itemsArg(value: unknown): Json {
 	return value as Json;
 }
 const requireAdmin = (token: string, permission: string) => requireStaff(token, permission);
+// Edit/arsip bahan: Owner, Admin, Manager, Supervisor. Hapus permanen: tanpa Supervisor.
+const STOCK_DELETE_ROLES = new Set(["owner", "admin", "manager"]);
+const STOCK_EDIT_ROLES = new Set([...STOCK_DELETE_ROLES, "supervisor", "supervisor / purchasing"]);
+async function requireStockRole(token: string, roles: Set<string>) {
+	const actor = await requireStaff(token);
+	if (!roles.has(actor.roleName)) throw Object.assign(new Error(roles === STOCK_DELETE_ROLES ? "Hapus permanen hanya Owner, Admin, atau Manager" : "Hanya Owner, Admin, Manager, atau Supervisor"), { status: 403 });
+	return actor;
+}
 
 Deno.serve(async (req) => {
 	if (req.method === "OPTIONS") return response({ ok: true });
@@ -234,8 +242,12 @@ Deno.serve(async (req) => {
 			});
 			return response({ success: true, data });
 		}
+		if (body.action === "inventory_edit_rights") {
+			const actor = await requireStaff(token);
+			return response({ success: true, data: { edit: STOCK_EDIT_ROLES.has(actor.roleName), remove: STOCK_DELETE_ROLES.has(actor.roleName) } });
+		}
 		if (body.action === "inventory_item_update") {
-			const actor = await requireAdmin(token, "inventory:manage");
+			const actor = await requireStockRole(token, STOCK_EDIT_ROLES);
 			const data = await restRpc("inventory_item_update", {
 				p_input: sanitizeRpcArgs(body.input),
 				p_actor_id: actor.userId,
@@ -244,7 +256,7 @@ Deno.serve(async (req) => {
 			return response({ success: true, data });
 		}
 		if (body.action === "inventory_archive" || body.action === "inventory_restore") {
-			const actor = await requireAdmin(token, "inventory:manage");
+			const actor = await requireStockRole(token, STOCK_EDIT_ROLES);
 			const ids = (Array.isArray(body.ids) ? body.ids : []).map((id) => String(id).slice(0, 128)).filter(Boolean).slice(0, 200);
 			if (!ids.length) return fail("INVALID_ARGUMENT", "Bahan belum dipilih", 400);
 			const data = body.action === "inventory_archive"
@@ -253,7 +265,7 @@ Deno.serve(async (req) => {
 			return response({ success: true, data });
 		}
 		if (body.action === "inventory_delete") {
-			const actor = await requireAdmin(token, "inventory:manage");
+			const actor = await requireStockRole(token, STOCK_DELETE_ROLES);
 			const data = await restRpc("inventory_delete_permanent", { p_id: String(body.inventoryId ?? "").slice(0, 128), p_actor_name: actor.userName });
 			return response({ success: true, data });
 		}

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { archiveMaterial, deleteMaterial, fetchArchivedMaterials, fetchManualStock, restoreMaterial, updateMaterial, type ArchivedMaterial, type ManualStockItem, type MaterialPatch } from "../../lib/manual-stock";
+import { useEffect, useState } from "react";
+import { archiveMaterial, deleteMaterial, fetchArchivedMaterials, fetchManualStock, fetchStockRights, restoreMaterial, updateMaterial, type ArchivedMaterial, type ManualStockItem, type MaterialPatch, type StockRights } from "../../lib/manual-stock";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { MANUAL_STOCK_UNITS } from "./manual-stock-draft";
@@ -7,11 +7,17 @@ import { convertQty, PACK_UNITS } from "./material-model";
 
 const REASONS = ["Sudah tidak dipakai", "Data ganda", "Menu dihentikan", "Salah input"];
 const message = (e: unknown) => (e instanceof Error ? e.message : "Permintaan gagal. Silakan coba lagi.");
+function useStockRights(): StockRights {
+	const [rights, setRights] = useState<StockRights>({ edit: false, remove: false });
+	useEffect(() => { let on = true; void fetchStockRights().then((r) => { if (on) setRights(r); }); return () => { on = false; }; }, []);
+	return rights;
+}
 const field = "h-11 min-w-0 flex-1 border border-[#e4e4e8] bg-white px-2 text-base text-[#111114]";
 
 export function MaterialEditButton({ inventoryId, name, onChanged }: { inventoryId: string; name: string; onChanged: () => void }) {
 	const [item, setItem] = useState<ManualStockItem | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const rights = useStockRights();
 	const open = async () => {
 		setError(null);
 		try {
@@ -20,6 +26,7 @@ export function MaterialEditButton({ inventoryId, name, onChanged }: { inventory
 			setItem(found);
 		} catch (e) { setError(message(e)); }
 	};
+	if (!rights.edit) return null;
 	return <>
 		<button type="button" className="min-h-9 px-1 text-xs font-medium text-[#1a5dc6] underline" aria-label={`Ubah data ${name}`} onClick={() => void open()}>Ubah</button>
 		{error && <span role="alert" className="text-xs text-destructive">{error}</span>}
@@ -79,11 +86,13 @@ function Dialog({ item, onClose, onDone }: { item: ManualStockItem; onClose: () 
 
 /** Arsip bahan: pulihkan, atau hapus permanen dengan konfirmasi kedua. */
 export function ArchivedMaterials({ onChanged }: { onChanged: () => void }) {
+	const rights = useStockRights();
 	const [rows, setRows] = useState<ArchivedMaterial[] | null>(null);
 	const [sure, setSure] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const load = async () => { try { setRows(await fetchArchivedMaterials()); } catch (e) { setError(message(e)); } };
 	const run = async (fn: () => Promise<unknown>) => { setError(null); try { await fn(); setSure(null); await load(); onChanged(); } catch (e) { setError(message(e)); } };
+	if (!rights.edit) return null;
 	return <details className="border border-[#e4e4e8] bg-white p-3 text-sm" onToggle={(e) => { if (e.currentTarget.open) void load(); }}>
 		<summary className="cursor-pointer font-medium">Arsip bahan yang dihapus</summary>
 		{error && <p role="alert" className="mt-2 text-destructive">{error}</p>}
@@ -91,7 +100,7 @@ export function ArchivedMaterials({ onChanged }: { onChanged: () => void }) {
 		<ul className="mt-2 divide-y">{rows?.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
 			<span className="min-w-0">{r.name}<span className="block text-xs text-muted-foreground">{r.sku} {r.reason ? `· ${r.reason}` : ""}</span></span>
 			<span className="flex gap-2"><Button type="button" variant="outline" className="rounded-none" onClick={() => void run(() => restoreMaterial(r.id))}>Pulihkan</Button>
-				<Button type="button" variant="outline" className="rounded-none text-[#b42318]" onClick={() => sure === r.id ? void run(() => deleteMaterial(r.id)) : setSure(r.id)}>{sure === r.id ? "Ya, hapus selamanya" : "Hapus permanen"}</Button></span>
+				{rights.remove && <Button type="button" variant="outline" className="rounded-none text-[#b42318]" onClick={() => sure === r.id ? void run(() => deleteMaterial(r.id)) : setSure(r.id)}>{sure === r.id ? "Ya, hapus selamanya" : "Hapus permanen"}</Button>}</span>
 		</li>)}</ul>
 	</details>;
 }

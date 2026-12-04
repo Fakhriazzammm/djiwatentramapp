@@ -78,6 +78,7 @@ from item_normalization import expand_item_alias, normalize_unit, load_aliases_f
 from db_categories import build_resolver
 from analyzer import TransactionAnalyzer
 from local_ocr import local_vision_json
+import stock_review
 from receipt_inventory_adapter import ReceiptInventoryAdapter, ReceiptItemCandidate, ReceiptPersistenceInput, classify_receipt_items
 from receipt_inventory_adapter import stable_id
 from rescan_receipts_with_ai import compact_prompt, image_uri, missing_fields
@@ -1443,15 +1444,6 @@ async def _handle_edit_item_text(update: Update, context: ContextTypes.DEFAULT_T
             old_name = item.get("name", "")
             item["name"] = value
             changed.append(f"nama → {value}")
-            # Auto-learn alias: OCR name → corrected nama
-            if value and old_name and value.lower() != old_name.lower():
-                try:
-                    inv_list = await inventory.get_all_inventory()
-                    m, s = await inventory.fuzzy_match_item(value, inv_list)
-                    if m and s >= MIN_SCORE_AUTO:
-                        asyncio.ensure_future(inventory.add_alias(m["_id"], old_name))
-                except Exception:
-                    pass
         elif field == "qty":
             try:
                 item["qty"] = float(value.replace(",", "."))
@@ -1826,12 +1818,6 @@ async def _handle_receipt_callback(update: Update, context: ContextTypes.DEFAULT
                 )
                 for index, item in enumerate(items)
             )
-            if tx_type == "expense":
-                try:
-                    load_aliases_from_db(await inventory.get_all_inventory_aliases())
-                    receipt_items = await classify_receipt_items(items, inventory, await inventory.get_all_inventory())
-                except Exception as exc:
-                    logger.warning("Receipt matching unavailable; saving raw items for review: %s", exc)
             await receipt_inventory.persist(ReceiptPersistenceInput(
                 financial_transaction_source_id=source_id,
                 receipt_image_url=receipt.get("receipt_image_url") or None,
@@ -1890,8 +1876,10 @@ async def _handle_receipt_callback(update: Update, context: ContextTypes.DEFAULT
     else:
         lines.append(f"⚠️ Gagal: {tx_result.get('error', '?')}")
 
-    # ── Restok inventory ────────────────────────────────────────
-    if items and tx_type == "expense":
+    # ── Stok ────────────────────────────────────────────────────
+    # Mode manual: item masuk antrean konfirmasi (stock_review), tidak ada penambahan otomatis.
+    integrated_stock = bool(items) and tx_type == "expense" and await inventory.integrated_stock_enabled()
+    if integrated_stock:
         inventory_list = await inventory.get_all_inventory()
         integrated_stock = await inventory.integrated_stock_enabled()
         restok_lines = []
@@ -1948,15 +1936,15 @@ async def _handle_receipt_callback(update: Update, context: ContextTypes.DEFAULT
             lines.append("📦 Inventory Update:")
             lines.extend(restok_lines)
 
-        # Sinkronisasi stok menu setelah restock
-        if integrated_stock:
-            try:
-                await inventory.sync_all_menu_stocks()
-            except Exception as e:
-                logger.warning("Menu stock sync failed after OCR restock: %s", e)
+        try:
+            await inventory.sync_all_menu_stocks()
+        except Exception as e:
+            logger.warning("Menu stock sync failed after OCR restock: %s", e)
 
     await query.edit_message_text("\n".join(lines), reply_markup=_finance_keyboard())
     _save_pending()
+    if source_id and tx_type == "expense" and not integrated_stock:
+        await stock_review.send_queue(query.message, source_id)
     return True
 
 
@@ -2607,6 +2595,10 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if emp:
         context.user_data["emp"] = emp
 
+    # Jawaban atas pertanyaan konfirmasi stok
+    if await stock_review.handle_text(update, context, emp):
+        return
+
     # Pending edit replies are plain text in the group, so accept them without
     # requiring @mention/reply to the bot.
     user_id = update.effective_user.id if update.effective_user else None
@@ -2880,6 +2872,10 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle semua callback dari inline keyboard."""
     query = update.callback_query
+
+    if query.data.startswith("sr:"):
+        await stock_review.handle_callback(update, context, await _require_employee(update))
+        return
 
     # Handle receipt confirmation callbacks (struk)
     if query.data.startswith("receipt_"):
@@ -3816,9 +3812,10 @@ async def _handle_bulk_callback(update: Update, context: ContextTypes.DEFAULT_TY
             else:
                 failed += 1
 
-            # Restok inventory untuk expense
+            # Stok dari struk expense
             if tx_type == "expense" and tx_result.get("success"):
                 await _restok_bulk_items(ri)
+                await _queue_bulk_stock(query, ri, tx_result.get("sourceId", ""))
 
             # ── Accounting dual-write untuk expense ────────────
             if tx_type == "expense" and tx_result.get("success"):
@@ -3872,6 +3869,24 @@ async def _handle_bulk_callback(update: Update, context: ContextTypes.DEFAULT_TY
         return
 
 
+async def cmd_stok(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await stock_review.cmd_stok(update, context, await _require_employee(update))
+
+
+async def cmd_cekstruk(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await stock_review.cmd_cekstruk(update, context, await _require_employee(update))
+
+
+async def _post_init(app):
+    await _start_http_server(app)
+    chat_id = os.getenv("FINANCE_GROUP_ID", "").strip()
+    if chat_id:
+        state = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".stock_summary.json")
+        # Bukan app.create_task: tugas tanpa akhir tidak boleh menahan shutdown.
+        app.bot_data["stock_summary"] = asyncio.get_running_loop().create_task(
+            stock_review.daily_summary_loop(app.bot, chat_id, state))
+
+
 async def _restok_bulk_items(receipt: dict):
     """Auto-restok inventory dari satu struk bulk expense."""
     items = receipt.get("items", [])
@@ -3900,6 +3915,38 @@ async def _restok_bulk_items(receipt: dict):
                 )
     except Exception as e:
         logger.warning(f"Bulk restok partial error: {e}")
+
+
+async def _queue_bulk_stock(query, receipt: dict, source_id: str):
+    """Struk dari album juga masuk antrean konfirmasi stok."""
+    items = receipt.get("items", [])
+    if not source_id or not items or await inventory.integrated_stock_enabled():
+        return
+    try:
+        await receipt_inventory.persist(ReceiptPersistenceInput(
+            financial_transaction_source_id=source_id,
+            receipt_image_url=receipt.get("receipt_image_url") or None,
+            merchant_name=receipt.get("merchant") or None,
+            receipt_total=float(receipt.get("total") or 0),
+            ocr_status="parsed",
+            ocr_raw={"traceId": receipt.get("scan_id", "")},
+            items=tuple(
+                ReceiptItemCandidate(
+                    item_key=str(item.get("ocr_item_id") or index),
+                    raw_name=str(item.get("raw_name") or item.get("name") or ""),
+                    normalized_name=item.get("name") or None,
+                    quantity=float(item.get("qty") or 0),
+                    unit=item.get("unit") or None,
+                    unit_price=float(item.get("price") or 0),
+                    line_total=float(item.get("subtotal") or ((item.get("qty") or 1) * (item.get("price") or 0))),
+                    raw=item,
+                )
+                for index, item in enumerate(items)
+            ),
+        ))
+    except Exception as exc:
+        logger.warning("Bulk receipt projection failed for %s: %s", source_id, exc)
+    await stock_review.send_queue(query.message, source_id)
 
 
 async def _display_bulk_select(query, bulk_id: str, receipts: list[dict]):
@@ -4097,6 +4144,7 @@ async def _handle_bulkitem_callback(update: Update, context: ContextTypes.DEFAUL
         state["processed"][idx] = action
         if tx_result.get("success") and action == "expense":
             await _restok_bulk_items(ri)
+            await _queue_bulk_stock(query, ri, tx_result.get("sourceId", ""))
 
         # ── Accounting dual-write untuk expense ────────────
         if tx_result.get("success") and action == "expense":
@@ -4773,7 +4821,7 @@ def main():
     _load_pending()
     logger.info("Loaded %d receipt(s) and %d action(s) from pending sessions", len(_receipt_pending), len(_pending_actions))
 
-    app = Application.builder().token(BOT_TOKEN).post_init(_start_http_server).build()
+    app = Application.builder().token(BOT_TOKEN).post_init(_post_init).build()
 
     # Commands
     app.add_handler(CommandHandler("start", cmd_start))
@@ -4783,6 +4831,8 @@ def main():
     app.add_handler(CommandHandler("hermes_scope", cmd_hermes_scope))
     app.add_handler(CommandHandler("hermes_test", cmd_hermes_test))
     app.add_handler(CommandHandler("daftar", cmd_daftar))
+    app.add_handler(CommandHandler("stok", cmd_stok))
+    app.add_handler(CommandHandler("cekstruk", cmd_cekstruk))
     app.add_handler(CommandHandler("hapus_struk", cmd_hapus_struk))
     app.add_handler(CommandHandler("hapus_konfirmasi", cmd_hapus_konfirmasi))
 

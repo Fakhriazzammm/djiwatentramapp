@@ -5,14 +5,15 @@ import { Empty, Panel, Tabs, wib } from "../../ui";
 import { AREAS, FILTERS, areaOf, filterItems, groupByCat, isCount, isOn, stateOf, toggled, withQty, type FilterKey, type StockState } from "./model";
 import { CleanupTab } from "./panels";
 import { EditSheet } from "./edit";
+import { ReceiptsTab } from "./receipts";
 import { saveStock } from "./api";
 
 type LogRow = { id: number; at: string; actor_name: string | null; source_app: string; what: string; from_value: string | null; to_value: string | null };
-type TabKey = "hitung" | "hapus" | "riwayat";
+type TabKey = "hitung" | "struk" | "hapus" | "riwayat";
 const apply = (i: StockItem, s: StockState): StockItem => ({ ...i, mode: s.mode, status: s.status, quantity: s.quantity === null ? "0" : String(s.quantity) });
 
 export function StockView({ role }: { role: Role }) {
-  const canEdit = role === "manager";
+  const canEdit = role === "manager" || role === "supervisor";
   const [items, setItems] = useState<StockItem[] | null>(null);
   const [log, setLog] = useState<LogRow[]>([]);
   const [tab, setTab] = useState<TabKey>("hitung");
@@ -87,7 +88,7 @@ export function StockView({ role }: { role: Role }) {
   return (
     <div className="fin">
       <div className="ph" style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: "var(--r)", padding: "8px 10px", gap: 8, flexWrap: "wrap" }}>
-        <Tabs items={[["hitung", "Hitung"], ["hapus", "Hapus"], ["riwayat", "Riwayat"]]} value={tab} onChange={setTab} style={{ margin: 0 }} />
+        <Tabs items={[["hitung", "Hitung"], ["struk", "Struk"], ["hapus", "Hapus"], ["riwayat", "Riwayat"]]} value={tab} onChange={setTab} style={{ margin: 0 }} />
         <span className="hl" />
         <span className="meta" role="status">{status}</span>
       </div>
@@ -107,7 +108,8 @@ export function StockView({ role }: { role: Role }) {
         ))}
       </Panel>}
 
-      {tab === "hapus" && <CleanupTab canEdit={canEdit} onChanged={() => void load()} />}
+      {tab === "struk" && <ReceiptsTab onChanged={() => void load()} />}
+      {tab === "hapus" && <CleanupTab canEdit={canEdit} canDelete={role === "manager"} onChanged={() => void load()} />}
       {tab === "riwayat" && <Panel title="Riwayat perubahan">
         {log.length === 0 && <Empty>BELUM ADA PERUBAHAN</Empty>}
         {log.map((l) => <div key={l.id} className="op-row"><div className="op-name"><b style={{ whiteSpace: "normal" }}>{l.what}</b><span>{wib(l.at)} · {l.actor_name ?? "—"} · {l.source_app}</span></div></div>)}

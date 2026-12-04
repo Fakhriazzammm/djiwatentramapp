@@ -337,3 +337,4 @@ label{display:block;font:500 10px var(--mono);letter-spacing:.08em;text-transfor
 .op-toast{position:sticky;bottom:8px;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:99px;padding:10px 16px;font:500 12.5px var(--sans)}.op-toast span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-toast button{border:0;background:none;color:#fff;font:700 12.5px var(--sans);text-decoration:underline}
 .op-fl{display:grid;gap:4px;margin:0;font:500 11px var(--mono);color:var(--muted)}.op-fl .f{margin:0;font-size:16px}
 .op-line{display:flex;align-items:center;gap:6px}.op-line .f{flex:1;min-width:0}
+.op-rc{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}.op-rc .op-tools{margin:0}.op-rc .op-num{width:88px;flex:0 0 auto}.op-rc .op-name b{white-space:normal}

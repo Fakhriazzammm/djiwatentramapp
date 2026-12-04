@@ -215,6 +215,16 @@ class InventoryManager:
 
     async def check_stock(self, item_name: str | None = None) -> str:
         """Cek status stok. Jika nama diberikan, cek spesifik."""
+        if not await self.integrated_stock_enabled():
+            # Mode manual: angka yang benar ada di stok manual yang sama dengan aplikasi.
+            import stock_review
+            try:
+                if item_name:
+                    return await stock_review.lookup_text(item_name)
+                return await stock_review.summary_text() or "📦 Tidak ada bahan habis. Cari: /stok kentang"
+            except Exception as exc:
+                logger.warning("Manual stock lookup failed: %s", exc)
+                return "⚠️ Data stok belum bisa dimuat."
         rows = await self._fetch(
             "pos_inventory",
             "select=ingredientName,quantity,lowStockThreshold,unit&order=ingredientName.asc&limit=200",
