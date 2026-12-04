@@ -34,30 +34,30 @@ export function Combo({ label, value, options, emptyLabel, lower, onChange, onSa
     try { await onSave(from, to); after(); } catch (e) { setError((e as Error).message || "Belum tersimpan"); }
     setBusy(false);
   };
-  return <div className="cb">
-    <button type="button" className={`cb-btn ${open ? "open" : ""}`} aria-label={label} aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
-      <span className={value ? "" : "ph0"}>{value || emptyLabel || "Pilih"}</span>
+  return <div className="opsel">
+    <button type="button" className={`opsel-btn ${open ? "open" : ""}`} aria-label={label} aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+      <span className={value ? "" : "opsel-empty"}>{value || emptyLabel || "Pilih"}</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
     </button>
-    {open && <div className="cb-pop">
-      <input className="cb-q" aria-label={`Cari ${label}`} placeholder="Cari atau tulis baru" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <div className="cb-list">
-        {emptyLabel && !q && <div className="cb-row"><button type="button" className="cb-pick ph0" onClick={() => pick("")}>{emptyLabel}</button></div>}
-        {shown.map((o) => <div key={o.value} className={`cb-row ${value === o.value ? "on" : ""}`}>
+    {open && <div className="opsel-pop">
+      <input className="opsel-q" aria-label={`Cari ${label}`} placeholder="Cari atau tulis baru" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="opsel-list">
+        {emptyLabel && !q && <div className="opsel-row"><button type="button" className="opsel-pick opsel-empty" onClick={() => pick("")}>{emptyLabel}</button></div>}
+        {shown.map((o) => <div key={o.value} className={`opsel-row ${value === o.value ? "on" : ""}`}>
           {editing?.from === o.value ? <>
-            <input className="cb-q" aria-label={`Nama baru ${o.value}`} value={editing.to} onChange={(e) => setEditing({ from: o.value, to: e.target.value })} />
-            <button type="button" className="cb-act" disabled={busy || !clean(editing.to)} onClick={() => void save(o.value, clean(editing.to), () => { if (value === o.value) onChange(clean(editing.to)); setEditing(null); })}>Simpan</button>
-            {o.count === 0 && <button type="button" className="cb-act r" disabled={busy} onClick={() => void save(o.value, "", () => { if (value === o.value) onChange(""); setEditing(null); })}>Hapus</button>}
-            <button type="button" className="cb-act" aria-label="Batal" onClick={() => setEditing(null)}>✕</button>
+            <input className="opsel-q" aria-label={`Nama baru ${o.value}`} value={editing.to} onChange={(e) => setEditing({ from: o.value, to: e.target.value })} />
+            <button type="button" className="opsel-act" disabled={busy || !clean(editing.to)} onClick={() => void save(o.value, clean(editing.to), () => { if (value === o.value) onChange(clean(editing.to)); setEditing(null); })}>Simpan</button>
+            {o.count === 0 && <button type="button" className="opsel-act r" disabled={busy} onClick={() => void save(o.value, "", () => { if (value === o.value) onChange(""); setEditing(null); })}>Hapus</button>}
+            <button type="button" className="opsel-act" aria-label="Batal" onClick={() => setEditing(null)}>✕</button>
           </> : <>
-            <button type="button" className="cb-pick" onClick={() => pick(o.value)}><span>{o.value}</span><small>{value === o.value ? "✓ dipilih" : `${o.count} bahan`}</small></button>
-            {!o.builtin && <button type="button" className="cb-act" onClick={() => setEditing({ from: o.value, to: o.value })}>Ubah</button>}
+            <button type="button" className="opsel-pick" onClick={() => pick(o.value)}><span>{o.value}</span><small>{value === o.value ? "✓ dipilih" : `${o.count} bahan`}</small></button>
+            {!o.builtin && <button type="button" className="opsel-act" onClick={() => setEditing({ from: o.value, to: o.value })}>Ubah</button>}
           </>}
         </div>)}
-        {!shown.length && <div className="cb-none">Belum ada. Tambahkan di bawah.</div>}
+        {!shown.length && <div className="opsel-none">Belum ada. Tambahkan di bawah.</div>}
       </div>
-      {q && !exact && <button type="button" className="cb-add" disabled={busy} onClick={() => void save(null, q, () => pick(q))}>+ Tambah “{q}”</button>}
-      {error && <div className="cb-err" role="alert">{error}</div>}
+      {q && !exact && <button type="button" className="opsel-add" disabled={busy} onClick={() => void save(null, q, () => pick(q))}>+ Tambah “{q}”</button>}
+      {error && <div className="opsel-err" role="alert">{error}</div>}
     </div>}
   </div>;
 }
