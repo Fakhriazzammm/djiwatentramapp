@@ -3,6 +3,22 @@
 @import "@djiwaapps/web-shared/theme.css";
 
 /*
+ * Kiosk POS: matikan zoom (pinch, double-tap, dan text auto-resize).
+ * `touch-action: pan-x pan-y` tetap mengizinkan scroll tetapi menolak
+ * pinch-zoom & double-tap-zoom; viewport meta handle sisanya.
+ */
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	touch-action: pan-x pan-y;
+}
+
+body {
+	touch-action: pan-x pan-y;
+	overscroll-behavior: none;
+}
+
+/*
  * POS form fields: no yellow or blue on focus, text, browser autofill, or
  * native checkbox/radio/range. Unlayered rules here win over Tailwind's
  * layered focus:* utilities. No focus outline or ring on inputs.

@@ -15,6 +15,31 @@ import { installNumberInputBehavior } from "@djiwaapps/web-shared";
 // Set up Router instance
 
 installNumberInputBehavior();
+
+// Kiosk POS: blokir zoom — pinch (gesture iOS Safari), Ctrl+wheel (desktop),
+// dan multi-touch touchmove. Single-finger scroll tetap normal.
+function installZoomLock() {
+	if (typeof document === "undefined") return;
+	const block = (event: Event) => event.preventDefault();
+	for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+		document.addEventListener(type, block, { passive: false });
+	}
+	document.addEventListener(
+		"wheel",
+		(event) => {
+			if (event.ctrlKey) event.preventDefault();
+		},
+		{ passive: false },
+	);
+	document.addEventListener(
+		"touchmove",
+		(event) => {
+			if (event.touches.length > 1) event.preventDefault();
+		},
+		{ passive: false },
+	);
+}
+installZoomLock();
 const router = createRouter({
 	routeTree,
 	defaultPreload: "intent",
