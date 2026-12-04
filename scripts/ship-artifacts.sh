@@ -30,7 +30,9 @@ SHA="$(git -C "$REPO" rev-parse "origin/$BRANCH")"
 echo "build commit $SHA"
 
 WORK="$(mktemp -d)"
-trap 'git -C "$REPO" worktree remove --force "$WORK/src" >/dev/null 2>&1 || true; rm -rf "$WORK"' EXIT
+# Worktree sementara ini milik skrip sendiri (detached, tidak pernah berisi kerja pengguna): hapus tanpa --force;
+# sisa file build (node_modules/dist/.env) dibuang lewat rm -rf pada $WORK, lalu metadata worktree di-prune.
+trap 'git -C "$REPO" worktree remove "$WORK/src" >/dev/null 2>&1 || true; rm -rf "$WORK"; git -C "$REPO" worktree prune >/dev/null 2>&1 || true' EXIT
 git -C "$REPO" worktree add --detach --quiet "$WORK/src" "$SHA"
 cd "$WORK/src"
 bun install --frozen-lockfile
