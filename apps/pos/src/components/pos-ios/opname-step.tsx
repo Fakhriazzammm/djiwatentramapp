@@ -67,7 +67,7 @@ export function OpnameStep({ opname }: { opname: OpnameController }) {
 						return (
 							<GateRow key={row.inventoryId} todo={todo} index={index}>
 								<div className="min-w-0">
-									<p className="truncate text-[13.5px] font-semibold">{row.name}</p>{stockMeta.get(row.inventoryId) && <p className="truncate text-[10.5px] text-muted-foreground"><span className="font-mono">{stockMeta.get(row.inventoryId)!.sku}</span> · {stockMeta.get(row.inventoryId)!.categoryName}</p>}
+									<p className="truncate text-[13.5px] font-semibold">{row.brand ? <span className="mr-1.5 rounded-[6px] bg-muted px-1.5 py-0.5 text-[10.5px] font-bold">{row.brand}</span> : null}{row.name}</p>{stockMeta.get(row.inventoryId) && <p className="truncate text-[10.5px] text-muted-foreground"><span className="font-mono">{stockMeta.get(row.inventoryId)!.sku}</span> · {stockMeta.get(row.inventoryId)!.categoryName}</p>}
 									<p className="text-[11.5px] text-muted-foreground">{last}</p>
 									<AnimatePresence initial={false}>
 										{isFlag && variance !== null ? <motion.span key="flag" initial={{ opacity: 0, scale: 0.85, height: 0 }} animate={{ opacity: 1, scale: 1, height: "auto" }} exit={{ opacity: 0, scale: 0.85, height: 0 }} transition={IOS_SPRING} className="mt-0.5 inline-block rounded-[7px] bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-700">Selisih {Math.round(variance * 100)}%</motion.span> : null}

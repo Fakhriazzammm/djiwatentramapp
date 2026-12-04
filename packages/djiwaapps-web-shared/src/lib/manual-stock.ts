@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from './client';
 export type StockMode='manual'|'integrated';
 export type ManualStockValue={mode:'availability'|'count';status:'available'|'out'|'unknown';quantity:number|null;unit:string};
-export type ManualStockItem=ManualStockValue&{inventoryId:string;name:string;updatedAt:number|null;updatedBy:string|null};
+export type ManualStockItem=ManualStockValue&{inventoryId:string;name:string;brand?:string|null;packUnit?:string|null;packSize?:number|null;updatedAt:number|null;updatedBy:string|null};
 export type ManualStockHistory={id:string;at:number;actorName:string|null;note:string|null;before:ManualStockValue|null;after:ManualStockValue};
 let cached:{mode:StockMode;at:number}|null=null;
 let pending:Promise<StockMode>|null=null;
@@ -31,8 +31,17 @@ export async function fetchManualStockHistory(inventoryId:string):Promise<Manual
 export async function createManualStockMaterial(name:string,unit:string){return protectedStock('manual_stock_create',{name,unit});}
 
 /** Bahan yang dihitung kasir saat tutup shift, lengkap dengan catatan stok terakhir. */
-export type ShiftOpnameMaterial=ManualStockValue&{inventoryId:string;name:string;group:'bar'|'kitchen'|null;updatedAt:number|null};
+export type ShiftOpnameMaterial=ManualStockValue&{inventoryId:string;name:string;brand?:string|null;group:'bar'|'kitchen'|null;updatedAt:number|null};
 export type ShiftOpnameSubmitItem={inventoryId:string;name:string;mode:ManualStockValue['mode'];status:'available'|'out';quantity:number|null;previousQuantity:number|null;unit:string;flagged:boolean;note?:string};
 export async function fetchShiftOpnameItems():Promise<ShiftOpnameMaterial[]>{const {data,error}=await createClient().rpc('shift_opname_items');if(error||!Array.isArray(data))throw new Error('Daftar bahan opname gagal dimuat');return data;}
 export async function submitShiftOpname(items:ShiftOpnameSubmitItem[],shiftSourceId:string){return protectedStock('shift_opname_submit',{items,shiftSourceId}) as Promise<{saved:number;out:number;flagged:number}>;}
 export async function recordShiftMenuCheck(items:{productId:string;name:string;available:boolean;previous:boolean}[],shiftSourceId:string){return protectedStock('shift_menu_check_record',{items,shiftSourceId}) as Promise<{total:number;out:number}>;}
+
+/** Koreksi data bahan (nama, brand, satuan hitung, isi kemasan, sisa). Berlaku di semua app. */
+export type MaterialPatch={inventoryId:string;name?:string;brand?:string;unit?:string;packUnit?:string;packSize?:number|null;quantity?:number};
+export async function updateMaterial(input:MaterialPatch){return protectedStock('inventory_item_update',{input});}
+export async function archiveMaterial(inventoryId:string,reason:string){return protectedStock('inventory_archive',{ids:[inventoryId],reason}) as Promise<{archived:number;locked:number}>;}
+export async function restoreMaterial(inventoryId:string){return protectedStock('inventory_restore',{ids:[inventoryId]});}
+export async function deleteMaterial(inventoryId:string){return protectedStock('inventory_delete',{inventoryId});}
+export type ArchivedMaterial={id:string;name:string;sku:string;uses:number;reason:string|null;by:string|null};
+export async function fetchArchivedMaterials():Promise<ArchivedMaterial[]>{const {data,error}=await createClient().rpc('inventory_cleanup_candidates');if(error||!Array.isArray(data?.archived))throw new Error('Arsip bahan gagal dimuat');return data.archived;}

@@ -556,7 +556,8 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
       );
       for (const row of k.rows) skuById.set(String(row.id), { sku: row.sku, category_name: row.category_name, min_stock: row.min_stock });
     } catch { /* belum dimigrasi */ }
-    const items = inv.rows.map((r) => ({
+    // Bahan terarsip tidak ada di snapshot, jadi tidak ditampilkan.
+    const items = inv.rows.filter((r) => byId.has(r.source_id as string)).map((r) => ({
       ...r,
       ...(skuById.get(r.source_id as string) ?? {}),
       ...(byId.get(r.source_id as string) ?? { mode: "availability", status: "unknown", quantity: null, unit: r.operational_unit || "pcs" }),
@@ -603,37 +604,26 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
     }
   });
 
-  app.post("/api/manager/stock/conversion", async (c) => {
+  // Koreksi data bahan (Manager saja): nama, brand, satuan hitung, isi kemasan, sisa. Berlaku di semua app.
+  app.post("/api/manager/stock/item", async (c) => {
     const m = await member(c);
     if ("res" in m) return m.res;
+    if (m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
     const b = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
-    const id = text(b.inventoryId, 80);
-    if (!id) return json({ success: false, error: "INVENTORY_REQUIRED" }, 400);
-    const blank = (v: unknown) => v === null || v === undefined || v === "";
-    const factor = blank(b.contentToBaseFactor) ? null : Number(b.contentToBaseFactor);
-    if (factor !== null && (!Number.isFinite(factor) || factor <= 0)) return json({ success: false, error: "FACTOR_INVALID" }, 400);
-    const packQty = blank(b.packNetQuantity) ? null : Number(b.packNetQuantity);
-    if (packQty !== null && (!Number.isFinite(packQty) || packQty <= 0)) return json({ success: false, error: "PACK_QTY_INVALID" }, 400);
+    const inventoryId = text(b.inventoryId, 80);
+    if (!inventoryId) return json({ success: false, error: "INVENTORY_REQUIRED" }, 400);
+    const input: Record<string, unknown> = { inventoryId };
+    for (const k of ["name", "brand", "unit", "packUnit"]) if (typeof b[k] === "string") input[k] = text(b[k], 130);
+    if ("packSize" in b) input.packSize = b.packSize === null ? null : Number(b.packSize);
+    if (typeof b.quantity === "number") input.quantity = b.quantity;
     try {
-      const r = await pool.query(
-        `UPDATE pos.inventory SET
-           base_unit = COALESCE(NULLIF($2,''), base_unit, unit),
-           preferred_purchase_unit = NULLIF($3,''),
-           content_to_base_factor = $4,
-           pack_net_quantity = $5,
-           pack_net_unit = NULLIF($6,'')
-         WHERE source_id = $1
-         RETURNING source_id, ingredient_name, base_unit, preferred_purchase_unit,
-                   content_to_base_factor::text, pack_net_quantity::text, pack_net_unit`,
-        [id, text(b.baseUnit, 20), text(b.purchaseUnit, 20), factor, packQty, text(b.packNetUnit, 20)],
-      );
-      if (!r.rows[0]) return json({ success: false, error: "NOT_FOUND" }, 404);
-      const it = r.rows[0] as { ingredient_name: string; preferred_purchase_unit: string | null; content_to_base_factor: string | null; base_unit: string | null };
-      await logChange({ id: m.userId, name: m.name, role: m.role }, "Aplikasi Manager", `Konversi ${it.ingredient_name}: 1 ${it.preferred_purchase_unit ?? "kemasan"} = ${it.content_to_base_factor ?? "?"} ${it.base_unit ?? ""}`.trim(), "—", it.content_to_base_factor ?? "kosong");
-      return json({ success: true, item: r.rows[0] });
+      const r = await pool.query(`SELECT public.inventory_item_update($1::jsonb,$2,$3) AS r`, [JSON.stringify(input), m.userId, m.name]);
+      const item = r.rows[0]?.r as { name?: string };
+      const changes = Object.entries(input).filter(([k]) => k !== "inventoryId").map(([k, v]) => `${k}=${v ?? "kosong"}`).join(", ");
+      await logChange({ id: m.userId, name: m.name, role: m.role }, "Aplikasi Manager", `Ubah bahan ${item?.name ?? inventoryId}`, "—", changes.slice(0, 300));
+      return json({ success: true, item });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "CONVERSION_FAILED";
-      return json({ success: false, error: "CONVERSION_FAILED", message: msg }, 409);
+      return json({ success: false, error: "UPDATE_FAILED", message: e instanceof Error ? e.message : "UPDATE_FAILED" }, 409);
     }
   });
 

@@ -1,6 +1,6 @@
 import type { ManualStockItem } from "../../lib/manual-stock";
 
-export const MANUAL_STOCK_UNITS = ["pcs", "pack", "botol", "kotak"] as const;
+export const MANUAL_STOCK_UNITS = ["pcs", "pack", "botol", "kotak", "dus", "karton", "kg", "gram", "liter", "ml", "kaleng", "pouch", "sachet", "ikat", "buah", "butir", "galon", "karung", "tray", "box"] as const;
 
 export type ManualStockDraft = {
 	mode: "availability" | "count";

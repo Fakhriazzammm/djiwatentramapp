@@ -5,7 +5,7 @@ export type StockistFilter = { query: string; categoryCode: string; onlyOrder: b
 export function filterStockist(items: StockistItem[], f: StockistFilter): StockistItem[] {
 	const q = f.query.trim().toLocaleLowerCase();
 	return items.filter(i =>
-		(!q || i.name.toLocaleLowerCase().includes(q) || i.sku.toLocaleLowerCase().includes(q) || (i.supplier ?? '').toLocaleLowerCase().includes(q)) &&
+		(!q || i.name.toLocaleLowerCase().includes(q) || i.sku.toLocaleLowerCase().includes(q) || (i.brand ?? '').toLocaleLowerCase().includes(q) || (i.supplier ?? '').toLocaleLowerCase().includes(q)) &&
 		(!f.categoryCode || i.categoryCode === f.categoryCode) &&
 		(!f.onlyOrder || i.needsOrder) &&
 		(!f.onlyCheck || i.verification !== 'OK'));

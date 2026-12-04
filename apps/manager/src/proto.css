@@ -325,3 +325,15 @@ label{display:block;font:500 10px var(--mono);letter-spacing:.08em;text-transfor
 .op-star:disabled{opacity:.4}
 .op-row{grid-template-columns:minmax(0,1fr) auto auto auto}
 @media(min-width:900px){.op-row{grid-template-columns:minmax(0,1.6fr) auto minmax(0,1fr) auto auto auto}}
+.op-row2{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;align-items:center;gap:8px;min-height:56px;padding:6px 10px;border-bottom:1px solid var(--soft)}
+.op-namebtn{display:block;border:0;background:none;padding:0;text-align:left;width:100%}.op-namebtn:disabled{cursor:default;color:inherit}
+.op-namebtn b{white-space:normal}.op-row2.out .op-namebtn b{color:var(--red)}
+.op-brand{display:inline-block;font:650 10px var(--sans);font-style:normal;background:var(--soft);color:var(--ink);border-radius:5px;padding:1px 5px;margin-right:5px}.op-brand.none{color:var(--warn)}
+.op-sisa{display:flex;align-items:center;background:var(--soft);border-radius:11px}.op-sisa button{width:34px;height:42px;border:0;background:none;font-size:18px;color:var(--blue)}.op-sisa button:disabled{opacity:.3}
+.op-sisa label{display:grid;justify-items:center;margin:0}.op-sisa input{width:46px;border:0;background:none;text-align:center;font:600 16px var(--mono);padding:0}.op-sisa small{font:400 9px var(--mono);color:var(--muted)}
+.op-hab{font:700 12px var(--sans);color:var(--red);padding-right:4px}
+.op-sw{position:relative;width:46px;height:28px;border:0;border-radius:99px;background:var(--soft2)}.op-sw::after{content:"";position:absolute;top:3px;left:12px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .18s var(--ease)}
+.op-sw.on{background:var(--ok)}.op-sw.on::after{left:21px}.op-sw.off{background:var(--red)}.op-sw.off::after{left:3px}
+.op-toast{position:sticky;bottom:8px;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:99px;padding:10px 16px;font:500 12.5px var(--sans)}.op-toast span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-toast button{border:0;background:none;color:#fff;font:700 12.5px var(--sans);text-decoration:underline}
+.op-fl{display:grid;gap:4px;margin:0;font:500 11px var(--mono);color:var(--muted)}.op-fl .f{margin:0;font-size:16px}
+.op-line{display:flex;align-items:center;gap:6px}.op-line .f{flex:1;min-width:0}

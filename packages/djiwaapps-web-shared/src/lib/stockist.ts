@@ -4,7 +4,7 @@ import { protectedStock } from './manual-stock';
 
 export type StockistCategory = { code: string; name: string };
 export type StockistItem = {
-	inventoryId: string; name: string; sku: string; categoryCode: string; area: string | null;
+	inventoryId: string; name: string; brand?: string | null; sku: string; categoryCode: string; area: string | null;
 	stockUnit: string | null; purchaseUnit: string | null; packSize: number | null;
 	lastBuyPrice: number | null; pricePerStockUnit: number | null; supplier: string | null;
 	avgWeekly: number | null; minStock: number | null; verification: 'OK' | 'CEK' | 'BELUM'; note: string | null;

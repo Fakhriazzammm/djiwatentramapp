@@ -234,6 +234,29 @@ Deno.serve(async (req) => {
 			});
 			return response({ success: true, data });
 		}
+		if (body.action === "inventory_item_update") {
+			const actor = await requireAdmin(token, "inventory:manage");
+			const data = await restRpc("inventory_item_update", {
+				p_input: sanitizeRpcArgs(body.input),
+				p_actor_id: actor.userId,
+				p_actor_name: actor.userName,
+			});
+			return response({ success: true, data });
+		}
+		if (body.action === "inventory_archive" || body.action === "inventory_restore") {
+			const actor = await requireAdmin(token, "inventory:manage");
+			const ids = (Array.isArray(body.ids) ? body.ids : []).map((id) => String(id).slice(0, 128)).filter(Boolean).slice(0, 200);
+			if (!ids.length) return fail("INVALID_ARGUMENT", "Bahan belum dipilih", 400);
+			const data = body.action === "inventory_archive"
+				? await restRpc("inventory_archive_set", { p_ids: ids, p_reason: String(body.reason ?? "").slice(0, 120), p_actor_name: actor.userName })
+				: await restRpc("inventory_archive_restore", { p_ids: ids });
+			return response({ success: true, data });
+		}
+		if (body.action === "inventory_delete") {
+			const actor = await requireAdmin(token, "inventory:manage");
+			const data = await restRpc("inventory_delete_permanent", { p_id: String(body.inventoryId ?? "").slice(0, 128), p_actor_name: actor.userName });
+			return response({ success: true, data });
+		}
 		if (body.action === "stockist_update_meta") {
 			const actor = await requireAdmin(token, "inventory:manage");
 			const data = await restRpc("stockist_update_meta", {
