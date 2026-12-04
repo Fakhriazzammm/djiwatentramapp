@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { api, type PurchaseOrder, type Role } from "../lib/api";
+import { api, type PurchaseOrder, type Role, type StockistOrderItem } from "../lib/api";
 import { Empty, Kpis, Panel, rp } from "../ui";
 
 type Line = { name: string; qty: number; unit: string; price: number };
@@ -10,6 +10,7 @@ const blank = (): Line => ({ name: "", qty: 1, unit: "pcs", price: 0 });
 export function PurchasingView({ role }: { role: Role }) {
   const [orders, setOrders] = useState<PurchaseOrder[] | null>(null);
   const [low, setLow] = useState(0);
+  const [toBuy, setToBuy] = useState<{ cats: Record<string, string>; items: StockistOrderItem[] } | null>(null);
   const [creating, setCreating] = useState(false);
   const [supplier, setSupplier] = useState("");
   const [note, setNote] = useState("");
@@ -19,6 +20,9 @@ export function PurchasingView({ role }: { role: Role }) {
 
   const load = useCallback(async () => {
     try { setOrders((await api<{ orders: PurchaseOrder[] }>("/api/manager/purchase-orders")).orders); } catch { toast.error("PO belum bisa dimuat"); setOrders([]); }
+    api<{ categories: { code: string; name: string }[]; order: StockistOrderItem[] }>("/api/manager/stockist")
+      .then((d) => setToBuy({ cats: Object.fromEntries(d.categories.map((c) => [c.code, c.name])), items: d.order }))
+      .catch(() => setToBuy({ cats: {}, items: [] }));
     api<{ snapshot: { stockCritical: unknown[] } }>("/api/manager/dashboard").then((d) => setLow(d.snapshot.stockCritical.length)).catch(() => undefined);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -66,6 +70,20 @@ export function PurchasingView({ role }: { role: Role }) {
           )}
         </Panel>
       )}
+      <Panel fill title="Daftar belanja (perlu ORDER)" meta={toBuy ? `${toBuy.items.length} item · dari Stok Master` : "Memuat…"}>
+        <div className="sc"><table>
+          <thead><tr><th>SKU</th><th>Item</th><th>Kategori</th><th>Stok</th><th>Min</th><th>Beli</th><th>Supplier</th></tr></thead>
+          <tbody>{(toBuy?.items ?? []).map((i) => (
+            <tr key={i.inventoryId}>
+              <td className="mono">{i.sku}</td><td>{i.name}</td><td>{toBuy?.cats[i.categoryCode] ?? i.categoryCode}</td>
+              <td>{i.mode === "count" && i.quantity != null ? `${i.quantity} ${i.unit}` : i.status === "out" ? "Habis" : "—"}</td>
+              <td className="mono">{i.minStock ?? "—"}</td>
+              <td>{i.purchaseUnit ?? "—"}{i.lastBuyPrice != null ? ` · ${rp(i.lastBuyPrice)}` : ""}</td>
+              <td>{i.supplier && i.supplier !== "-" ? i.supplier : "—"}</td>
+            </tr>))}
+          </tbody>
+        </table>{toBuy && toBuy.items.length === 0 && <Empty>TIDAK ADA BAHAN PERLU ORDER</Empty>}</div>
+      </Panel>
       <Panel fill title="Purchase order" meta={watch ? "Hanya pantau" : "Kelola status"}>
         <div className="sc"><table>
           <thead><tr><th>PO</th><th>Supplier</th><th>Item</th><th>Total</th><th>Status</th>{!watch && <th />}</tr></thead>

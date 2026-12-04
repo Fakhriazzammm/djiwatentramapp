@@ -20,7 +20,7 @@ export function useManualStockMode(){
  return state;
 }
 export async function fetchManualStock():Promise<{items:ManualStockItem[]}>{const {data,error}=await createClient().rpc('manual_stock_snapshot');if(error||!data||!Array.isArray(data.items))throw new Error('Data stok manual gagal dimuat');return data;}
-async function protectedStock(action:string,args:Record<string,unknown>){
+export async function protectedStock(action:string,args:Record<string,unknown>){
  const token=typeof window==='undefined'?'':localStorage.getItem('yumi_session_token')?.trim();if(!token)throw new Error('Silakan login untuk memperbarui stok');
  const url=String(import.meta.env.VITE_SUPABASE_URL??'').replace(/\/+$/,'');const key=String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY??import.meta.env.VITE_SUPABASE_ANON_KEY??'');
  const response=await fetch(url+'/functions/v1/admin-protected-read',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:`Bearer ${token}`,'x-yumi-session-token':token},body:JSON.stringify({action,...args}),signal:AbortSignal.timeout(15000)});

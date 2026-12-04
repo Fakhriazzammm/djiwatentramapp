@@ -234,6 +234,14 @@ Deno.serve(async (req) => {
 			});
 			return response({ success: true, data });
 		}
+		if (body.action === "stockist_update_meta") {
+			const actor = await requireAdmin(token, "inventory:manage");
+			const data = await restRpc("stockist_update_meta", {
+				p_input: sanitizeRpcArgs(body.input),
+				p_actor_name: actor.userName,
+			});
+			return response({ success: true, data });
+		}
 		if (body.action === "shift_opname_admin_set") {
 			const actor = await requireAdmin(token, "inventory:manage");
 			const data = await restRpc("shift_opname_admin_set", {

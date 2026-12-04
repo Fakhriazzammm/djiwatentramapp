@@ -72,6 +72,7 @@ const PAGE_TITLES: Record<string, string> = {
 	"/admin/recipe/base": "Base Recipe",
 	"/admin/inventory": "Inventaris",
 	"/admin/stock-overview": "Ringkasan Stok",
+	"/admin/stok-master": "Stok Master",
 	"/admin/finance": "Keuangan",
 	"/admin/finance/reports": "Laporan Keuangan",
 	"/admin/finance/shift-reports": "Laporan Shift",
@@ -127,6 +128,7 @@ const MORE_MENU_PATHS = [
 	"/admin/recipe/base",
 	"/admin/inventory",
 	"/admin/stock-overview",
+	"/admin/stok-master",
 	"/admin/discounts",
 	"/admin/forecasting",
 	"/admin/booking",
@@ -157,6 +159,7 @@ const QUICK_MENU_SECTIONS = [
 			{ to: "/admin/recipe/base", icon: FileText, label: "Base Recipe" },
 			{ to: "/admin/inventory", icon: Archive, label: "Inventaris" },
 			{ to: '/admin/stock-overview', icon: BarChart3, label: 'Ringkasan Stok' },
+			{ to: "/admin/stok-master", icon: Archive, label: "Stok Master" },
 			{ to: "/admin/booking", icon: Calendar, label: "Booking" },
 		],
 	},
@@ -441,6 +444,12 @@ function AdminLayout() {
 						isCollapsed={isCollapsed}
 						label="Ringkasan Stok"
 						to="/admin/stock-overview"
+					/>
+					<DesktopNavLink
+						icon={<Archive />}
+						isCollapsed={isCollapsed}
+						label="Stok Master"
+						to="/admin/stok-master"
 					/>
 					<DesktopNavLink
 						icon={<Calendar />}

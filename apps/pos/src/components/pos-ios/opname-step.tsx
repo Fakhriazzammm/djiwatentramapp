@@ -1,4 +1,5 @@
 import type { ShiftOpnameMaterial } from "@djiwaapps/web-shared/lib/manual-stock";
+import { useStockistMeta } from "@djiwaapps/web-shared/lib/stockist";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { groupBy, opnameFlagged, opnameVariance, opnameSummary, type OpnameEntries, type OpnameEntry } from "@/lib/shift-gate";
@@ -37,6 +38,7 @@ export function opnameNotesMissing(o: OpnameController): number {
 
 /** Langkah 2 tutup shift: hitung bahan baku sebelum uang. */
 export function OpnameStep({ opname }: { opname: OpnameController }) {
+	const stockMeta = useStockistMeta();
 	if (opname.loadError) {
 		return (
 			<div className="rounded-2xl bg-rose-50 px-4 py-5 text-center">
@@ -65,7 +67,7 @@ export function OpnameStep({ opname }: { opname: OpnameController }) {
 						return (
 							<GateRow key={row.inventoryId} todo={todo} index={index}>
 								<div className="min-w-0">
-									<p className="truncate text-[13.5px] font-semibold">{row.name}</p>
+									<p className="truncate text-[13.5px] font-semibold">{row.name}</p>{stockMeta.get(row.inventoryId) && <p className="truncate text-[10.5px] text-muted-foreground"><span className="font-mono">{stockMeta.get(row.inventoryId)!.sku}</span> · {stockMeta.get(row.inventoryId)!.categoryName}</p>}
 									<p className="text-[11.5px] text-muted-foreground">{last}</p>
 									<AnimatePresence initial={false}>
 										{isFlag && variance !== null ? <motion.span key="flag" initial={{ opacity: 0, scale: 0.85, height: 0 }} animate={{ opacity: 1, scale: 1, height: "auto" }} exit={{ opacity: 0, scale: 0.85, height: 0 }} transition={IOS_SPRING} className="mt-0.5 inline-block rounded-[7px] bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-700">Selisih {Math.round(variance * 100)}%</motion.span> : null}

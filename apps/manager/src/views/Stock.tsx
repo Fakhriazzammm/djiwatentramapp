@@ -64,7 +64,7 @@ export function StockView({ role }: { role: Role }) {
   const items = data?.items ?? [];
   const nNeed = items.filter(needFill).length;
   const nLow = items.filter(isLow).length;
-  const list = useMemo(() => items.filter((i) => (filter === "Semua" || (filter === "Perlu diisi" && needFill(i)) || (filter === "Menipis" && isLow(i))) && (!q || i.ingredient_name.toLowerCase().includes(q.toLowerCase()))), [items, filter, q]);
+  const list = useMemo(() => items.filter((i) => (filter === "Semua" || (filter === "Perlu diisi" && needFill(i)) || (filter === "Menipis" && isLow(i))) && (!q || i.ingredient_name.toLowerCase().includes(q.toLowerCase()) || (i.sku ?? "").toLowerCase().includes(q.toLowerCase()))), [items, filter, q]);
   if (!data) return <div className="empty">Memuat stok…</div>;
 
   const chip = (k: keyof Policy, label: string, extra?: React.ReactNode) => <><button className={`chipb ${pol[k] ? "on" : ""}`} disabled={dis} onClick={() => setPolicy({ [k]: !pol[k] } as Partial<Policy>)}>{pol[k] ? "✓ " : ""}{label}</button>{extra}</>;
@@ -151,7 +151,7 @@ function ConvRow({ it, important, canStar, onStar, onSave, onOpen }: { it: Stock
   const commit = (u = unit, f = factor) => { if (u === (it.preferred_purchase_unit ?? "") && Number(f || 0) === f0) return; onSave(it, u, f); };
   return (
     <div className={`opr ${need ? "need" : ""}`}>
-      <div className="opn1"><b style={{ fontWeight: 550 }}>{it.ingredient_name}</b><div className="meta">{it.ingredient_group ?? it.category ?? "Bahan"}</div></div>
+      <div className="opn1"><b style={{ fontWeight: 550 }}>{it.ingredient_name}</b><div className="meta">{it.sku ? <><span className="mono">{it.sku}</span> · {it.category_name}</> : (it.ingredient_group ?? it.category ?? "Bahan")}</div></div>
       <div className="mono" data-l="Stok">{it.mode === "count" ? `${Number(it.quantity ?? 0)} ${it.unit}` : <span className={`tg ${it.status === "out" ? "hi" : it.status === "available" ? "ok" : ""}`}>{it.status === "available" ? "Tersedia" : it.status === "out" ? "Habis" : "Belum dicek"}</span>}
         <div><button className="opadd" onClick={onOpen}>hitung / ubah</button></div></div>
       <div className="opc" data-l="Isi kemasan">

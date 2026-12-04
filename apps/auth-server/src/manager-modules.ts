@@ -548,13 +548,32 @@ export function registerManagerModules(app: Hono, auth: Auth, pool: Pool) {
     ]);
     const s = (snap.rows[0]?.r ?? { items: [] }) as { items: Record<string, unknown>[] };
     const byId = new Map(s.items.map((i) => [String(i.inventoryId), i]));
+    // SKU/kategori Stok Master: opsional & gagal-aman (tabel belum ada => tanpa SKU).
+    const skuById = new Map<string, { sku: string; category_name: string; min_stock: number | null }>();
+    try {
+      const k = await pool.query(
+        `SELECT k.inventory_source_id AS id, k.sku, c.name AS category_name, k.min_stock FROM pos.inventory_sku k JOIN pos.inventory_stock_categories c ON c.code = k.category_code`,
+      );
+      for (const row of k.rows) skuById.set(String(row.id), { sku: row.sku, category_name: row.category_name, min_stock: row.min_stock });
+    } catch { /* belum dimigrasi */ }
     const items = inv.rows.map((r) => ({
       ...r,
+      ...(skuById.get(r.source_id as string) ?? {}),
       ...(byId.get(r.source_id as string) ?? { mode: "availability", status: "unknown", quantity: null, unit: r.operational_unit || "pcs" }),
     }));
     return json({ success: true, mode: mode.rows[0]?.m ?? "integrated", items });
   });
 
+  // Daftar belanja dari Stok Master (SKU): bahan berstatus ORDER (habis / di bawah stok minimum).
+  app.get("/api/manager/stockist", async (c) => {
+    const m = await member(c);
+    if ("res" in m) return m.res;
+    if (m.role !== "supervisor" && m.role !== "manager") return json({ success: false, error: "FORBIDDEN" }, 403);
+    const r = await pool.query(`SELECT public.stockist_overview() AS r`);
+    const o = (r.rows[0]?.r ?? { categories: [], items: [] }) as { categories: { code: string; name: string }[]; items: Record<string, unknown>[] };
+    const order = o.items.filter((i) => i.needsOrder === true);
+    return json({ success: true, categories: o.categories, total: o.items.length, order });
+  });
   app.post("/api/manager/stock/save", async (c) => {
     const m = await member(c);
     if ("res" in m) return m.res;

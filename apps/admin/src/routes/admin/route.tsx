@@ -87,6 +87,7 @@ const PAGE_TITLES: Record<string, string> = {
 	"/admin/recipe/base": "Base Recipe",
 	"/admin/inventory": "Inventaris",
 	"/admin/stock-overview": "Ringkasan Stok",
+	"/admin/stok-master": "Stok Master",
 	"/admin/finance": "Keuangan",
 	"/admin/finance/flow": "Arus Dana",
 	"/admin/finance/reports": "Laporan Keuangan",
@@ -193,6 +194,7 @@ const MORE_MENU_PATHS = [
 	"/admin/recipe/base",
 	"/admin/inventory",
 	"/admin/stock-overview",
+	"/admin/stok-master",
 	"/admin/discounts",
 	"/admin/forecasting",
 	"/admin/booking",
@@ -244,6 +246,7 @@ const QUICK_MENU_SECTIONS = [
 			{ to: "/admin/recipe/base", icon: FileText, label: "Base Recipe", permission: "inventory:manage" },
 			{ to: "/admin/inventory", icon: Archive, label: "Inventaris", permission: "inventory:manage" },
 			{ to: '/admin/stock-overview', icon: BarChart3, label: 'Ringkasan Stok', permission: 'inventory:manage' },
+			{ to: "/admin/stok-master", icon: Archive, label: "Stok Master", permission: "inventory:manage" },
 		],
 	},
 	{
@@ -500,7 +503,7 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
 	
 	const isAIChat = location.pathname === "/admin/ai-chat";
 	const isOperational = OPERATIONAL_PATHS.some(p => location.pathname.startsWith(p));
-	const isStockPage = ["/admin/inventory", "/admin/stock-overview"].includes(location.pathname.replace(/\/$/, ""));
+	const isStockPage = ["/admin/inventory", "/admin/stock-overview", "/admin/stok-master"].includes(location.pathname.replace(/\/$/, ""));
 	const [managerTitle, setManagerTitle] = useState("Penugasan");
 	useEffect(() => {
 		const update = (event: Event) => setManagerTitle((event as CustomEvent<string>).detail);
@@ -829,6 +832,13 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
 						isCollapsed={isCollapsed}
 						label="Ringkasan Stok"
 						to="/admin/stock-overview"
+						permission="inventory:manage"
+					/>
+					<DesktopNavLink
+						icon={<Archive />}
+						isCollapsed={isCollapsed}
+						label="Stok Master"
+						to="/admin/stok-master"
 						permission="inventory:manage"
 					/>
 					{/* OPERASIONAL - Collapsible */}

@@ -56,6 +56,7 @@ export type StockItem = {
   low_stock_threshold: string; quantity: string;
   mode?: "availability" | "count"; status?: string; updatedAt?: number | null; updatedBy?: string | null;
   inventoryId?: string;
+  sku?: string; category_name?: string; min_stock?: number | null;
 };
 
 
@@ -75,3 +76,9 @@ export async function uploadFile(file: File): Promise<Attachment> {
   const res = await api<{ attachment: Attachment }>("/api/manager/uploads", { method: "POST", body: { name: file.name, data } });
   return res.attachment;
 }
+
+export type StockistOrderItem = {
+  inventoryId: string; name: string; sku: string; categoryCode: string; stockUnit: string | null; purchaseUnit: string | null;
+  packSize: number | null; lastBuyPrice: number | null; supplier: string | null; minStock: number | null;
+  mode: "availability" | "count"; status: "available" | "out" | "unknown"; quantity: number | null; unit: string;
+};
