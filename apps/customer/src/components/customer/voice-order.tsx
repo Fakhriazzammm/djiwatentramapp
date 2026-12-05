@@ -167,7 +167,7 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const discounts = useHybridActiveDiscounts();
   const { setCart, notes, setNotes, tableNumber, setTableNumber, customerName, setCustomerName, partySize, setPartySize } = useOrderContext();
   const { isAuthenticated } = useCustomerAuth();
-  const [table, setTable] = useState(() => tableNumber || "");
+  const [table] = useState(() => tableNumber || "");
   const [askOpen, setAskOpen] = useState(false);
   const [askFields, setAskFields] = useState<AskField[]>([]);
   const [askValues, setAskValues] = useState<AskValues>({ name: "", table: "", pax: "", phone: "" });
