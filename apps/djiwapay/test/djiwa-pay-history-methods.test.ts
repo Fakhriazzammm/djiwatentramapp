@@ -21,7 +21,7 @@ const base: WalletTransaction = {
 describe("transaction payment method labels", () => {
   test("names the source of balance movements", () => {
     expect(paymentMethodLabel(base)).toBe("Saldo Djiwa Pay");
-    expect(paymentMethodLabel({ ...base, type: "topup_completed", direction: "credit" })).toBe("Mayar");
+    expect(paymentMethodLabel({ ...base, type: "topup_completed", direction: "credit" })).toBe("QRIS");
     expect(paymentMethodLabel({ ...base, type: "transaction_reward", direction: "credit" })).toBe("Reward Djiwa Pay");
     expect(paymentMethodLabel({ ...base, type: "manual_credit", direction: "credit" })).toBe("Penyesuaian admin");
   });
