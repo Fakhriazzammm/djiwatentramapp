@@ -959,7 +959,7 @@ const PPOB_REJECT_TTL_HOURS = 6;
 async function ppobRecentlyRejected(productCode: string): Promise<boolean> {
   const r = await pool.query<{ rejected: number; ok: number }>(
     `SELECT count(*) FILTER (WHERE status='2' AND response_code='108')::int AS rejected, count(*) FILTER (WHERE status='0')::int AS ok
-     FROM pos.ppob_transactions WHERE product_code=$1 AND created_at > now() - make_interval(hours => $2)`,
+     FROM pos.ppob_transactions WHERE product_code=$1 AND COALESCE(payload->>'cleared','false')<>'true' AND created_at > now() - make_interval(hours => $2)`,
     [productCode, PPOB_REJECT_TTL_HOURS],
   ).catch(() => null);
   const row = r?.rows[0];
@@ -982,7 +982,7 @@ async function refundPaidPpob(record: { ref_id: string; price: number | string; 
 /** Kode produk yang ditolak penyedia (rc 108) dalam 24 jam terakhir dan belum pernah berhasil: disembunyikan dari katalog. */
 app.get("/api/pay-bridge/ppob/blocked", async (c) => {
   const r = await pool.query<{ product_code: string }>(
-    `SELECT product_code FROM pos.ppob_transactions WHERE created_at > now() - interval '24 hours' GROUP BY product_code
+    `SELECT product_code FROM pos.ppob_transactions WHERE COALESCE(payload->>'cleared','false')<>'true' AND created_at > now() - interval '24 hours' GROUP BY product_code
      HAVING count(*) FILTER (WHERE status='2' AND response_code='108') > 0 AND count(*) FILTER (WHERE status='0') = 0`,
   ).catch(() => null);
   return privateJson({ success: true, codes: (r?.rows ?? []).map((row) => row.product_code) });
