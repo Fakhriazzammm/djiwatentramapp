@@ -227,8 +227,9 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
       const candidates = chat.length ? chat : voiceProducts.slice(0, 3).map((p) => ({ productId: p.id, score: 0 }));
       fresh.push({ id: `${Date.now()}-u-${heard}`, heard, quantity: 1, note: "", candidates });
     }
-    setSuggestions((prev) => [...fresh.reverse(), ...prev].slice(0, 3));
+    setSuggestions((prev) => [...fresh.slice().reverse(), ...prev].slice(0, 3));
     setUnmatched(result.unmatched);
+    return fresh.map((f) => f.id);
   }, [voiceProducts, pushLines]);
 
   const applyAi = useCallback((ai: VoiceAiResult, heard: string) => {
@@ -248,20 +249,48 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     setReply(ai.reply || "");
   }, [voiceProducts, pushLines]);
 
-  // Lokal dulu (instan, gratis). Hanya bila hasilnya tidak pasti/tidak dikenal, tanyakan ke AI; gagal → pakai hasil lokal.
+  // Lokal tampil INSTAN. Bila ada frasa tidak pasti, AI menyusul di belakang layar dan menggantikan tebakan lokal.
   const ingest = useCallback((text: string) => {
     if (!text.trim() || voiceProducts.length === 0) return;
     const result = parseVoiceOrder(text, voiceProducts);
     setLastHeard(text.trim());
     setReply("");
-    if (result.suggestions.length === 0 && result.unmatched.length === 0) { applyLocal(result); return; }
+    const localIds = applyLocal(result);
+    if (result.suggestions.length === 0 && result.unmatched.length === 0) return;
     const seq = ++aiSeq.current;
     setThinking(true);
     void invokeEdgeFunction<VoiceAiResult & { success?: boolean }>("voice-order-ai", { text: text.trim().slice(0, 300), menu: toAiMenu(voiceProducts) })
-      .then((ai) => { if (seq !== aiSeq.current) return; if (!ai || (ai as any).success === false || !Array.isArray(ai.items)) throw new Error("ai"); applyAi(ai, text.trim()); })
-      .catch(() => { if (seq === aiSeq.current) applyLocal(result); })
+      .then((ai) => {
+        if (seq !== aiSeq.current) return;
+        if (!ai || (ai as any).success === false || !Array.isArray(ai.items)) return;
+        setSuggestions((prev) => prev.filter((x) => !localIds.includes(x.id)));
+        applyAi(ai, text.trim());
+      })
+      .catch(() => {})
       .finally(() => { if (seq === aiSeq.current) setThinking(false); });
   }, [voiceProducts, applyLocal, applyAi]);
+
+  // Pesanan sementara dari ucapan yang belum final: tampil begitu kamu berhenti sejenak (~0,6 dtk), diganti hasil final.
+  const specRef = useRef<VoiceParsedItem[] | null>(null);
+  const specTimer = useRef<number | undefined>(undefined);
+  const undoSpec = useCallback(() => {
+    window.clearTimeout(specTimer.current);
+    const spec = specRef.current;
+    specRef.current = null;
+    if (spec?.length) setLines((prev) => prev.map((l) => {
+      const hit = spec.find((i) => i.productId === l.productId);
+      return hit ? { ...l, quantity: l.quantity - hit.quantity } : l;
+    }).filter((l) => l.quantity > 0));
+    return spec;
+  }, []);
+  const specCommit = useCallback((text: string) => {
+    if (!text.trim() || voiceProducts.length === 0) return;
+    const r = parseVoiceOrder(text, voiceProducts);
+    if (!r.items.length || r.suggestions.length || r.unmatched.length) return;
+    undoSpec();
+    specRef.current = r.items;
+    pushLines(r.items);
+  }, [voiceProducts, undoSpec, pushLines]);
 
   const ingestBest = useCallback((alternatives: string[]) => {
     const options = alternatives.map((t) => t.trim()).filter(Boolean);
@@ -270,9 +299,11 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
       const r = parseVoiceOrder(t, voiceProducts);
       return { t, n: r.items.length, s: r.items.reduce((sum, i) => sum + i.score, 0) + r.suggestions.length * 0.3 - r.unmatched.length * 0.5 };
     }).sort((a, b) => b.n - a.n || b.s - a.s);
+    const spec = undoSpec();
     const fresh = takeDelta(ranked[0].t);
     if (fresh) ingest(fresh);
-  }, [ingest, voiceProducts]);
+    else if (spec?.length) pushLines(spec);
+  }, [ingest, voiceProducts, undoSpec, pushLines]);
 
   const acceptSuggestion = (sg: VoiceSuggestion & { id: string }, productId: string) => {
     navigator.vibrate?.(8);
@@ -282,12 +313,12 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
 
   const stop = useCallback(() => {
     // Ucapan terakhir yang belum final (sering terjadi bila suara pelan) tetap diproses saat stop ditekan.
-    if (interimRef.current.trim()) { const fresh = takeDelta(interimRef.current); if (fresh) ingest(fresh); interimRef.current = ""; }
+    if (interimRef.current.trim()) { const t = interimRef.current; interimRef.current = ""; ingestBest([t]); } else { window.clearTimeout(specTimer.current); specRef.current = null; }
     wantRef.current = false;
     recRef.current?.stop();
     setListening(false);
     setInterim("");
-  }, [ingest]);
+  }, [ingestBest]);
 
   const start = useCallback(() => {
     const Rec = getRecognition();
@@ -308,6 +339,8 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
       }
       interimRef.current = live;
       setInterim(live);
+      window.clearTimeout(specTimer.current);
+      if (live.trim()) specTimer.current = window.setTimeout(() => specCommit(interimRef.current), 600);
     };
     rec.onerror = (event: any) => {
       if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
@@ -320,15 +353,15 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     // Beberapa browser berhenti sendiri setelah jeda: mulai lagi selama pengguna belum menekan stop.
     rec.onend = () => {
       // Sesi berhenti sebelum hasil final (umum pada suara pelan): proses yang sudah terdengar.
-      if (interimRef.current.trim()) { const fresh = takeDelta(interimRef.current); if (fresh) ingest(fresh); interimRef.current = ""; setInterim(""); }
+      if (interimRef.current.trim()) { const t = interimRef.current; interimRef.current = ""; setInterim(""); ingestBest([t]); }
       if (wantRef.current) { try { rec.start(); } catch { setListening(false); } } else setListening(false);
     };
     recRef.current = rec;
     wantRef.current = true;
     try { rec.start(); setListening(true); navigator.vibrate?.(12); } catch { setListening(false); }
-  }, [ingest, ingestBest]);
+  }, [ingestBest, specCommit]);
 
-  useEffect(() => () => { wantRef.current = false; recRef.current?.abort(); }, []);
+  useEffect(() => () => { window.clearTimeout(specTimer.current); wantRef.current = false; recRef.current?.abort(); }, []);
 
   const changeQty = (key: string, delta: number) => setLines((prev) => prev.map((l) => (l.key === key ? { ...l, quantity: Math.max(0, Math.min(20, l.quantity + delta)) } : l)).filter((l) => l.quantity > 0));
   const setOption = (key: string, group: string, option: string) => setLines((prev) => prev.map((l) => (l.key === key ? { ...l, options: { ...l.options, [group]: option } } : l)));
