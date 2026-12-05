@@ -271,6 +271,14 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   }, [voiceProducts, applyLocal, applyAi]);
 
   // Pesanan sementara dari ucapan yang belum final: tampil begitu kamu berhenti sejenak (~0,6 dtk), diganti hasil final.
+  // Auto-stop: setelah kamu selesai bicara (diam ~1,4 dtk) mic berhenti sendiri; bila tak ada suara sama sekali, berhenti setelah 8 dtk.
+  const silenceTimer = useRef<number | undefined>(undefined);
+  const heardRef = useRef(false);
+  const stopRef = useRef<() => void>(() => {});
+  const armSilence = useCallback(() => {
+    window.clearTimeout(silenceTimer.current);
+    silenceTimer.current = window.setTimeout(() => stopRef.current(), heardRef.current ? 1400 : 8000);
+  }, []);
   const specRef = useRef<VoiceParsedItem[] | null>(null);
   const specTimer = useRef<number | undefined>(undefined);
   const undoSpec = useCallback(() => {
@@ -314,23 +322,28 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
   const stop = useCallback(() => {
     // Ucapan terakhir yang belum final (sering terjadi bila suara pelan) tetap diproses saat stop ditekan.
     if (interimRef.current.trim()) { const t = interimRef.current; interimRef.current = ""; ingestBest([t]); } else { window.clearTimeout(specTimer.current); specRef.current = null; }
+    window.clearTimeout(silenceTimer.current);
     wantRef.current = false;
     recRef.current?.stop();
     setListening(false);
     setInterim("");
   }, [ingestBest]);
+  stopRef.current = stop;
 
   const start = useCallback(() => {
     const Rec = getRecognition();
     if (!Rec) { setTyping(true); toast.info("Browser ini belum mendukung input suara. Ketik pesananmu."); return; }
     const rec = new Rec();
     committedRef.current = "";
+    heardRef.current = false;
     rec.lang = "id-ID";
     rec.continuous = true;
     rec.interimResults = true;
     // Suara pelan/tidak jelas: minta beberapa kemungkinan transkrip lalu pilih yang paling cocok dengan menu.
     (rec as any).maxAlternatives = 5;
     rec.onresult = (event: any) => {
+      heardRef.current = true;
+      armSilence();
       let live = "";
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const r = event.results[i];
@@ -358,10 +371,10 @@ function VoiceOrderContent({ onClose }: { onClose: () => void }) {
     };
     recRef.current = rec;
     wantRef.current = true;
-    try { rec.start(); setListening(true); navigator.vibrate?.(12); } catch { setListening(false); }
-  }, [ingestBest, specCommit]);
+    try { rec.start(); setListening(true); armSilence(); navigator.vibrate?.(12); } catch { setListening(false); }
+  }, [ingestBest, specCommit, armSilence]);
 
-  useEffect(() => () => { window.clearTimeout(specTimer.current); wantRef.current = false; recRef.current?.abort(); }, []);
+  useEffect(() => () => { window.clearTimeout(silenceTimer.current); window.clearTimeout(specTimer.current); wantRef.current = false; recRef.current?.abort(); }, []);
 
   const changeQty = (key: string, delta: number) => setLines((prev) => prev.map((l) => (l.key === key ? { ...l, quantity: Math.max(0, Math.min(20, l.quantity + delta)) } : l)).filter((l) => l.quantity > 0));
   const setOption = (key: string, group: string, option: string) => setLines((prev) => prev.map((l) => (l.key === key ? { ...l, options: { ...l.options, [group]: option } } : l)));
