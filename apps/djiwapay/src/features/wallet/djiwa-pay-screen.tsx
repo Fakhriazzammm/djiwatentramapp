@@ -350,7 +350,7 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
   const applyPpobResult = (result: PpobPurchaseResult) => {
     setPpobPaymentStatus(result.status === "pending" ? "pending" : result.status === "success" ? "idle" : "failed");
     setPpobPaymentMessage(result.status === "success" ? `Pembayaran berhasil.${result.serialNumber ? ` SN: ${result.serialNumber}` : ""}` : result.status === "pending" ? `Transaksi sedang diproses.${result.refId ? ` Ref: ${result.refId}` : ""}` : (result.error || "Pembayaran gagal."));
-    if (result.status === "failed") clearDraft();
+    if (result.status === "failed") { clearDraft(); setPpobInvoiceId(null); onRefresh(); }
     if (selectedPpobProduct && isSettledPpob(result)) {
       const receipt = { serialNumber: result.serialNumber ?? undefined, reference: result.refId ?? undefined };
       saveDraft({ kind: "ppob", productCode: selectedPpobProduct.product_code, category: ppobFilter, customerNumber: ppobCustomerNumber, amount: selectedPpobProduct.product_price, receipt, paymentMethod: ppobPaymentMethod, returnTo: ppobProductRoute("struk") });

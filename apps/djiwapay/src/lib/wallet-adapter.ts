@@ -162,7 +162,7 @@ export async function readPpobCatalog(): Promise<PpobProduct[]> {
   return products.filter((product) => product.status === "active");
 }
 
-export type PpobPurchaseResult = { success: boolean; status?: "success" | "pending" | "failed"; message?: string; error?: string; refId?: string; serialNumber?: string | null };
+export type PpobPurchaseResult = { success: boolean; status?: "success" | "pending" | "failed"; message?: string; error?: string; refId?: string; serialNumber?: string | null; refunded?: boolean };
 export async function purchasePpob(productCode: string, customerNumber: string): Promise<PpobPurchaseResult> {
   const response = await pinGuarded("Bayar dengan saldo Djiwa Pay", (pin) => fetch("/api/pay-bridge/ppob/purchase", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productCode, customerNumber, pin }) }));
   const payload = await response.json().catch(() => ({})) as PpobPurchaseResult;

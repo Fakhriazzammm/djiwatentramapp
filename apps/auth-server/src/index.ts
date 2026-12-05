@@ -954,6 +954,33 @@ app.post("/api/pay-bridge/ppob/postpaid/status", async (c) => {
   return privateJson({ success: true, status: safePostpaidRecord(row).status, data: safePostpaidRecord(row) });
 });
 
+const PPOB_REJECT_TTL_HOURS = 6;
+/** Provider (IAK) menolak produk ini baru-baru ini dan belum pernah berhasil sesudahnya: jangan ambil uang QRIS dulu. */
+async function ppobRecentlyRejected(productCode: string): Promise<boolean> {
+  const r = await pool.query<{ rejected: number; ok: number }>(
+    `SELECT count(*) FILTER (WHERE status='2' AND response_code='108')::int AS rejected, count(*) FILTER (WHERE status='0')::int AS ok
+     FROM pos.ppob_transactions WHERE product_code=$1 AND created_at > now() - make_interval(hours => $2)`,
+    [productCode, PPOB_REJECT_TTL_HOURS],
+  ).catch(() => null);
+  const row = r?.rows[0];
+  return Boolean(row && row.rejected > 0 && row.ok === 0);
+}
+/** QRIS sudah dibayar tetapi provider menolak: kembalikan dana ke saldo Djiwa Pay (idempoten per ref_id). */
+async function refundPaidPpob(record: { ref_id: string; price: number | string; payload: Record<string, unknown> }, sourceId: string): Promise<boolean> {
+  const amount = Math.round(Number(record.price));
+  if (!sourceId || !Number.isSafeInteger(amount) || amount <= 0) return false;
+  try {
+    const r = await pool.query<{ result: { ok?: boolean } }>(
+      "SELECT pos.wallet_admin_adjust($1,$2,'credit',$3,'ppob-refund',$4) AS result",
+      [sourceId, amount, `Pengembalian dana PPOB ${record.ref_id} (provider menolak produk)`, `ppob_refund_${record.ref_id}`],
+    );
+    if (!r.rows[0]?.result?.ok) return false;
+    await pool.query("UPDATE pos.ppob_transactions SET payload = payload || $1::jsonb, updated_at=now() WHERE ref_id=$2", [JSON.stringify({ refunded: true }), record.ref_id]);
+    return true;
+  } catch (error) { console.error("PPOB refund failed", record.ref_id, error instanceof Error ? error.message : "unknown"); return false; }
+}
+const PPOB_REFUND_MESSAGE = "Pembayaran QRIS diterima, tetapi penyedia menolak produk ini. Dana Rp{amount} sudah dikembalikan ke saldo Djiwa Pay.";
+
 app.post("/api/pay-bridge/ppob/invoice", async (c) => {
   const session = await requirePaySession(c.req.raw.headers);
   if (!session) return privateJson({ success: false, error: "UNAUTHORIZED" }, 401);
@@ -970,6 +997,7 @@ app.post("/api/pay-bridge/ppob/invoice", async (c) => {
   const product = Array.isArray(products) ? products.find((item: any) => item?.product_code === productCode && item?.status === "active") : null;
   const amount = Math.round(Number(product?.product_price));
   if (!Number.isSafeInteger(amount) || amount <= 0) return privateJson({ success: false, error: "PRODUCT_UNAVAILABLE" }, 422);
+  if (await ppobRecentlyRejected(productCode)) return privateJson({ success: false, error: "Produk ini sedang ditolak penyedia layanan. Coba nominal atau produk lain." }, 422);
   const refId = `ppob_qris_${sourceId.slice(0, 12)}_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
   await pool.query(
     "INSERT INTO pos.ppob_transactions(ref_id,status,product_code,customer_id,price,message,payload) VALUES($1,$2,$3,$4,$5,$6,$7)",
@@ -1004,7 +1032,12 @@ app.post("/api/pay-bridge/ppob/status", async (c) => {
   const record = transaction.rows[0];
   if (!record) return privateJson({ success: false, error: "PPOB_TRANSACTION_NOT_FOUND" }, 404);
   if (record.status === "0") return privateJson({ success: true, status: "success", refId: record.ref_id, productCode: record.product_code, amount: Number(record.price), message: record.message, serialNumber: record.serial_number });
-  if (record.status === "2") return privateJson({ success: false, status: "failed", refId: record.ref_id, productCode: record.product_code, amount: Number(record.price), error: record.message || "Transaksi PPOB gagal" }, 200);
+  if (record.status === "2") {
+    const paid = record.payload?.payment_status === "paid";
+    const refunded = record.payload?.refunded === true || (paid && await refundPaidPpob(record, sourceId));
+    const message = paid && refunded ? PPOB_REFUND_MESSAGE.replace("{amount}", Number(record.price).toLocaleString("id-ID")) : record.message || "Transaksi PPOB gagal";
+    return privateJson({ success: false, status: "failed", refId: record.ref_id, productCode: record.product_code, amount: Number(record.price), refunded: Boolean(paid && refunded), error: message }, 200);
+  }
   const invoiceResponse = await fetch(MAYAR_PROXY_URL, { method: "POST", headers: { "Content-Type": "application/json", ...(SUPABASE_ANON_KEY ? { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } : {}) }, body: JSON.stringify({ action: "get-invoice-detail", invoiceId }) });
   const invoicePayload = await invoiceResponse.json().catch(() => ({})) as any;
   const invoiceData = invoicePayload?.data || {};
@@ -1041,7 +1074,11 @@ app.post("/api/pay-bridge/ppob/status", async (c) => {
     return privateJson({ success: true, status: "pending", refId: record.ref_id, productCode: record.product_code, amount: Number(record.price), message: result.message || "Transaksi sedang diproses" });
   }
   await pool.query("UPDATE pos.ppob_transactions SET status=$1,message=$2,response_code=$3,payload = payload || $4::jsonb,updated_at=now() WHERE ref_id=$5", ["2", result.message || "Transaksi PPOB gagal", result.rc || null, JSON.stringify({ payment_status: "paid" }), record.ref_id]);
-  return privateJson({ success: false, status: "failed", refId: record.ref_id, productCode: record.product_code, amount: Number(record.price), error: result.message || "Transaksi PPOB gagal" }, 200);
+  // Hanya penolakan yang pasti (status "2" eksplisit dari provider) yang dikembalikan; respons ambigu dibiarkan agar tidak refund ganda.
+  const definitive = result.status !== undefined && String(result.status) === "2";
+  const refunded = definitive && await refundPaidPpob(record, sourceId);
+  const failMessage = refunded ? PPOB_REFUND_MESSAGE.replace("{amount}", Number(record.price).toLocaleString("id-ID")) : result.message || "Transaksi PPOB gagal";
+  return privateJson({ success: false, status: "failed", refId: record.ref_id, productCode: record.product_code, amount: Number(record.price), refunded, error: failMessage }, 200);
 });
 
 app.post("/api/pay-bridge/ppob/purchase", async (c) => {
