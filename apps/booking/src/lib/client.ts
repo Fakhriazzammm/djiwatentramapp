@@ -79,7 +79,7 @@ function customFieldList(value: unknown): BookingCustomField[] {
 }
 
 export async function loadBookingData() {
-  if (!isDataConfigured()) throw new Error("Supabase belum dikonfigurasi. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY (atau VITE_SUPABASE_ANON_KEY).");
+  if (!isDataConfigured()) throw new Error("Basis data belum dikonfigurasi. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY (atau VITE_SUPABASE_ANON_KEY).");
   const supabase = createSharedClient();
   const [settings, capacities, products, categories] = await Promise.all([
     supabase.from("pos_booking_settings").select("*").eq("slug", BOOKING_SLUG).maybeSingle(),

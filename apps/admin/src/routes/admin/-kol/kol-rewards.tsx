@@ -180,7 +180,7 @@ function DepositPanel({ campaign, business, feePercent, call, onClose, onDone }:
     } catch (e) { toast.error(msg(e)); } finally { setBusy(false); }
   };
   const check = async () => { if (!invoice) return; try { const r = await call<Deposit>(`/deposits/${invoice.id}/check`, "POST"); if (r.status === "paid") { toast.success("Pembayaran diterima, anggaran bertambah."); await onDone(); onClose(); } else toast.info("Pembayaran belum diterima."); } catch (e) { toast.error(msg(e)); } };
-  const methods: Array<["mayar" | "djiwapay" | "manual", string, string]> = [["mayar", "QRIS Mayar", `Biaya ditanggung Bisnis · +${rupiah(Math.ceil((amount * feePercent) / 100))}`], ["djiwapay", "Saldo Djiwa Pay Bisnis", `Tanpa biaya · wajib PIN${business?.owner_customer_id ? ` · saldo ${rupiah(business.owner_balance)}` : ""}`], ["manual", "Catat transfer manual", "Bukti dicatat owner, tanpa biaya"]];
+  const methods: Array<["mayar" | "djiwapay" | "manual", string, string]> = [["mayar", "QRIS", `Biaya ditanggung Bisnis · +${rupiah(Math.ceil((amount * feePercent) / 100))}`], ["djiwapay", "Saldo Djiwa Pay Bisnis", `Tanpa biaya · wajib PIN${business?.owner_customer_id ? ` · saldo ${rupiah(business.owner_balance)}` : ""}`], ["manual", "Catat transfer manual", "Bukti dicatat owner, tanpa biaya"]];
   return (
     <Panel title="Isi anggaran kampanye" description={campaign.title} onClose={onClose}
       footer={invoice ? <><Btn onClick={onClose}>Tutup</Btn><Btn variant="primary" onClick={() => void check()}>Cek pembayaran</Btn></> : <><Btn onClick={onClose}>Batal</Btn><Btn variant="primary" disabled={!ok || busy} onClick={() => void submit()}>{busy ? "Memproses…" : method === "mayar" ? `Buat QRIS ${rupiah(amount + fee)}` : `Isi ${rupiah(amount)}`}</Btn></>}>
@@ -238,7 +238,7 @@ function LedgerView({ detail }: { detail: CampaignDetail | null }) {
       <p className="text-[11.5px] text-[#666672]">Ledger hanya bisa ditambah, tidak bisa diubah. Kesalahan dikoreksi dengan baris penyesuaian baru.</p>
       <SectionLabel>Riwayat deposit</SectionLabel>
       <Card className="space-y-1.5 text-[12.5px]">
-        {detail.deposits.map((d) => { const [label, color] = DEPOSIT_STATUS[d.status] ?? [d.status, "#666672"]; return <div key={d.id} className="flex flex-wrap items-center justify-between gap-2"><span>{dateTime(d.created_at)} · {d.method === "mayar" ? "QRIS Mayar" : d.method === "djiwapay" ? "Saldo Djiwa Pay" : "Manual"} · {rupiah(d.nominal)}{Number(d.fee) ? ` (+${rupiah(d.fee)} biaya)` : ""}</span><StatusTag color={color}>{label}</StatusTag></div>; })}
+        {detail.deposits.map((d) => { const [label, color] = DEPOSIT_STATUS[d.status] ?? [d.status, "#666672"]; return <div key={d.id} className="flex flex-wrap items-center justify-between gap-2"><span>{dateTime(d.created_at)} · {d.method === "mayar" ? "QRIS" : d.method === "djiwapay" ? "Saldo Djiwa Pay" : "Manual"} · {rupiah(d.nominal)}{Number(d.fee) ? ` (+${rupiah(d.fee)} biaya)` : ""}</span><StatusTag color={color}>{label}</StatusTag></div>; })}
         {!detail.deposits.length && <span className="text-[#666672]">Belum ada deposit.</span>}
       </Card>
     </div>

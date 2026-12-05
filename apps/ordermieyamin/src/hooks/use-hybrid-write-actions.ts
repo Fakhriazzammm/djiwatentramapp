@@ -669,7 +669,7 @@ export function useHybridAdjustMenuStockWithRecipe() {
 			let currentQuantity = Number(args?.currentQuantity);
 			if (!Number.isFinite(currentQuantity)) {
 				if (!hasSupabaseConfig) {
-					throw new Error("currentQuantity wajib dikirim saat Supabase tidak aktif.");
+					throw new Error("currentQuantity wajib dikirim saat basis data tidak aktif.");
 				}
 				const { data: productRow, error: productError } = await createClient()
 					.from("pos_products_all")
@@ -6012,7 +6012,7 @@ export function useHybridSendShiftReportEmail() {
 			if (!hasSupabaseConfig) return fallback(args);
 			try {
 				// TODO: move to Supabase Edge Function email sender.
-				throw new Error("Supabase report email function not configured");
+				throw new Error("Report email function not configured");
 			} catch {
 				return fallback(args);
 			}
@@ -6028,7 +6028,7 @@ export function useHybridSendDailySummaryEmail() {
 			if (!hasSupabaseConfig) return fallback(args);
 			try {
 				// TODO: move to Supabase Edge Function email sender.
-				throw new Error("Supabase daily summary email function not configured");
+				throw new Error("Daily summary email function not configured");
 			} catch {
 				return fallback(args);
 			}
@@ -6261,7 +6261,7 @@ export function useHybridSendShiftTableReportEmail() {
 			if (!hasSupabaseConfig) return fallback(args);
 			try {
 				// TODO: move to Supabase Edge Function email sender.
-				throw new Error("Supabase shift table email function not configured");
+				throw new Error("Shift table email function not configured");
 			} catch {
 				return fallback(args);
 			}

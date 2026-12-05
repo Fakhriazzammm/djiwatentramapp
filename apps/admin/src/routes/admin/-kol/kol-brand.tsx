@@ -812,7 +812,7 @@ function BrandInvoices({
       <div className="ba-section-head">
         <div>
           <h2>Tagihan & refund</h2>
-          <p>Periksa pembayaran Mayar dan pengembalian yang diproses Finance.</p>
+          <p>Periksa pembayaran dan pengembalian yang diproses Finance.</p>
         </div>
       </div>
       {error && (
@@ -850,7 +850,7 @@ function BrandInvoices({
                       <Action
                         onClick={() =>
                           decide({
-                            title: "Hubungkan invoice Mayar",
+                            title: "Hubungkan invoice",
                             detail: `Tagihan ${rupiah(item.total)}`,
                             confirm: "Hubungkan invoice",
                             reference: "ID invoice",
@@ -866,7 +866,7 @@ function BrandInvoices({
                         onClick={() =>
                           decide({
                             title: "Tutup percobaan tagihan",
-                            detail: "Pastikan tidak ada invoice yang bisa dibayar di Mayar.",
+                            detail: "Pastikan tidak ada invoice yang masih bisa dibayar.",
                             confirm: "Tutup percobaan",
                             danger: true,
                             note: "Catatan pengecekan",

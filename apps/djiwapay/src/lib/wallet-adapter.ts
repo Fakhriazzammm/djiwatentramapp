@@ -70,7 +70,7 @@ export function paymentMethodLabel(entry: WalletTransaction): string {
   if (entry.reference_type === "kol_reward") return "Reward KOL";
   switch (entry.type) {
     case "topup_completed":
-    case "topup_pending": return "Mayar";
+    case "topup_pending": return "QRIS";
     case "transaction_reward": return "Reward Djiwa Pay";
     case "manual_credit":
     case "manual_debit":

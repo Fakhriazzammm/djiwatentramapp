@@ -4,7 +4,7 @@ export function normalizeMayarInvoice(value: unknown) {
 	const root = record(value);
 	const data = record(root.data);
 	if (root.success === false || Number(root.statusCode ?? 200) >= 400) {
-		throw new Error("Gagal menyiapkan pembayaran Mayar. Silakan coba lagi.");
+		throw new Error("Gagal menyiapkan pembayaran. Silakan coba lagi.");
 	}
 	let link: string | undefined;
 	for (const candidate of [data, root]) {
@@ -18,7 +18,7 @@ export function normalizeMayarInvoice(value: unknown) {
 		}
 		if (link) break;
 	}
-	if (!link) throw new Error("Mayar belum mengembalikan link pembayaran. Silakan coba lagi.");
+	if (!link) throw new Error("Penyedia pembayaran belum mengembalikan link. Silakan coba lagi.");
 	const fields = { ...root, ...data };
 	return {
 		statusCode: 200,

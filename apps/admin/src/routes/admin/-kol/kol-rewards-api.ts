@@ -42,7 +42,7 @@ export const REWARD_ERRORS: Record<string, string> = {
   INSUFFICIENT_BALANCE: "Saldo Djiwa Pay Bisnis tidak cukup.",
   PAYER_EMAIL_REQUIRED: "Pemilik Bisnis belum punya email untuk invoice QRIS.",
   PIN_INVALID: "PIN Djiwa Pay salah.", PIN_REQUIRED: "Masukkan PIN Djiwa Pay pemilik Bisnis.", PIN_LOCKED: "PIN terkunci sementara. Coba lagi nanti.", PIN_NOT_SET: "Pemilik Bisnis belum membuat PIN Djiwa Pay.",
-  INVOICE_FAILED: "Invoice QRIS belum bisa dibuat. Coba lagi.", MAYAR_NOT_CONFIGURED: "Mayar belum dikonfigurasi di server.",
+  INVOICE_FAILED: "Invoice QRIS belum bisa dibuat. Coba lagi.", MAYAR_NOT_CONFIGURED: "Penyedia pembayaran belum dikonfigurasi di server.",
   NOTE_REQUIRED: "Catatan wajib diisi.", SETTLE_NOT_DUE: "Belum jatuh tempo. Reward dibayar setelah H+N dari tanggal tayang.",
   POSTED_AT_MISSING: "Tanggal tayang belum ada. Isi tanggal tayang dulu.", CONTENT_REJECTED: "Konten sudah ditolak.", KOL_NOT_LINKED: "Akun KOL belum terhubung ke Djiwa Pay.",
   RESERVE_INSUFFICIENT: "Cadangan anggaran tidak cukup untuk nominal ini.", CAMPAIGN_NOT_CLOSED: "Tutup kampanye lebih dulu sebelum mengembalikan sisa anggaran.",

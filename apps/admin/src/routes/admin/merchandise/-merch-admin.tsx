@@ -143,7 +143,7 @@ function OrderList({ orders, onChanged, empty }: { orders: Row[]; onChanged: () 
                 <p className="text-sm text-muted-foreground">{o.fulfillment === "delivery" ? `Antar: ${o.delivery_address ?? "-"}` : "Ambil di toko"} · siap {dateLong(o.ready_date)}</p>
                 <p className="text-sm">{(o.merch_order_items ?? []).map((i: Row) => `${i.name} ×${i.qty}`).join(", ")}</p>
                 {o.note ? <p className="text-sm text-muted-foreground">Catatan: {o.note}</p> : null}
-                <p className="text-xs text-muted-foreground">Lunas {dateTime(o.paid_at)} · {o.payment_method === "wallet" ? "Djiwa Pay" : "QRIS Mayar"}</p>
+                <p className="text-xs text-muted-foreground">Lunas {dateTime(o.paid_at)} · {o.payment_method === "wallet" ? "Djiwa Pay" : "QRIS"}</p>
               </div>
               <p className="text-lg font-black tabular-nums">{rupiah(o.total)}</p>
             </div>

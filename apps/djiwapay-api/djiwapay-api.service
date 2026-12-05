@@ -1,5 +1,5 @@
 [Unit]
-Description=Djiwa Pay finance API (Postgres Helipod)
+Description=Djiwa Pay finance API (Postgres terkelola)
 After=network-online.target better-auth.service
 Wants=network-online.target
 

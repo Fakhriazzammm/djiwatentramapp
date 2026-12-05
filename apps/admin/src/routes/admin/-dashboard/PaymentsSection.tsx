@@ -12,7 +12,7 @@ function valueOf<T>(source: Source<T>): T | null {
 
 const METHOD_LABEL: Record<string, string> = {
 	djiwa_pay: "DjiwaPay",
-	qris_mayar: "QRIS (Mayar)",
+	qris_mayar: "QRIS",
 	cashier_cash: "Tunai (kasir)",
 	unknown: "Lainnya",
 };

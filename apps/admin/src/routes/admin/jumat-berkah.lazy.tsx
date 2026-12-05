@@ -268,7 +268,7 @@ function SettingsTab({ summary, onChanged }: { summary: Row; onChanged: () => Pr
     <div className="space-y-4 rounded-2xl border bg-card p-4">
       <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={form.enabled} onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))} className="h-5 w-5" /> Program aktif (tampil di aplikasi customer)</label>
       <div className="grid gap-3 md:grid-cols-2">
-        {field("pricePerPortion", "Harga per porsi (Rp)", "Happy Hour Rp15.000. Biaya Mayar ditanggung Djiwa Tentram.")}
+        {field("pricePerPortion", "Harga per porsi (Rp)", "Happy Hour Rp15.000. Biaya pembayaran ditanggung Djiwa Tentram.")}
         {field("targetPortions", "Kuota porsi per Jumat")}
         {field("maxPortionsPerDonation", "Maksimal porsi per sedekah")}
         {field("reservationMinutes", "Tahan kuota (menit)", "Kuota tertahan selama pembayaran berlangsung.")}

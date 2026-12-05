@@ -68,7 +68,7 @@ function assertSupabaseConfig() {
 		!import.meta.env.VITE_SUPABASE_URL ||
 		!import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 	) {
-		throw new Error("Supabase auth belum dikonfigurasi");
+		throw new Error("Layanan masuk belum dikonfigurasi");
 	}
 }
 

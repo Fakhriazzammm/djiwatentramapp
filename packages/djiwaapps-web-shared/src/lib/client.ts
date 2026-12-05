@@ -9,7 +9,7 @@ let browserClient: SupabaseClient | null = null;
  * dipakai storage in-memory dengan `persistSession: false`, alasannya token
  * basi dari login lama bikin 403. Akar masalahnya sebenarnya bukan storage:
  * `loginWithPin` memanggil endpoint GoTrue yang tidak ada (POST /admin/sessions,
- * selalu 404), jadi sesi Supabase tidak pernah benar-benar terbit dan yang
+ * selalu 404), jadi sesi auth tidak pernah benar-benar terbit dan yang
  * tersimpan hanya sisa token yang memang tidak valid.
  *
  * Sekarang sesi diterbitkan dengan benar (role `authenticated`), jadi
@@ -20,7 +20,7 @@ export function createClient() {
 	if (!browserClient) {
 		const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "https://supabase.djiwatentram.web.id";
 		const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY;
-		if (!supabaseKey) throw new Error("Supabase client key is not configured.");
+		if (!supabaseKey) throw new Error("Database client key is not configured.");
 		browserClient = createSupabaseClient(
 			supabaseUrl,
 			supabaseKey,

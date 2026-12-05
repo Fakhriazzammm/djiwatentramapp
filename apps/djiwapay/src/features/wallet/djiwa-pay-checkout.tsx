@@ -92,7 +92,7 @@ export function DjiwaPayCheckout({
   const cart: CheckoutCartItem[] = [{ productId, name: productName, variant: productDescription, price: amount, quantity: 1, image: productImage ?? null }];
   const wallet = walletPaymentState(walletBalance, amount);
   const paymentOptions = kind === "topup"
-    ? [{ key: "mayar", label: "QRIS Mayar", description: "Bayar aman melalui halaman QRIS Mayar.", icon: <Ic n="qr" size="sm" /> }]
+    ? [{ key: "mayar", label: "QRIS", description: "Bayar aman melalui halaman QRIS.", icon: <Ic n="qr" size="sm" /> }]
     : [
         { key: "wallet", label: "Djiwa Pay", description: "Bayar langsung dari saldo Djiwa Pay.", icon: <Ic n="wallet" size="sm" /> },
         { key: "mayar", label: "QRIS", description: "Bayar cepat dan cashierless dengan QRIS.", icon: <Ic n="qr" size="sm" /> },

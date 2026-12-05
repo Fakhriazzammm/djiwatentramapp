@@ -74,7 +74,7 @@ export function DjiwaPayTopup({
           </div>
           <div className="dpx-group dpx-white dpx-mt" aria-label="Detail top up">
             <div className="dpx-kv"><span>Saldo sekarang</span><b>{money(availableBalance)}</b></div>
-            <div className="dpx-kv"><span>Metode</span><b>QRIS Mayar</b></div>
+            <div className="dpx-kv"><span>Metode</span><b>QRIS</b></div>
             <div className="dpx-kv"><span>Status</span><b style={{ color: "var(--ok)" }}>Berhasil</b></div>
           </div>
         </div>
@@ -102,7 +102,7 @@ export function DjiwaPayTopup({
               {PRESET_AMOUNTS.map((preset) => <Btn key={preset} type="button" className={`dpx-preset ${value === preset ? "dpx-on" : ""}`} animate={{ scale: value === preset ? 1.05 : 1 }} aria-pressed={value === preset} onClick={() => onAmountChange(String(preset))}>{presetLabel(preset)}</Btn>)}
             </div>
             <div className="dpx-glabel">Metode pembayaran</div>
-            <div className="dpx-opt dpx-on" role="group" aria-label="Metode pembayaran QRIS"><span className="dpx-cat dpx-c-blue dpx-sq"><Ic n="qr" /></span><span className="dpx-main"><b>QRIS</b><span>Mayar · semua bank &amp; e-wallet</span></span><span className="dpx-radio" aria-label="Dipilih" /></div>
+            <div className="dpx-opt dpx-on" role="group" aria-label="Metode pembayaran QRIS"><span className="dpx-cat dpx-c-blue dpx-sq"><Ic n="qr" /></span><span className="dpx-main"><b>QRIS</b><span>Semua bank &amp; e-wallet</span></span><span className="dpx-radio" aria-label="Dipilih" /></div>
             <div className="dpx-note dpx-info"><Ic n="info" /><div>Saldo masuk otomatis setelah pembayaran QRIS terkonfirmasi.</div></div>
           </>
         ) : (
@@ -114,8 +114,8 @@ export function DjiwaPayTopup({
               <div className="dpx-kv dpx-total"><span>Total</span><b>{money(value)}</b></div>
             </div>
             <div className="dpx-glabel">Metode pembayaran</div>
-            <div className="dpx-opt dpx-on" role="group" aria-label="Metode pembayaran QRIS"><span className="dpx-cat dpx-c-blue dpx-sq"><Ic n="qr" /></span><span className="dpx-main"><b>QRIS</b><span>Mayar · semua bank &amp; e-wallet</span></span><span className="dpx-radio" aria-label="Dipilih" /></div>
-            <div className="dpx-note dpx-info"><Ic n="shield" /><div><b>Pembayaran aman</b>Kamu akan diarahkan ke halaman QRIS Mayar untuk menyelesaikan pembayaran.</div></div>
+            <div className="dpx-opt dpx-on" role="group" aria-label="Metode pembayaran QRIS"><span className="dpx-cat dpx-c-blue dpx-sq"><Ic n="qr" /></span><span className="dpx-main"><b>QRIS</b><span>Semua bank &amp; e-wallet</span></span><span className="dpx-radio" aria-label="Dipilih" /></div>
+            <div className="dpx-note dpx-info"><Ic n="shield" /><div><b>Pembayaran aman</b>Kamu akan diarahkan ke halaman QRIS untuk menyelesaikan pembayaran.</div></div>
             {isPending ? (
               <div className="dpx-note" role="status" aria-live="polite"><Ic n="clock" /><div><b>Menunggu pembayaran</b>Status diperiksa otomatis setiap 5 detik. Selesaikan pembayaran QRIS sebelum batas waktu.<br /><Btn type="button" className="dpx-linkbtn" style={{ marginTop: 8, fontWeight: 600 }} onClick={onCheckStatus} disabled={busy}>{busy ? "Memeriksa…" : "Periksa status"}</Btn></div></div>
             ) : isExpired ? (

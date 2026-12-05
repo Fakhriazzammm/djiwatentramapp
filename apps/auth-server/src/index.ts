@@ -675,7 +675,7 @@ app.post("/api/coffee-passport/bid/intent", async (c) => {
 });
 
 async function createListingInvoice(listingPaymentId: string, shopName: string, customer: { name?: string | null; email?: string | null; phone?: string | null }) {
-  if (!customer.email) throw new Error("Email customer wajib tersedia untuk invoice Mayar");
+  if (!customer.email) throw new Error("Email customer wajib tersedia untuk invoice pembayaran");
   const response = await fetch(MAYAR_PROXY_URL, {
     method: "POST",
     headers: {
@@ -696,7 +696,7 @@ async function createListingInvoice(listingPaymentId: string, shopName: string, 
   const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
   const data = payload.data && typeof payload.data === "object" ? payload.data as Record<string, unknown> : {};
   const link = data.link || data.paymentUrl || data.url;
-  if (!response.ok || !payload.success || !data.id || !link) throw new Error("Invoice Mayar belum dapat dibuat. Coba lagi.");
+  if (!response.ok || !payload.success || !data.id || !link) throw new Error("Invoice pembayaran belum dapat dibuat. Coba lagi.");
   return { invoiceId: String(data.id), transactionId: data.transactionId ? String(data.transactionId) : null, link: String(link) };
 }
 
@@ -721,7 +721,7 @@ async function createBidInvoice(entryId: string, shopName: string, amount: numbe
   const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
   const data = payload.data && typeof payload.data === "object" ? payload.data as Record<string, unknown> : {};
   const link = data.link || data.paymentUrl || data.url;
-  if (!response.ok || !payload.success || !data.id || !link) throw new Error("Invoice Mayar belum dapat dibuat. Coba lagi.");
+  if (!response.ok || !payload.success || !data.id || !link) throw new Error("Invoice pembayaran belum dapat dibuat. Coba lagi.");
   return { invoiceId: String(data.id), transactionId: data.transactionId ? String(data.transactionId) : null, link: String(link) };
 }
 

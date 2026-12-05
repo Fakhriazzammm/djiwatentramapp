@@ -28,7 +28,7 @@ export async function deliveryApi<T>(
     import.meta.env.VITE_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
-    throw new DeliveryApiError("CONFIGURATION_ERROR", 500, "Konfigurasi Supabase tidak tersedia");
+    throw new DeliveryApiError("CONFIGURATION_ERROR", 500, "Konfigurasi basis data tidak tersedia");
   }
 
   const response = await fetch(`${supabaseUrl}/functions/v1/${fn}`, {

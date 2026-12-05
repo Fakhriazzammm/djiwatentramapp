@@ -14,7 +14,7 @@ export function useMutation<T>(_mutation: T): (args: any) => Promise<any> {
 	return useCallback(async (_args: any): Promise<any> => {
 		return Promise.reject(
 			new Error(
-				"Legacy fallback is disabled. This action must use Supabase implementation."
+				"Legacy fallback is disabled. This action must use the database implementation."
 			)
 		);
 	}, []);
@@ -24,7 +24,7 @@ export function useAction<T>(_action: T): (args: any) => Promise<any> {
 	return useCallback(async (_args: any): Promise<any> => {
 		return Promise.reject(
 			new Error(
-				"Legacy fallback is disabled. This action must use Supabase implementation."
+				"Legacy fallback is disabled. This action must use the database implementation."
 			)
 		);
 	}, []);

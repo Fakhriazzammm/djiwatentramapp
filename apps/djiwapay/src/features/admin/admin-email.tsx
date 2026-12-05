@@ -65,7 +65,7 @@ function EmailHome({ go, compose, refreshVersion }: {
   );
   return <div className="adm-stack">
     <div className="adm-toolbar"><span className="adm-sub">Pengirim: <b>{o.from}</b></span><motion.button type="button" className="adm-btn adm-primary" onClick={() => compose()} whileTap={{ scale: 0.96 }} whileHover={{ y: -1 }}>+ Kampanye baru</motion.button></div>
-    {!q ? <Note tone="bad">Penyedia email tidak merespons: kunci API belum terpasang atau paket Helipod Email tidak aktif. Kampanye tidak bisa dikirim sampai ini beres.</Note> : q.expiredAt && new Date(q.expiredAt).getTime() < Date.now() ? <Note tone="bad">Paket Helipod Email sudah berakhir ({dTime(q.expiredAt)}). Perpanjang di dashboard Helipod.</Note> : q.remaining !== null && q.remaining < 50 && !q.payg ? <Note tone="warn">Kuota bulan ini tinggal {nf(q.remaining)} email.</Note> : null}
+    {!q ? <Note tone="bad">Penyedia email tidak merespons: kunci API belum terpasang atau paket email tidak aktif. Kampanye tidak bisa dikirim sampai ini beres.</Note> : q.expiredAt && new Date(q.expiredAt).getTime() < Date.now() ? <Note tone="bad">Paket email sudah berakhir ({dTime(q.expiredAt)}). Perpanjang di dasbor email.</Note> : q.remaining !== null && q.remaining < 50 && !q.payg ? <Note tone="warn">Kuota bulan ini tinggal {nf(q.remaining)} email.</Note> : null}
     <Kpis items={[
       { label: "Pengguna Djiwa Pay", value: nf(o.customers.pay), hint: `dari ${nf(o.customers.total)} pelanggan` },
       { label: "Setuju menerima email", value: nf(o.customers.payConsented), hint: `${pct(o.customers.payConsented, o.customers.pay)} pengguna Pay` },

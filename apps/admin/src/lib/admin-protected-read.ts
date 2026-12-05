@@ -59,7 +59,7 @@ async function postAdminProtected(payload: Record<string, unknown>): Promise<any
 
 	const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/+$/, "");
 	const publishableKey = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY ?? "");
-	if (!supabaseUrl || !publishableKey) throw new Error("Konfigurasi Supabase tidak tersedia");
+	if (!supabaseUrl || !publishableKey) throw new Error("Konfigurasi basis data tidak tersedia");
 
 	await acquireProtectedReadSlot();
 	try {

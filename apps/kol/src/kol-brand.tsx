@@ -1155,7 +1155,7 @@ function Budget({
         <div className="bs-section-head">
           <div>
             <h2>{canTopUp ? "Isi anggaran" : "Status anggaran"}</h2>
-            {canTopUp && <p>Pembayaran diproses melalui Mayar.</p>}
+            {canTopUp && <p>Pembayaran diproses otomatis.</p>}
           </div>
         </div>
         {error && <Notice danger>{error}</Notice>}
@@ -1178,7 +1178,7 @@ function Budget({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Bayar di Mayar <ArrowUpRight size={16} />
+                  Bayar sekarang <ArrowUpRight size={16} />
                 </a>
               )}
               {outstanding.invoice_url && (
@@ -1232,7 +1232,7 @@ function Budget({
               </div>
             </dl>
             <button className="bs-button bs-primary" disabled={busy}>
-              {busy ? "Memproses…" : "Buat tagihan Mayar"}
+              {busy ? "Memproses…" : "Buat tagihan"}
             </button>
           </form>
         )}

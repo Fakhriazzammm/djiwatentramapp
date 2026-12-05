@@ -121,7 +121,7 @@ function ProgramView({ overview, authed, sourceId, email, onPatch, onDonate }: {
         <h2 className="font-display text-[17px] font-black">Bagaimana alurnya?</h2>
         <ol className="mt-2 space-y-2 text-sm leading-snug text-foreground">
           <li><b>1.</b> Pilih jumlah porsi, tulis nama atau Hamba Allah, dan doamu.</li>
-          <li><b>2.</b> Bayar lewat Mayar (QRIS, Virtual Account, e-wallet).</li>
+          <li><b>2.</b> Bayar lewat QRIS, Virtual Account, atau e-wallet.</li>
           <li><b>3.</b> Jumat siang makanan dibagikan. Foto dan laporan masuk ke notifikasimu.</li>
         </ol>
         {overview.totalPortionsAllTime > 0 ? <p className="mt-3 text-xs text-muted-foreground">Sejak awal sudah {overview.totalPortionsAllTime.toLocaleString("id-ID")} porsi tersalurkan berkat kalian.</p> : null}
