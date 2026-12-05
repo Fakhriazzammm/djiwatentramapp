@@ -159,7 +159,10 @@ export async function readPpobCatalog(): Promise<PpobProduct[]> {
   const payload = await response.json() as { success?: boolean; data?: { data?: { pricelist?: PpobProduct[] } } };
   const products = payload.data?.data?.pricelist;
   if (!payload.success || !Array.isArray(products)) throw new Error("Format katalog PPOB tidak valid");
-  return products.filter((product) => product.status === "active");
+  // Produk yang baru ditolak penyedia (rc 108) disembunyikan; jika daftar ini gagal dimuat, katalog tetap tampil.
+  const blocked = await fetch("/api/pay-bridge/ppob/blocked", { credentials: "include", signal: AbortSignal.timeout(5_000) })
+    .then((r) => (r.ok ? r.json() : null)).then((j: { codes?: unknown } | null) => new Set(Array.isArray(j?.codes) ? j.codes.map(String) : [])).catch(() => new Set<string>());
+  return products.filter((product) => product.status === "active" && !blocked.has(product.product_code));
 }
 
 export type PpobPurchaseResult = { success: boolean; status?: "success" | "pending" | "failed"; message?: string; error?: string; refId?: string; serialNumber?: string | null; refunded?: boolean };

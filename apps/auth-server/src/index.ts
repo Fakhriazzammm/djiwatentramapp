@@ -979,6 +979,14 @@ async function refundPaidPpob(record: { ref_id: string; price: number | string; 
     return true;
   } catch (error) { console.error("PPOB refund failed", record.ref_id, error instanceof Error ? error.message : "unknown"); return false; }
 }
+/** Kode produk yang ditolak penyedia (rc 108) dalam 24 jam terakhir dan belum pernah berhasil: disembunyikan dari katalog. */
+app.get("/api/pay-bridge/ppob/blocked", async (c) => {
+  const r = await pool.query<{ product_code: string }>(
+    `SELECT product_code FROM pos.ppob_transactions WHERE created_at > now() - interval '24 hours' GROUP BY product_code
+     HAVING count(*) FILTER (WHERE status='2' AND response_code='108') > 0 AND count(*) FILTER (WHERE status='0') = 0`,
+  ).catch(() => null);
+  return privateJson({ success: true, codes: (r?.rows ?? []).map((row) => row.product_code) });
+});
 const PPOB_REFUND_MESSAGE = "Pembayaran QRIS diterima, tetapi penyedia menolak produk ini. Dana Rp{amount} sudah dikembalikan ke saldo Djiwa Pay.";
 
 app.post("/api/pay-bridge/ppob/invoice", async (c) => {
