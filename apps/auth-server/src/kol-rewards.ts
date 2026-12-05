@@ -16,7 +16,7 @@ export type RewardRules = { ratePer1000: number; minViews: number; maxPerContent
 const MAYAR_PROXY_URL = process.env.MAYAR_PROXY_URL || "";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 const MAYAR_DEFAULT_MOBILE = process.env.MAYAR_DEFAULT_MOBILE || "";
-/** Perkiraan biaya QRIS Mayar (persen dari nominal). Biaya ditanggung Bisnis, bukan dipotong dari anggaran. */
+/** Perkiraan biaya QRIS (persen dari nominal). Biaya ditanggung Bisnis, bukan dipotong dari anggaran. */
 export const BUDGET_FEE_PERCENT = Number(process.env.KOL_BUDGET_FEE_PERCENT ?? "0.7");
 const REWARD_PLATFORMS = ["TikTok", "Instagram", "YouTube", "Threads"];
 const DEPOSIT_METHODS = ["mayar", "djiwapay", "manual"] as const;

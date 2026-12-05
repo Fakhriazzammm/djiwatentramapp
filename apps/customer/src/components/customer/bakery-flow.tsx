@@ -426,8 +426,8 @@ function PayStep({ overview, draft, update, username, basePath, onPaid, onLogin 
 
   if (isLoading) return <CustomerSectionSkeleton label="Menyiapkan pembayaran" />;
   const methods = guest
-    ? ([["mayar", "QRIS (Mayar)", "Semua e-wallet dan m-banking", ShoppingBag]] as const)
-    : ([["mayar", "QRIS (Mayar)", "Semua e-wallet dan m-banking", ShoppingBag], ["wallet", "Djiwa Pay", `Saldo ${formatRupiah(balance)}`, Wallet]] as const);
+    ? ([["mayar", "QRIS", "Semua e-wallet dan m-banking", ShoppingBag]] as const)
+    : ([["mayar", "QRIS", "Semua e-wallet dan m-banking", ShoppingBag], ["wallet", "Djiwa Pay", `Saldo ${formatRupiah(balance)}`, Wallet]] as const);
   return (
     <>
       <div className={cn(CARD, "text-center")}><p className="text-xs text-muted-foreground">Total bayar</p><p className="mt-1 font-display text-4xl font-black tabular-nums">{formatRupiah(total)}</p></div>

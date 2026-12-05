@@ -1132,7 +1132,7 @@ function OrderPage() {
 			if (paymentChoice === "mayar") setQrisRedirectProcessing(true);
 			const normalizedCustomerName = customerName.trim();
 			let guestCustomerSourceId: string | null = null;
-			// Guest QRIS perlu disinkronkan agar identity dan contact dapat dipakai Mayar.
+			// Guest QRIS perlu disinkronkan agar identity dan contact dapat dipakai invoice.
 			// Guest bayar tunai tidak boleh dipaksa mengisi email/WhatsApp; nama dan ciri
 			// customer tetap disimpan langsung pada pending order untuk kasir.
 			if (!isAuthenticated && paymentChoice === "mayar") {
@@ -1330,7 +1330,7 @@ function OrderPage() {
 						throw new Error(invoice?.messages || "Gagal membuat invoice pembayaran");
 					}
 				} catch (error) {
-					// Jangan membatalkan order: invoice Mayar bisa sudah tercipta/terbayar
+					// Jangan membatalkan order: invoice pembayaran bisa sudah tercipta/terbayar
 					// walau response browser gagal diterima. Rekonsiliasi server akan memverifikasi provider.
 					await updateOrderStatus({ id: orderId, status: "pending" }).catch(() => undefined);
 					throw error;

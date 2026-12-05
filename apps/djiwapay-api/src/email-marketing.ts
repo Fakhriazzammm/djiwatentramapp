@@ -4,7 +4,7 @@ import type { AdminDeps } from "./admin.js";
 import { paySignals, type Signals } from "./admin-users.js";
 
 /**
- * Email marketing for Djiwa Pay. It shares the engine of Djiwa Tentram (tables pos.email_*, the Helipod Email account, the
+ * Email marketing for Djiwa Pay. It shares the engine of Djiwa Tentram (tables pos.email_*, the shared email account, the
  * unsubscribe and delivery-webhook functions) but keeps its own campaigns and templates (brand = 'djiwapay') and its own
  * audience: people who use Pay, cut by what they did in the app.
  */

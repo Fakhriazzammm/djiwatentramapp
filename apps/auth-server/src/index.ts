@@ -27,7 +27,7 @@ const app = new Hono();
 const MAYAR_PROXY_URL = process.env.MAYAR_PROXY_URL || "";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 const MAYAR_DEFAULT_MOBILE = process.env.MAYAR_DEFAULT_MOBILE || "";
-/** Mayar rejects an invoice without a WhatsApp number, and Google sign-ups have no phone. Use the first number that looks like an Indonesian mobile. */
+/** The payment provider rejects an invoice without a WhatsApp number, and Google sign-ups have no phone. Use the first number that looks like an Indonesian mobile. */
 const mobileFor = (...candidates: unknown[]) => {
   for (const c of candidates) { const d = String(c ?? "").replace(/\D/g, ""); if (/^(0|62)8\d{8,12}$/.test(d)) return d; }
   return "";

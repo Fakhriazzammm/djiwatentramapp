@@ -93,7 +93,7 @@ function EmailMarketingPage() {
 				{ label: "Kuota bulan ini", value: quota?.limit ? `${num(quota.used)} / ${num(quota.limit)}` : quota ? num(quota.used) : "—", hint: quota ? `plan ${quota.plan}${quota.payg ? " · PAYG aktif" : ""}` : "tidak terbaca", tone: quotaLow ? "warn" : undefined },
 				{ label: "Pengirim", value: <span className="text-sm font-semibold break-all">{overview.from.replace(/^.*<|>$/g, "")}</span>, hint: "domain terverifikasi" },
 			]} />
-			{expiresSoon ? <div className="border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900">Plan email berakhir {dateTime(quota!.expiredAt)}. Pastikan wallet Helipod cukup untuk perpanjangan agar kampanye tidak berhenti.</div> : null}
+			{expiresSoon ? <div className="border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900">Plan email berakhir {dateTime(quota!.expiredAt)}. Pastikan saldo email cukup untuk perpanjangan agar kampanye tidak berhenti.</div> : null}
 			{quotaLow ? <div className="border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900">Sisa kuota bulan ini {num(quota!.remaining ?? 0)} email. Kampanye yang butuh lebih dari itu akan ditolak kecuali pay-as-you-go diaktifkan.</div> : null}
 			<Tabs value={tab} onChange={setTab} items={[["campaigns", "Kampanye", campaigns?.length ?? 0], ["automations", "Otomasi"], ["engagement", "Aktivitas"], ["templates", "Template", overview.builtinTemplates.length + overview.customTemplates.length], ["suppressions", "Daftar berhenti", overview.customers.suppressed]] as const} />
 			{tab === "campaigns" ? <CampaignList campaigns={campaigns} onOpen={setOpenCampaign} onNew={() => setComposer({})} /> : null}

@@ -240,7 +240,7 @@ export function PaymentConfirmationModal({
 		if (manualMethods?.transfer !== false) {
 			options.push({ id: "transfer", label: "TRANSFER BANK" });
 		}
-		// Dynamic Mayar QRIS is not offered in POS: the current proxy only
+		// Dynamic QRIS is not offered in POS: the current proxy only
 		// authorizes customer/B2B order sources.
 
 		// Fallback default

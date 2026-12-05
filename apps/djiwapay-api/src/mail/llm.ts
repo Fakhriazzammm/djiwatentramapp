@@ -9,7 +9,7 @@ export const MAIL_PROMPT = `Kamu membaca email notifikasi pembayaran bank atau e
 export type LlmOpts = { key: string; model?: string; base?: string; fetchImpl?: typeof fetch };
 
 /**
- * Text-only reads. gemini-3-1-flash-lite was removed from the Helipod gateway (model_not_found);
+ * Text-only reads. gemini-3-1-flash-lite was removed from the AI gateway (model_not_found);
  * qwen3.8-flash with thinking off answers valid JSON in ~2.5 s. A failed import spends one call per unsure mail.
  * MAIL_LLM_MODEL overrides it without a deploy.
  */

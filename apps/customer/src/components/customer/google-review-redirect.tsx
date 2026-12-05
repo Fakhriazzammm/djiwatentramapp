@@ -23,7 +23,7 @@ export function openGoogleReview() {
 }
 
 /**
- * Setelah pembayaran digital (QRIS Mayar atau Djiwa Pay) lunas: hitung mundur 5 detik lalu arahkan ke ulasan Google (sekali per pesanan).
+ * Setelah pembayaran digital (QRIS atau Djiwa Pay) lunas: hitung mundur 5 detik lalu arahkan ke ulasan Google (sekali per pesanan).
  * Pembayaran tunai di kasir tidak memicunya.
  */
 export function GoogleReviewRedirect({ orderId, createdAt }: { orderId: string; createdAt?: number | string | null }) {
