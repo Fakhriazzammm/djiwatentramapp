@@ -25,6 +25,7 @@ const NOTE_PATTERNS = [
   /\b(dibungkus|bungkus|take away|takeaway|makan di sini)\b/g,
 ];
 const SYNONYMS: Array<[RegExp, string]> = [
+  [/\btenteram\b|\btentrem\b|\btentarm\b|\btentran\b|\btentra\b/g, "tentram"],
   [/\bkrispi\b|\bcrispi\b|\bkrispy\b/g, "crispy"], [/\bkopi\b/g, "kopi"], [/\bkofi\b|\bkoffie\b|\bcoffee\b/g, "kopi"],
   [/\bes\b/g, "es"], [/\bice\b|\biced\b/g, "es"], [/\bteh\b|\btea\b/g, "teh"], [/\bsusu\b|\bmilk\b/g, "susu"],
   [/\bcokelat\b|\bcoklat\b|\bchocolate\b/g, "coklat"], [/\bayam\b|\bchicken\b/g, "ayam"], [/\bnasi\b|\brice\b/g, "nasi"],
