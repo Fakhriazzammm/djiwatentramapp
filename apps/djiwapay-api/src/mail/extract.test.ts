@@ -252,3 +252,27 @@ describe("an amount is not stretched by the next word", () => {
     expect(implausible("Rp 2 jt", { amount: 2_000_000, at: null }, null)).toEqual([]);
   });
 });
+
+describe("e-wallet mail", () => {
+  const wallets: [string, string][] = [["gopay", "mail.gopay.co.id"], ["gopay", "marketing.go-jek.com"], ["shopeepay", "mail.shopee.co.id"], ["shopeepay", "shopeepay.co.id"], ["dana", "dana.id"], ["ovo", "ovo.id"], ["linkaja", "linkaja.id"]];
+  test("every wallet's sender domain is on the allowlist", () => { for (const [id, host] of wallets) expect(issuerFor(host)?.id).toBe(id); });
+  const cases: [string, string, string, number, "in" | "out"][] = [
+    ["Pembayaran berhasil", "Pembayaran ke Kopi Kenangan\nTotal pembayaran Rp 25.000\nTanggal 12 Des 2026 14:05\nNo. referensi A1B2C3D4E5", "gopay", 25000, "out"],
+    ["Pembayaran ShopeePay Berhasil", "Merchant: Indomaret\nJumlah pembayaran: Rp 48.500\nWaktu: 12-12-2026 18:22", "shopeepay", 48500, "out"],
+    ["Saldo ShopeePay Masuk", "Saldo ShopeePay kamu bertambah Rp 75.000\nPengembalian dana dari pesanan SP1234567\n12 Des 2026", "shopeepay", 75000, "in"],
+    ["Transaksi Berhasil", "Kamu telah membayar Rp 35.000 ke Warung Bu Tini\nPada 12 Des 2026 13:00", "dana", 35000, "out"],
+    ["DANA Masuk", "Kamu menerima DANA Rp 250.000 dari Rina\nPada 12 Des 2026 11:30", "dana", 250000, "in"],
+    ["Kirim DANA berhasil", "Kamu mengirim Rp 500.000 ke Andi\nTanggal 12 Des 2026 12:10", "dana", 500000, "out"],
+    ["Pembayaran OVO Berhasil", "Merchant: Starbucks\nTotal Pembayaran Rp 62.000\n12 Dec 2026 15:45", "ovo", 62000, "out"],
+    ["Transfer OVO Masuk", "Kamu menerima transfer OVO sebesar Rp 120.000 dari Sari.\n12 Des 2026 16:00", "ovo", 120000, "in"],
+    ["Pembayaran LinkAja Berhasil", "Bayar ke Alfamart\nTotal Rp 22.300\n12-12-2026 17:10", "linkaja", 22300, "out"],
+    ["Top up LinkAja berhasil", "Top up LinkAja berhasil. Saldo bertambah Rp 50.000\n12/12/2026", "linkaja", 50000, "in"],
+  ];
+  for (const [subject, body, id, amount, dir] of cases) test(`${id}: ${subject}`, () => {
+    const x = extractPayment(subject, body);
+    expect(x.amount).toBe(amount);
+    expect(x.direction).toBe(dir);
+    expect(isConfident(x)).toBe(true);
+    expect(isPromo(subject, body)).toBe(false);
+  });
+});

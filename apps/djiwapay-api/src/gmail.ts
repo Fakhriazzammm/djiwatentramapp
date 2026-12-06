@@ -67,7 +67,7 @@ export async function pollGmail(d: PollDeps, userId: string, accountId: string |
     const { raw } = (await res.json()) as { raw?: string };
     if (!raw) continue;
     try {
-      const mail = await d.toMail(Buffer.from(raw, "base64url"), { ip: "", helo: "", sender: "", host: "gmail", recipients: [String(conn.email ?? "")] });
+      const mail = await d.toMail(Buffer.from(raw, "base64url"), { ip: "", helo: "", sender: "", host: "gmail", recipients: [String(conn.email ?? "")], trustGoogleVerdict: true });
       const out: Outcome = await processForUser(d.pipeline, userId, trusted, mail);
       outcomes[out.status] = (outcomes[out.status] ?? 0) + 1;
       processed++;
@@ -126,7 +126,7 @@ async function checkOne(d: PollDeps, userId: string, accountId: string | null, d
     if (!res.ok) continue;
     const { raw } = (await res.json()) as { raw?: string }; if (!raw) continue;
     try {
-      const mail = await d.toMail(Buffer.from(raw, "base64url"), { ip: "", helo: "", sender: "", host: "gmail", recipients: [String(conn.email ?? "")] });
+      const mail = await d.toMail(Buffer.from(raw, "base64url"), { ip: "", helo: "", sender: "", host: "gmail", recipients: [String(conn.email ?? "")], trustGoogleVerdict: true });
       const out: Outcome = await processForUser(d.pipeline, userId, trusted, mail);
       outcomes[out.status] = (outcomes[out.status] ?? 0) + 1; processed++;
     } catch { outcomes.failed = (outcomes.failed ?? 0) + 1; }

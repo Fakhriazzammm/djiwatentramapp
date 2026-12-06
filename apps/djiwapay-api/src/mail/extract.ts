@@ -28,7 +28,7 @@ export function isSecretMail(subject: string, text: string): boolean {
 }
 
 /** Wording that only a payment notification has; a campaign promises rupiah without ever moving any. */
-const TXN_EVIDENCE = /(berhasil|telah (?:dibayar|diterima|ditransfer|diproses)|transaksi (?:berhasil|kamu|anda|dengan|nomor|no)|pembayaran (?:berhasil|kepada|anda|sebesar)|transfer (?:berhasil|ke|sebesar|masuk)|top ?up berhasil|dana (?:masuk|keluar)|penarikan|nominal|no\.? ?ref|nomor referensi|struk|bukti transaksi)/i;
+const TXN_EVIDENCE = /(berhasil|telah (?:dibayar|diterima|ditransfer|diproses)|transaksi (?:berhasil|kamu|anda|dengan|nomor|no)|pembayaran (?:berhasil|kepada|anda|sebesar)|transfer (?:berhasil|ke|sebesar|masuk)|top ?up berhasil|dana (?:masuk|keluar)|(?:kamu|anda) (?:menerima|mengirim|membayar|telah (?:membayar|mengirim|menerima))|saldo \w+ (?:kamu |anda )?(?:bertambah|berkurang|masuk)|pengembalian dana|kirim \w+ (?:berhasil|sukses)|penarikan|nominal|no\.? ?ref|nomor referensi|struk|bukti transaksi)/i;
 const PROMO_WORD = /\b(promo\w*|promosi|diskon\w*|cashback|voucher|kupon|penawaran|spesial|flash ?sale|gratis|undian|hadiah|buruan|hemat\w*|jangan lewatkan|klik (?:di sini|link|tombol)|syarat (?:dan|&) ketentuan|berhenti berlangganan|unsubscribe|poin\w*|serunya|nikmat\w*|survei|survey|responden|kuesioner)/gi;
 
 /** An email campaign, not a payment: "Spesial 11.11: Hemat s.d. Rp3,5 Juta!" is worth nothing in a ledger. */
@@ -209,9 +209,9 @@ export function topUpOf(subject: string, text: string, x: { direction: Extracted
   return { provider, side, nominal, fee: nominal > 0 ? x.amount - nominal : 0 };
 }
 
-const OUT_RE = /(pembayaran|pembelian|bayar(?:an)?|membayar|dibayar|transfer (?:ke|keluar|berhasil ke)|dikirim|pengiriman dana|penarikan|tarik tunai|debit|belanja|top[- ]?up ke|payment|purchase|paid|withdraw)/gi;
-const IN_RE = /(diterima|dana masuk|uang masuk|menerima|kredit|pemasukan|received|refund|pengembalian dana|cashback|gaji|top[- ]?up berhasil|saldo (?:bertambah|masuk)|transfer masuk)/gi;
-const AMOUNT_LABEL = /(?:nominal|jumlah|total|sebesar|senilai|amount|nilai transaksi|harga)(?:\s+(?:pembayaran|transaksi|bayar|top[-\s]?up|transfer|tagihan))?\s*[:\-]?\s*(?:rp|idr)\.?\s*([\d.,]+)/gi;
+const OUT_RE = /(pembayaran|pembelian|bayar(?:an)?|membayar|dibayar|transfer (?:ke|keluar|berhasil ke)|dikirim|pengiriman dana|penarikan|tarik tunai|debit|belanja|top[- ]?up ke|payment|purchase|paid|withdraw|mengirim|kirim (?:dana|dana|saldo|uang)|berkurang)/gi;
+const IN_RE = /(diterima|dana masuk|uang masuk|menerima|kredit|pemasukan|received|refund|pengembalian dana|cashback|gaji|top[- ]?up berhasil|saldo (?:bertambah|masuk)|saldo \w+ (?:kamu |anda )?(?:bertambah|masuk)|transfer masuk)/gi;
+const AMOUNT_LABEL = /(?:nominal|jumlah|total|sebesar|senilai|amount|nilai transaksi|harga|bertambah|berkurang|menerima|mengirim|membayar)(?:\s+(?:pembayaran|transaksi|bayar|top[-\s]?up|transfer|tagihan))?\s*[:\-]?\s*(?:rp|idr)\.?\s*([\d.,]+)/gi;
 const AMOUNT_ANY = /(?:rp|idr)\.?\s*([\d][\d.,]*)/gi;
 const FEE_NEAR = /(biaya admin|admin fee|biaya layanan|saldo|sisa|limit|bunga|pajak)/i;
 /** "s.d. Rp 3,5 Juta", "hingga Rp 500.000", "maks 10rb": a ceiling or an estimate, never what was paid. */
