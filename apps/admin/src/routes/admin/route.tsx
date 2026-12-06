@@ -9,7 +9,6 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import {
 	Archive,
-	Building2,
 	Workflow,
 	BookOpen,
 	Bell,
@@ -52,10 +51,6 @@ import {
 	CalendarDays,
 	CheckCircle2,
 	Search, HeartHandshake, CakeSlice,
-	Megaphone,
-	MessageSquare,
-	Inbox,
-	CalendarCheck,
 	Mail } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { filterCommandItems, type AdminCommandItem } from "@/lib/admin-command-search";
@@ -333,7 +328,6 @@ const QUICK_MENU_SECTIONS = [
 			{ to: "/admin/minigames", icon: Gamepad2, label: "Mini Games", permission: "products:manage" },
 			{ to: "/admin/jumat-berkah", icon: HeartHandshake, label: "Jumat Berkah", permission: "orders:view" },
 			{ to: "/admin/djuni-bakery", icon: CakeSlice, label: "Djuni Bakery", permission: "orders:view" },
-			{ to: "/admin/kol-brand", icon: Building2, label: "Brand KOL", permission: "analytics:view" },
 			{ to: "/admin/manager", icon: BookOpen, label: "Manager & Supervisor", permission: "users:manage" },
 		],
 	},
@@ -357,7 +351,6 @@ const QUICK_MENU_ITEMS = QUICK_MENU_SECTIONS.flatMap((s) => s.items);
 
 const COMMAND_ITEMS: AdminCommandItem[] = [
 	{ to: "/admin", label: "Dashboard", group: "Utama", permission: "analytics:view", keywords: ["beranda", "home"] },
-	{ to: "/admin/kol-brand", label: "Brand KOL", group: "Marketing", permission: "analytics:view", keywords: ["kampanye", "laporan", "top-up"] },
 	{ to: "/admin/orders", label: "Pesanan", group: "Utama", permission: "orders:view", keywords: ["order", "transaksi"] },
 	{ to: "/admin/ai-chat", label: "Djiwa Tentram AI", group: "Utama", keywords: ["ai", "yumi", "asisten"] },
 	...QUICK_MENU_SECTIONS.flatMap((section) =>
@@ -393,19 +386,6 @@ const MERCHANDISE_PATHS = [
 	"/admin/merchandise/orders",
 	"/admin/merchandise/products",
 	"/admin/merchandise/settings",
-];
-
-const KOL_MARKETING_PATHS = [
-	"/admin/kol",
-	"/admin/kol-creators",
-	"/admin/kol-campaigns",
-	"/admin/kol-community",
-	"/admin/kol-visits",
-	"/admin/kol-inquiries",
-	"/admin/kol-brand",
-	"/admin/kol-rewards",
-	"/admin/kol-review",
-	"/admin/kol-announcements",
 ];
 
 const BOOKING_PATHS = [
@@ -631,19 +611,6 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
 		if (isOnRecruitmentPath) setIsRecruitmentOpen(true);
 	}, [isOnRecruitmentPath]);
 
-	const isOnKolMarketingPath = KOL_MARKETING_PATHS.some((p) => location.pathname.startsWith(p));
-	const [isKolMarketingOpen, setIsKolMarketingOpen] = useState(() => {
-		if (typeof window !== "undefined") {
-			const saved = localStorage.getItem("admin-kol-marketing-open");
-			if (saved !== null) return saved === "true";
-		}
-		return isOnKolMarketingPath;
-	});
-
-	useEffect(() => {
-		if (isOnKolMarketingPath) setIsKolMarketingOpen(true);
-	}, [isOnKolMarketingPath]);
-
 	const isOnMerchandisePath = MERCHANDISE_PATHS.some((p) => location.pathname.startsWith(p));
 	const [isMerchandiseOpen, setIsMerchandiseOpen] = useState(() => {
 		if (typeof window !== "undefined") {
@@ -658,10 +625,6 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
 	useEffect(() => {
 		localStorage.setItem("admin-rekrutmen-open", String(isRecruitmentOpen));
 	}, [isRecruitmentOpen]);
-
-	useEffect(() => {
-		localStorage.setItem("admin-kol-marketing-open", String(isKolMarketingOpen));
-	}, [isKolMarketingOpen]);
 
 	useEffect(() => {
 		if (isOnBookingPath) setIsBookingOpen(true);
@@ -1161,43 +1124,6 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
 										<DesktopSubNavLink icon={<BarChart3 />} label="Laporan" to="/admin/rekrutmen/reports" permission="users:manage" />
 									</div>
 								</motion.div>}
-							</AnimatePresence>
-						</>
-					)}
-
-					{/* KOL MARKETING APP */}
-					<SidebarSection isCollapsed={isCollapsed} label="KOL MARKETING APP" />
-					{isCollapsed ? (
-						<>
-							<DesktopNavLink icon={<LayoutDashboard />} isCollapsed={isCollapsed} label="Ringkasan" to="/admin/kol" permission="analytics:view" />
-							<DesktopNavLink icon={<Users />} isCollapsed={isCollapsed} label="Creator" to="/admin/kol-creators" permission="analytics:view" />
-							<DesktopNavLink icon={<Megaphone />} isCollapsed={isCollapsed} label="Kampanye" to="/admin/kol-campaigns" permission="analytics:view" />
-							<DesktopNavLink icon={<MessageSquare />} isCollapsed={isCollapsed} label="Komunitas" to="/admin/kol-community" permission="analytics:view" />
-							<DesktopNavLink icon={<CalendarCheck />} isCollapsed={isCollapsed} label="Visit" to="/admin/kol-visits" permission="analytics:view" />
-							<DesktopNavLink icon={<Inbox />} isCollapsed={isCollapsed} label="Inquiry" to="/admin/kol-inquiries" permission="analytics:view" />
-							<DesktopNavLink icon={<Building2 />} isCollapsed={isCollapsed} label="Brand" to="/admin/kol-brand" permission="analytics:view" />
-							<DesktopNavLink icon={<Wallet />} isCollapsed={isCollapsed} label="Reward" to="/admin/kol-rewards" permission="analytics:view" />
-							<DesktopNavLink icon={<CalendarCheck />} isCollapsed={isCollapsed} label="Review Konten" to="/admin/kol-review" permission="analytics:view" />
-							<DesktopNavLink icon={<Megaphone />} isCollapsed={isCollapsed} label="Pengumuman" to="/admin/kol-announcements" permission="analytics:view" />
-						</>
-					) : (
-						<>
-							<button className={`mt-4 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-sm transition-all ${isOnKolMarketingPath ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`} onClick={() => setIsKolMarketingOpen(!isKolMarketingOpen)} type="button">
-								<span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5"><Sparkles /></span><span className="flex-1 truncate text-left">KOL Marketing</span><motion.span animate={{ rotate: isKolMarketingOpen ? 180 : 0 }} className="shrink-0" transition={{ duration: 0.2 }}><ChevronDown className="h-4 w-4" /></motion.span>
-							</button>
-							<AnimatePresence initial={false}>
-								{isKolMarketingOpen && <motion.div animate={{ height: "auto", opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} initial={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: "easeInOut" }}><div className="ml-4 space-y-0.5 border-muted-foreground/20 border-l pl-3 pt-1">
-									<DesktopSubNavLink activeOptions={{ exact: true }} icon={<LayoutDashboard />} label="Ringkasan" to="/admin/kol" permission="analytics:view" />
-									<DesktopSubNavLink icon={<Users />} label="Creator" to="/admin/kol-creators" permission="analytics:view" />
-									<DesktopSubNavLink icon={<Megaphone />} label="Kampanye" to="/admin/kol-campaigns" permission="analytics:view" />
-									<DesktopSubNavLink icon={<MessageSquare />} label="Komunitas" to="/admin/kol-community" permission="analytics:view" />
-									<DesktopSubNavLink icon={<CalendarCheck />} label="Visit" to="/admin/kol-visits" permission="analytics:view" />
-									<DesktopSubNavLink icon={<Inbox />} label="Inquiry" to="/admin/kol-inquiries" permission="analytics:view" />
-									<DesktopSubNavLink icon={<Building2 />} label="Brand" to="/admin/kol-brand" permission="analytics:view" />
-									<DesktopSubNavLink icon={<Wallet />} label="Reward & Anggaran" to="/admin/kol-rewards" permission="analytics:view" />
-									<DesktopSubNavLink icon={<CalendarCheck />} label="Review Konten" to="/admin/kol-review" permission="analytics:view" />
-									<DesktopSubNavLink icon={<Megaphone />} label="Pengumuman" to="/admin/kol-announcements" permission="analytics:view" />
-								</div></motion.div>}
 							</AnimatePresence>
 						</>
 					)}
