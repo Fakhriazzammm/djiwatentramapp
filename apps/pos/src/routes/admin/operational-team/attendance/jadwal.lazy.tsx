@@ -1,6 +1,6 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
 import { useState, useCallback, useMemo, memo, useEffect } from "react";
-import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, getDay, isSameMonth, isSameDay, isToday } from "date-fns";
+import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, getDay, isSameMonth, isToday } from "date-fns";
 import { id } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, CalendarPlus, Download, Upload, CalendarDays, X, Clock, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +27,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import type { DragStartEvent, DragEndEvent, DragOverEvent } from "@dnd-kit/core";
+import type { DragStartEvent, DragEndEvent } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 
 import AttendanceImportDialog from "@/components/attendance/AttendanceImportDialog";
@@ -142,36 +142,54 @@ const ShiftCard = memo(function ShiftCard({
 
 const SHIFT_CELL_BG: Record<string, string> = {
   PAGI: "bg-emerald-50/40 dark:bg-emerald-950/15",
+  MIDDLE: "bg-amber-50/40 dark:bg-amber-950/15",
   SORE: "bg-sky-50/40 dark:bg-sky-950/15",
+  PENUH: "bg-violet-50/40 dark:bg-violet-950/15",
   OFF: "bg-rose-50/30 dark:bg-rose-950/10",
   GENERAL: "bg-slate-50/30 dark:bg-slate-900/10",
 };
 
 const SHIFT_TOP_BAR: Record<string, string> = {
   PAGI: "bg-emerald-400 dark:bg-emerald-500",
+  MIDDLE: "bg-amber-400 dark:bg-amber-500",
   SORE: "bg-sky-400 dark:bg-sky-500",
+  PENUH: "bg-violet-400 dark:bg-violet-500",
   OFF: "bg-rose-300 dark:bg-rose-400",
   GENERAL: "bg-slate-300 dark:bg-slate-400",
 };
 
 const SHIFT_DOT_COLORS: Record<string, string> = {
   PAGI: "bg-emerald-500",
+  MIDDLE: "bg-amber-500",
   SORE: "bg-sky-600",
+  PENUH: "bg-violet-500",
   OFF: "bg-rose-500",
   GENERAL: "bg-slate-500",
 };
+
+const SHIFT_LABEL_PATTERNS: Array<[string, string]> = [
+  ["penuh", "PENUH"],
+  ["pagi", "PAGI"],
+  ["middle", "MIDDLE"],
+  ["tengah", "MIDDLE"],
+  ["sore", "SORE"],
+  ["general", "GENERAL"],
+];
+const SHIFT_LABEL_ORDER = ["PENUH", "PAGI", "MIDDLE", "SORE", "GENERAL", "OFF"];
 
 function getDayShiftLabels(schedules: AttendanceSchedule[]): string[] {
   const labels = new Set<string>();
   for (const s of schedules) {
     const shift = s.shiftName.toLowerCase();
-    if (s.status === "off" || shift === "off") labels.add("OFF");
-    else if (shift.includes("pagi")) labels.add("PAGI");
-    else if (shift.includes("sore")) labels.add("SORE");
-    else if (shift.includes("general")) labels.add("GENERAL");
+    if (s.status === "off" || shift === "off") {
+      labels.add("OFF");
+      continue;
+    }
+    const match = SHIFT_LABEL_PATTERNS.find(([needle]) => shift.includes(needle));
+    if (match) labels.add(match[1]);
   }
   // Maintain consistent order
-  return ["PAGI", "SORE", "GENERAL", "OFF"].filter((l) => labels.has(l));
+  return SHIFT_LABEL_ORDER.filter((l) => labels.has(l));
 }
 
 // ─── DayColumn ────────────────────────────────────────────────
@@ -1008,7 +1026,7 @@ function AttendanceJadwalPage() {
     const sameDate = schedule.date === targetDate;
     const sameUser = schedule.userId === targetUserId;
     // For calendar drag (day-*), targetUserId is null → only date change, always different user
-    const isCalendarDrag = targetUserId === null;
+    const _isCalendarDrag = targetUserId === null;
 
     // No change at all
     if (sameDate && sameUser) return;
@@ -1108,7 +1126,7 @@ function AttendanceJadwalPage() {
     }
   };
 
-  const handleExport = async () => {
+  const _handleExport = async () => {
     // Export is now handled inside AttendanceExportDialog component
     // The dialog calls exportRosterXlsx or exportFlatXlsx directly
   };
