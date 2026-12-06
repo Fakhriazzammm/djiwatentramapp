@@ -347,9 +347,10 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
     } catch (cause) { if (ppobPaymentMethod === "mayar") clearDraft(); setPpobPaymentStatus("failed"); setPpobPaymentMessage(cause instanceof Error ? cause.message : "Pembayaran gagal diproses."); }
     finally { setPpobPaymentBusy(false); }
   };
+  const friendlyPpobError = (message: string) => /product not allowed|not allowed/i.test(message) ? "Produk ini belum bisa dibeli saat ini karena belum diaktifkan oleh penyedia layanan. Saldo kamu tidak terpotong. Coba produk lain." : message;
   const applyPpobResult = (result: PpobPurchaseResult) => {
     setPpobPaymentStatus(result.status === "pending" ? "pending" : result.status === "success" ? "idle" : "failed");
-    setPpobPaymentMessage(result.status === "success" ? `Pembayaran berhasil.${result.serialNumber ? ` SN: ${result.serialNumber}` : ""}` : result.status === "pending" ? `Transaksi sedang diproses.${result.refId ? ` Ref: ${result.refId}` : ""}` : (result.error || "Pembayaran gagal."));
+    setPpobPaymentMessage(result.status === "success" ? `Pembayaran berhasil.${result.serialNumber ? ` SN: ${result.serialNumber}` : ""}` : result.status === "pending" ? `Transaksi sedang diproses.${result.refId ? ` Ref: ${result.refId}` : ""}` : friendlyPpobError(result.error || "Pembayaran gagal."));
     if (result.status === "failed") { clearDraft(); setPpobInvoiceId(null); onRefresh(); }
     if (selectedPpobProduct && isSettledPpob(result)) {
       const receipt = { serialNumber: result.serialNumber ?? undefined, reference: result.refId ?? undefined };
