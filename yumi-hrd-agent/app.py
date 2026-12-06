@@ -436,7 +436,7 @@ async def _notify_attendance_group(emp: dict, att_type: str, now_dt,
         return False
 
 
-async def _find_shift_at_time(timestamp_ms: int) -> dict:
+async def _find_shift_at_time(timestamp_ms: int, emp_id: str = "") -> dict:
     """Uses time-based detection from shiftSchedules config (same logic as web app).
     When shifts overlap, picks the one with the LATEST openTime (most recently started).
     This fixes the bug where Shift Pagi (07:30-14:30) was always returned 
@@ -458,6 +458,26 @@ async def _find_shift_at_time(timestamp_ms: int) -> dict:
 
         now = datetime.fromtimestamp(timestamp_ms / 1000, tz=WIB)
         current_minutes = now.hour * 60 + now.minute
+
+        # Shift terjadwal hari ini lebih dulu (PAGI/MIDDLE/SORE tumpang tindih, jam saja ambigu).
+        if emp_id:
+            try:
+                sched_rows = await _fetch(
+                    "pos_attendance_schedules",
+                    f"select=shiftName,startTime&userId=eq.{emp_id}&date=eq.{now.strftime('%Y-%m-%d')}"
+                    "&status=in.(scheduled,confirmed)&order=startTime.asc",
+                )
+                def _norm(v: str) -> str:
+                    v = (v or "").lower().strip()
+                    return v[6:].strip() if v.startswith("shift ") else v
+                for row in sched_rows:
+                    want = _norm(row.get("shiftName", ""))
+                    for s in schedules:
+                        cfg = s.get("name", s.get("shiftName", ""))
+                        if want and _norm(cfg) == want:
+                            return {"shift_name": cfg}
+            except Exception as e:
+                logger.warning("scheduled shift lookup failed: %s", e)
 
         matches: list[dict] = []
         for s in schedules:
@@ -1416,7 +1436,7 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Record attendance
     now = _now_wib()
     now_ms = int(now.timestamp() * 1000)
-    shift = await _find_shift_at_time(now_ms)
+    shift = await _find_shift_at_time(now_ms, emp_id)
     shift_name = shift.get("shift_name", "")
 
     notes = "Absen via Telegram HRD"

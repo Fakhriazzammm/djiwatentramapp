@@ -46,6 +46,53 @@ function makeDocId(): string {
   return `att_svc_${rnd}`;
 }
 
+
+// Shift terjadwal untuk karyawan hari ini (WIB), dipetakan ke nama shift di konfigurasi.
+// Jadwal "PAGI" cocok dengan "Shift Pagi". Dipakai lebih dulu daripada tebakan jam,
+// karena shift tumpang tindih (PAGI/MIDDLE/SORE) tidak bisa dibedakan dari jam saja.
+function normShiftName(v: string): string {
+  return v.toLowerCase().replace(/^shift\s+/, "").trim();
+}
+
+async function scheduledShiftName(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  userId: string,
+): Promise<string> {
+  try {
+    const today = new Date(Date.now() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+    const { data: rows } = await supabase
+      .schema("pos")
+      .from("attendance_schedules")
+      .select("shift_name,status,start_time")
+      .eq("user_id", userId)
+      .eq("date", today)
+      .in("status", ["scheduled", "confirmed"])
+      .order("start_time", { ascending: true });
+    if (!rows?.length) return "";
+    const { data: settings } = await supabase
+      .schema("pos")
+      .from("site_settings")
+      .select("raw")
+      .limit(1)
+      .single();
+    const schedules =
+      ((settings?.raw as Record<string, unknown>)?.shiftSettings as Record<string, unknown>)
+        ?.shiftSchedules as Array<Record<string, unknown>> ?? [];
+    for (const r of rows as Array<Record<string, unknown>>) {
+      const want = normShiftName(String(r.shift_name ?? ""));
+      if (!want) continue;
+      const hit = schedules.find((x) =>
+        normShiftName(String(x.name ?? x.shiftName ?? x.shift_name ?? "")) === want
+      );
+      if (hit) return String(hit.name ?? hit.shiftName ?? hit.shift_name);
+    }
+  } catch {
+    // tanpa jadwal: pakai deteksi berdasarkan jam
+  }
+  return "";
+}
+
 // ─── Main handler ─────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
@@ -137,6 +184,9 @@ Deno.serve(async (req: Request) => {
 
     // ── Auto-detect shift (if not provided, only for check_in) ──
     let finalShiftName = shiftName ?? "";
+    if (!finalShiftName && (type === "check_in" || type === "check_out")) {
+      finalShiftName = await scheduledShiftName(supabase, userId);
+    }
     if (type === "check_in" && !finalShiftName) {
       try {
         const { data: settings } = await supabase
