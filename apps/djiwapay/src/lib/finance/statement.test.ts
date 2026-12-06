@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { entryFor, reconcile, type StatementRow } from "./statement";
+import { entryFor, newWalletFor, reconcile, type ParsedStatement, type StatementRow } from "./statement";
 import type { Entry } from "./types";
 
 const ent = (id: string, amount: number, kind: Entry["kind"], at: string, accountId = "bca", extra: Partial<Entry> = {}): Entry => ({ id, kind, amount, categoryId: "lainnya", accountId, at, note: id, tags: [], source: "email", createdAt: at, ...extra });
@@ -32,5 +32,20 @@ describe("statement reconciliation", () => {
     const e = entryFor(row("2026-11-03", 25000, "out", "KOPI KENANGAN"), "bca");
     expect(e).toMatchObject({ kind: "out", amount: 25000, accountId: "bca", source: "statement", tags: ["e-statement"] });
     expect(e.at).toBe("2026-11-03T05:00:00.000Z");
+  });
+});
+
+describe("dompet baru dari e-statement", () => {
+  const st = (bank: string, accountHint: string): ParsedStatement => ({ bank, accountHint, periodFrom: "", periodTo: "", opening: null, closing: null, rows: [], balanced: null, chunks: 1 });
+  test("bank dengan empat digit: id stabil dan nama memuat digit", () => {
+    expect(newWalletFor(st("BCA", "1234"))).toEqual({ id: "st-bca-1234", name: "BCA ••1234", type: "bank" });
+    expect(newWalletFor(st("Bank Jago", "")).id).toBe("st-bankjago");
+  });
+  test("e-wallet dikenali dari namanya", () => {
+    expect(newWalletFor(st("GoPay", "")).type).toBe("ewallet");
+    expect(newWalletFor(st("ShopeePay", "")).type).toBe("ewallet");
+  });
+  test("tanpa nama bank tetap menghasilkan dompet", () => {
+    const w = newWalletFor(st("", "")); expect(w.id).toBe("st-rekening"); expect(w.name).toBe("Rekening");
   });
 });

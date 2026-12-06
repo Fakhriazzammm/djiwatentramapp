@@ -1,7 +1,7 @@
 import { guessCategory } from "./categories";
 import { uid } from "./calc";
 import { call } from "./integrations";
-import type { Entry } from "./types";
+import type { AccountType, Entry } from "./types";
 
 /** A bank statement (PDF) read into rows, then set against what is already recorded: matched, missing from the records, or only in the records. */
 export type StatementRow = { date: string; description: string; amount: number; direction: "in" | "out"; balance: number | null };
@@ -64,4 +64,12 @@ export function entryFor(row: StatementRow, accountId: string, now = new Date())
   const note = row.description.replace(/\s+/g, " ").trim() || (row.direction === "in" ? "Uang masuk" : "Pengeluaran");
   const guess = guessCategory(note), at = new Date(`${row.date}T12:00:00+07:00`).toISOString();
   return { id: `st-${uid()}`, kind: row.direction, amount: row.amount, categoryId: row.direction === "in" ? (guess && ["gaji", "bonus", "bunga"].includes(guess) ? guess : "bonus") : guess ?? "lainnya", accountId, at, note: note.slice(0, 80), tags: ["e-statement"], source: "statement", createdAt: now.toISOString() };
+}
+
+const WALLET_WORDS = /gopay|go-pay|ovo|dana|shopee|linkaja|link aja|isaku|doku|sakuku/i;
+/** The wallet a statement would create when none of the person's wallets belongs to it: stable id (a second upload finds it again), a name with the bank and last digits. */
+export function newWalletFor(s: ParsedStatement): { id: string; name: string; type: AccountType } {
+  const bank = (s.bank || "Rekening").replace(/\s+/g, " ").trim().slice(0, 30), hint = s.accountHint;
+  const slug = bank.toLowerCase().replace(/[^a-z0-9]+/g, "") || "rekening";
+  return { id: `st-${slug}${hint ? `-${hint}` : ""}`, name: hint ? `${bank} ••${hint}` : bank, type: WALLET_WORDS.test(bank) ? "ewallet" : "bank" };
 }
