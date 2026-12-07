@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "1723f5e",
-  "message": "feat(djiwapay): Hutang & tagihan jadi halaman sendiri (/hutang)",
+  "commitHash": "34f133a",
+  "message": "feat(djiwapay): Tujuan jadi halaman sendiri (/tujuan)",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T22:18:45.137Z"
+  "generatedAt": "2026-12-07T22:23:46.298Z"
 }
