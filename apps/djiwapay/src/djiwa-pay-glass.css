@@ -116,3 +116,6 @@
 .dpx .dpx-newtag{display:inline-block;vertical-align:middle}.dpx .dpx-newbadge.inline{display:inline-flex;width:auto;max-width:max-content}
 .dpx .dpx-newbadge .t{color:#fff!important;font-weight:800;font-size:10.5px}.dpx .dpx-newbadge.inline{padding:2px 8px;height:auto;min-height:0;margin-left:6px}
 .dpx b:has(>.dpx-newtag){display:inline-flex;align-items:center;flex-wrap:wrap}
+/* Bayar & layanan: ubin kaca ringkas seperti grid akses cepat prototipe */
+.dpx .dpx-bay-quick .dpx-q,.dpx .dpx-cats .dpx-q{min-height:76px;height:auto;justify-content:center;padding:8px 2px;gap:3px;border-radius:20px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);font:700 11.5px/1.2 var(--font)}
+.dpx .dpx-bay-quick .dpx-qi,.dpx .dpx-cats .dpx-qi{width:34px;height:34px;background:transparent;box-shadow:none}.dpx .dpx-bay-quick .dpx-qi img,.dpx .dpx-cats .dpx-qi img{width:30px;height:30px}
