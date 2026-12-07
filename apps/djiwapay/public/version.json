@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "39894ae",
-  "message": "feat(djiwapay): halaman Tujuan dan Hutang & tagihan dibangun ulang sesuai prototipe",
+  "commitHash": "b9e2ae1",
+  "message": "feat(djiwapay): Rencana jadi ringkasan sesuai prototipe (cincin anggaran, kantong, tujuan, tagihan)",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T22:46:04.979Z"
+  "generatedAt": "2026-12-07T22:51:28.207Z"
 }

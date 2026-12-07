@@ -17,6 +17,7 @@ import { MapPage } from "../finance/fin-map";
 import { GoalsPage } from "../finance/fin-goals";
 import { DebtsPage } from "../finance/fin-debts";
 import { PlanHome } from "../finance/fin-plan-home";
+import { WealthHome } from "../finance/fin-wealth-home";
 import { CalendarPage, ForecastPage, HealthPage, ToolsPage } from "../kelola/kelola-pages";
 import { AssetOverview } from "../kelola/asset-overview";
 import { IntegrationsPage, ReviewPage, useInbound } from "../integrations/integrations-pages";
@@ -666,7 +667,7 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
   if (walletRoute?.page === "assets") return frameShell(<AssetOverview ctx={finCtx} onBack={() => goBack("/kekayaan")} />, "wallet");
   if (walletRoute?.page === "tools") return frameShell(<ToolsPage ctx={finCtx} onBack={() => goBack("/kekayaan")} />, "wallet");
   if (walletRoute?.page === "debts") return frameShell(<DebtsPage ctx={finCtx} />, "wallet");
-  if (walletRoute?.page === "wallet") return frameShell(<FinWallet ctx={finCtx} />, "wallet");
+  if (walletRoute?.page === "wallet") return frameShell(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("bagian") ? <FinWallet ctx={finCtx} /> : <WealthHome ctx={finCtx} />, "wallet");
   if (walletRoute?.page === "goals") return frameShell(<GoalsPage ctx={finCtx} />, "budget");
   if (walletRoute?.page === "budget") return frameShell(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("bagian") ? <FinBudget ctx={finCtx} /> : <PlanHome ctx={finCtx} />, "budget");
   if (!fin.state.onboarded) return frameShell(<Onboarding ctx={finCtx} />, null, false);
