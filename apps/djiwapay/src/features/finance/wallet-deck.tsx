@@ -50,7 +50,7 @@ function useMailCheck(ctx: FinCtx) {
 
 type View = "pouch" | "swipe" | "stack";
 const VIEW_KEY = "djiwa-fin-wallet-view";
-const readView = (): View => { try { const v = localStorage.getItem(VIEW_KEY); return v === "swipe" || v === "stack" || v === "pouch" ? v : "pouch"; } catch { return "pouch"; } };
+const readView = (): View => { try { const v = localStorage.getItem(VIEW_KEY); return v === "swipe" || v === "stack" || v === "pouch" ? v : "swipe"; } catch { return "swipe"; } };
 const saveView = (v: View) => { try { localStorage.setItem(VIEW_KEY, v); } catch { /* private mode: the choice just isn't remembered */ } };
 const VIEWS: { id: View; title: string; sub: string; icon: IconName }[] = [
   { id: "pouch", title: "Kantong", sub: "Kartu muncul dari dompet, ketuk untuk ganti", icon: "wallet" },
