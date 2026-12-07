@@ -95,3 +95,11 @@
 .dpx-rp-ai .h{display:flex;align-items:center;gap:8px}.dpx-rp-ai .h span{width:30px;height:30px;border-radius:15px;background:#f7ebcb;display:grid;place-items:center}
 .dpx-rp-ai .h b{font:800 14px var(--font)}.dpx-rp-ai .h em{margin-left:auto;font:700 11.5px var(--font);color:#6a665e;font-style:normal}
 .dpx-rp-ai p{margin:10px 0 0;font:600 14px/1.5 var(--font)}
+/* Kalender: strip minggu + sheet kaca */
+.dpx-wk{display:flex;justify-content:space-between;margin:10px 2px 8px}
+.dpx-wk-d{display:grid;justify-items:center;gap:3px;width:44px;padding:6px 0;border-radius:18px;font:700 11px var(--font);color:#5b574f}
+.dpx-wk-d b{font:800 16px var(--font);color:var(--ink);width:34px;height:34px;display:grid;place-items:center;border-radius:17px}
+.dpx-wk-d.on b{background:#1b1a17;color:#fff}.dpx-wk-d:disabled{opacity:.35}
+.dpx-wk-d span{display:flex;gap:2px;height:5px}.dpx-wk-d i{width:5px;height:5px;border-radius:3px}
+.dpx-wk-nav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}.dpx-wk-nav b{font:800 17px var(--font);letter-spacing:-.3px}
+.dpx-flip{transform:scaleX(-1)}
