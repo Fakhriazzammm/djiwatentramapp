@@ -175,3 +175,19 @@
 /* Integrasi: section titles like the prototype (17px bold, dark) */
 .dpx-ig .dpx-glabel{margin:18px 2px 8px;font-size:17px;font-weight:800;letter-spacing:-.3px;color:#1b1a17;text-transform:none}
 .dpx-ig .dpx-group .dpx-row{padding-top:10px;padding-bottom:10px}
+
+/* Berita: featured story card */
+.dpx-nw-hero{display:block;margin:6px 0 12px;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(60,40,10,.06);text-decoration:none;color:inherit}
+.dpx-nw-hero .top{height:110px;background:#1f2b49;padding:16px}
+.dpx-nw-hero .top span{display:inline-block;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:800}
+.dpx-nw-hero .bd{padding:16px 18px 18px}
+.dpx-nw-hero b{display:block;font-size:18px;font-weight:800;line-height:1.3;letter-spacing:-.3px}
+.dpx-nw-hero small{display:block;margin-top:8px;font-size:13px;color:#6a665e;font-weight:600}
+
+/* Review: navy summary card like the prototype's "dari email pembayaran" hero */
+.dpx .dpx-rv-summary{background:#1f2b49;color:#fff;border-radius:30px;padding:16px 8px;gap:0;box-shadow:0 8px 26px rgba(31,43,73,.25)}
+.dpx .dpx-rv-summary>div,.dpx .dpx-rv-summary>div:first-child{background:transparent;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;flex:1;align-items:center;text-align:center;padding:2px 6px}
+.dpx .dpx-rv-summary>div+div{border-left:1px solid rgba(255,255,255,.18)}
+.dpx .dpx-rv-summary span{color:rgba(255,255,255,.8);font-size:11px;font-weight:700;letter-spacing:.4px}
+.dpx .dpx-rv-summary b{color:#fff;font-size:18px;letter-spacing:-.4px}
+.dpx .dpx-rv-summary b.is-in{color:#bfe3c9}

@@ -60,7 +60,9 @@ export function NewsPage({ onBack }: { onBack: () => void }) {
     <div className="dpx-st-npage">
       <DragRow className="dpx-st-tabs" role="tablist">{NEWS_TOPICS.map((t) => <Btn key={t.id} type="button" role="tab" aria-selected={topic === t.id} className={topic === t.id ? "on" : ""} onClick={() => setTopic(t.id)}>{t.label}</Btn>)}</DragRow>
       {items === null && !failed ? <p className="dpx-st-empty">Memuat berita…</p> : failed ? <p className="dpx-st-empty">Berita belum bisa dimuat. Periksa koneksi lalu coba lagi.</p> : !items?.length ? <p className="dpx-st-empty">Belum ada berita untuk topik ini hari ini.</p> :
-        <div className="dpx-st-nlist">{items.map((n) => <a key={n.url} className="dpx-st-nrow" href={n.url} onClick={(e) => { e.preventDefault(); openArticle({ url: n.url, title: n.title, source: n.source }); }}><span className={`dpx-cat dpx-c-${TOPIC_ICON[n.topic].tone}`}><Ic n={TOPIC_ICON[n.topic].icon} /></span><div><b>{n.title}</b><span className="dpx-sub">{n.source} · {timeAgo(n.at)}</span></div></a>)}</div>}
+        <>
+        <a className="dpx-nw-hero" href={items[0].url} onClick={(e) => { e.preventDefault(); openArticle({ url: items[0].url, title: items[0].title, source: items[0].source }); }}><div className="top"><span>{NEWS_TOPICS.find((t) => t.id === items[0].topic)?.label ?? "Terbaru"}</span></div><div className="bd"><b>{items[0].title}</b><small>{items[0].source} · {timeAgo(items[0].at)}</small></div></a>
+        {items.length > 1 ? <div className="dpx-st-nlist">{items.slice(1).map((n) => <a key={n.url} className="dpx-st-nrow" href={n.url} onClick={(e) => { e.preventDefault(); openArticle({ url: n.url, title: n.title, source: n.source }); }}><span className={`dpx-cat dpx-c-${TOPIC_ICON[n.topic].tone}`}><Ic n={TOPIC_ICON[n.topic].icon} /></span><div><b>{n.title}</b><span className="dpx-sub">{n.source} · {timeAgo(n.at)}</span></div></a>)}</div> : null}</>}
       <p className="dpx-st-foot">Judul dari CNBC Indonesia dan Antara News, diperbarui otomatis. Artikel dibuka di dalam aplikasi.</p>
     </div>
   </FullPage>;
