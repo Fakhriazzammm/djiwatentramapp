@@ -31,6 +31,7 @@ function Card({ title, right, children }: { title?: string; right?: React.ReactN
 export function FinReport({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }) {
   const { fin, visible } = ctx, { state, entries } = fin, today = new Date(), gold = useGold(), cash = useCash(ctx);
   const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
+  const [per, setPer] = useState<"bulan" | "minggu" | "tiga" | "tahun">("bulan");
   const [tab, setTab] = useState<Tab>("sum"), [kind, setKind] = useState<"out" | "in">("out"), [range, setRange] = useState<6 | 12>(6);
   const isCurrent = cursor.y === today.getFullYear() && cursor.m === today.getMonth();
   const monthCounts = useMemo(() => { const m = new Map<string, number>(); for (const e of entries) { const k = monthKey(new Date(e.at)); m.set(k, (m.get(k) ?? 0) + 1); } return m; }, [entries]);
@@ -41,6 +42,11 @@ export function FinReport({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }) 
   const pd = new Date(cursor.y, cursor.m - 1, 1);
   const prevAll = useMemo(() => fin.rolled.filter((e) => inMonth(e, pd.getFullYear(), pd.getMonth())), [fin.rolled, cursor]);   // eslint-disable-line react-hooks/exhaustive-deps
   const prev = useMemo(() => prevAll.filter((e) => new Date(e.at).getDate() <= elapsed), [prevAll, elapsed]);
+  const perTot = useMemo(() => {
+    const end = new Date(); const from = new Date(end); if (per === "minggu") from.setDate(end.getDate() - 6); else if (per === "tiga") from.setMonth(end.getMonth() - 2, 1); else if (per === "tahun") from.setMonth(0, 1); from.setHours(0, 0, 0, 0);
+    const rows = fin.entries.filter((e) => new Date(e.at) >= from && new Date(e.at) <= end);
+    return { ...totals(rows), nIn: rows.filter((e) => e.kind === "in").length, nOut: rows.filter((e) => e.kind === "out").length };
+  }, [fin.entries, per]);
   const t = totals(month), pt = totals(prev), ptAll = totals(prevAll);
   const st = useMemo(() => spendStats(entries, ref), [entries, cursor]);   // eslint-disable-line react-hooks/exhaustive-deps
   const cal = useMemo(() => spendCalendar(entries, ref), [entries, cursor]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -78,8 +84,9 @@ export function FinReport({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }) 
     <AnimatePresence mode="wait" initial={false}><motion.div key={`${tab}${kind}`} className="dpx-rp-body" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
 
       {tab === "sum" ? <>
-        <div className="dpx-rp-duo"><div className="dpx-rp-in"><small>MASUK</small><b>{mk(visible, rpFull(t.in))}</b><span>{pt.in > 0 ? <><Chg d={chg(t.in, pt.in)} goodWhenDown={false} /> vs {compareLabel}</> : "bulan ini"}</span></div>
-          <div className="dpx-rp-out"><small>KELUAR</small><b>{mk(visible, rpFull(t.out))}</b><span>{pt.out > 0 ? <><Chg d={outChange} /> vs {compareLabel}</> : "belum ada pembanding"}</span></div></div>
+        <div className="dpx-rp-tabs" role="group" aria-label="Periode ringkasan">{([["minggu", "Minggu"], ["bulan", "Bulan"], ["tiga", "3 bulan"], ["tahun", "Tahun"]] as const).map(([k, l]) => <Btn key={k} type="button" aria-pressed={per === k} className={per === k ? "on" : ""} onClick={() => setPer(k)}>{l}</Btn>)}</div>
+        <div className="dpx-rp-duo"><div className="dpx-rp-in"><small>MASUK</small><b>{mk(visible, rpFull(per === "bulan" ? t.in : perTot.in))}</b><span>{per !== "bulan" ? `${perTot.nIn} pemasukan` : pt.in > 0 ? <><Chg d={chg(t.in, pt.in)} goodWhenDown={false} /> vs {compareLabel}</> : "bulan ini"}</span></div>
+          <div className="dpx-rp-out"><small>KELUAR</small><b>{mk(visible, rpFull(per === "bulan" ? t.out : perTot.out))}</b><span>{per !== "bulan" ? `${perTot.nOut} pengeluaran` : pt.out > 0 ? <><Chg d={outChange} /> vs {compareLabel}</> : "belum ada pembanding"}</span></div></div>
         <div className="dpx-rp-ai"><div className="h"><span><Ic n="spark" size="sm" /></span><b>Ringkasan otomatis</b><em>Dihitung dari catatanmu</em></div>
           <p>{pt.out > 0 ? `Pengeluaran ${(outChange ?? 0) > 0 ? "naik" : "turun"} ${Math.abs(outChange ?? 0)}% dibanding ${compareLabel}. ` : ""}{t.net >= 0 ? `Pemasukan menutup pengeluaran, sisa ${mk(visible, rpFull(t.net))}.` : `Pengeluaran melebihi pemasukan ${mk(visible, rpFull(-t.net))}.`}</p></div>
         <div className="dpx-st-stats">
