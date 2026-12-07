@@ -191,3 +191,7 @@
 .dpx .dpx-rv-summary span{color:rgba(255,255,255,.8);font-size:11px;font-weight:700;letter-spacing:.4px}
 .dpx .dpx-rv-summary b{color:#fff;font-size:18px;letter-spacing:-.4px}
 .dpx .dpx-rv-summary b.is-in{color:#bfe3c9}
+.dpx-ig-p{margin:12px 4px 0;font-size:14px;line-height:1.5;color:#4a463f;font-weight:500}
+.dpx-ig .dpx-glabel{display:flex;align-items:baseline;justify-content:space-between}
+.dpx-ig .dpx-glabel>span{font-size:13px;font-weight:700;color:#6a665e;letter-spacing:0}
+.dpx-ig-add{all:unset;cursor:pointer;box-sizing:border-box;width:calc(100% - 28px);margin:6px 14px 12px;height:48px;border-radius:24px;background:#1b1a17;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:800}

@@ -419,10 +419,10 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
   };
   return <div className="dpx-page dpx-ig"><Sky><div className="dpx-pad dpx-nobar">
     <Header title="Integrasi" onBack={onBack} />
-    <div className="dpx-note dpx-info" style={{ marginTop: 6 }}><Ic n="shield" /><div><b>Kamu yang mengatur.</b> Setiap integrasi bisa diputus kapan saja. Token dan data turunan ikut dihapus.</div></div>
+    <p className="dpx-ig-p">Hubungkan sumber data supaya transaksi tercatat otomatis. Kamu tetap bisa meninjau sebelum disimpan. Setiap integrasi bisa diputus kapan saja.</p>
 
     {/* One row per connected account: the main Google account (all Google services), then extra Gmail inboxes (payment mail only). */}
-    {g && gReady ? <Reveal i={4}><div className="dpx-group dpx-white dpx-int" style={{ marginTop: 10 }}>
+    {g && gReady ? <><div className="dpx-glabel">Akun Gmail<span>{(gOn ? 1 : 0) + boxes.length} terhubung</span></div><Reveal i={4}><div className="dpx-group dpx-white dpx-int">
       <Row icon="user" tone="slate" title={gOn ? g.email ?? "Akun Google" : "Akun Google"} sub={gOn ? "Akun utama. Matikan untuk memutus semua layanan Google" : "Belum terhubung. Nyalakan untuk menghubungkan"} chev={false}
         trail={<Switch on={gOn} label={`Akun ${g.email ?? "Google"}`} onToggle={() => (gOn ? setConfirmOff("google") : setSheet({ consent: [...GOOGLE_FEATURES] }))} />}
         onClick={() => (gOn ? setConfirmOff("google") : setSheet({ consent: [...GOOGLE_FEATURES] }))} />
@@ -431,8 +431,8 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
         trail={<Switch on={m.enabled && m.connected} warn={!m.connected || Boolean(m.error)} label={`Gmail ${m.email}`} onToggle={() => void flipMailbox(m)} />}
         onClick={() => setDropBox(m)} />)}
       {dropBox ? <div className="dpx-note dpx-danger" role="alert" style={{ margin: "6px 12px 10px" }}><Ic n="warn" /><div><b>Putuskan {dropBox.email}?</b> Izin Gmail dicabut dan email barunya tidak dibaca lagi. Catatan yang sudah tercatat tetap ada.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-danger dpx-sm" disabled={busy === "mb-drop"} onClick={() => void dropMailbox()}>{busy === "mb-drop" ? "Memutus…" : "Putuskan"}</Btn><Btn type="button" className="dpx-btn dpx-soft dpx-sm" onClick={() => setDropBox(null)}>Batal</Btn></div></div></div> : null}
-      {g.configured && Array.isArray(g.mailboxes) ? <Row icon="plus" tone="emerald" title="Tambah akun email lain" sub="Baca email pembayaran dari Gmail lain, misalnya email kantor atau usaha" chev onClick={() => void addMailbox()} /> : null}
-    </div></Reveal> : null}
+      {g.configured && Array.isArray(g.mailboxes) ? <Btn type="button" className="dpx-ig-add" onClick={() => void addMailbox()}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Tambah akun Gmail</Btn> : null}
+    </div></Reveal></> : null}
 
     <div className="dpx-glabel">Catat otomatis dari email{anyMail ? <Btn type="button" disabled={busy === "gmail-check"} onClick={() => void checkGmail()}>{busy === "gmail-check" ? "Memeriksa…" : "Periksa"}</Btn> : null}</div>
     {gFailed && !g ? <div className="dpx-note dpx-danger" role="alert" style={{ marginTop: 6 }}><Ic n="warn" /><div><b>Status integrasi belum bisa dimuat.</b> Server Djiwa Pay sedang bermasalah, jadi sambungan Google dan email belum terlihat. Datamu tidak hilang.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-sm" disabled={loadingG} onClick={() => { setLoadingG(true); void loadG(); void refresh(); }}>Coba lagi</Btn></div></div></div> : null}
