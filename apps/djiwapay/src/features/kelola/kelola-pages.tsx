@@ -24,7 +24,7 @@ const statusTag = (v: BillView) => v.status === "paid" ? <span className="dpx-ta
 const Note = ({ tone = "info", icon = "info", children }: { tone?: "info" | "danger"; icon?: IconName; children: ReactNode }) => <div className={`dpx-note dpx-${tone}`}><Ic n={icon} /><div>{children}</div></div>;
 const Disclaimer = () => <p className="dpx-sub" style={{ marginTop: 12 }}>Perkiraan berdasarkan catatanmu, bukan nasihat keuangan.</p>;
 
-function useKelola(ctx: FinCtx) {
+export function useKelola(ctx: FinCtx) {
   const { state, entries } = ctx.fin, now = new Date(), cash = useCash(ctx);
   const month = useMemo(() => entries.filter((e) => inMonth(e, now.getFullYear(), now.getMonth())), [entries]);
   const views = useMemo(() => billsFor(state.bills, now), [state.bills]);

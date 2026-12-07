@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "56dc59b",
-  "message": "feat(djiwapay): Laporan jadi ringkasan sesuai prototipe (periode, masuk/keluar, grafik harian, kategori)",
+  "commitHash": "0e30f9a",
+  "message": "feat(djiwapay): Kalender jadi jurnal harian sesuai prototipe (minggu + sheet kaca)",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T23:03:08.311Z"
+  "generatedAt": "2026-12-07T23:09:11.417Z"
 }

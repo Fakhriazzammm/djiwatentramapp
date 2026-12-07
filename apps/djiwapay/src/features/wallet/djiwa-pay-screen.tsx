@@ -1,3 +1,4 @@
+import { HealthHome } from "../finance/fin-health";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { checkPpobStatus, checkTopupStatus, checkPostpaidStatus, createPpobInvoice, inquirePostpaid, markAllWalletNotificationsRead, markWalletNotificationRead, payPostpaid, ppobProductName, purchasePpob, readPpobCatalog, readPostpaidCatalog, readWalletNotifications, type PpobProduct, type PpobPurchaseResult, type PostpaidInquiry, type PostpaidProduct, type WalletNotification, type WalletResponse, type WalletTransaction, transactionMethodLine } from "../../lib/wallet-adapter";
@@ -663,7 +664,7 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
   if (walletRoute?.page === "catat") { const editId = paySearchParams.get("edit") ?? undefined; const k = paySearchParams.get("kind"); return frameShell(<ManualForm key={editId ?? k ?? "new"} ctx={finCtx} editId={editId} initialKind={k === "in" || k === "tf" ? k : undefined} onDone={() => { if (window.history.length > 1) window.history.back(); else goPayRoute("/"); }} />, null); }
   if (walletRoute?.page === "services") return frameShell(<ServicesTab nav={payNav} focusSearch={paySearchParams.get("cari") === "1"} recentNumbers={recentCustomerNumbers} balance={balance} incoming={incoming} outgoing={outgoing} blocked={wallet?.wallet.status === "blocked"} visible={visible} onToggleVisible={toggleVisible} onTopup={openTopupWith} transactions={transactions} onOpenTx={openTx} unread={unreadCount} onOpenNotifications={openNotifications} />, "wallet");
   if (walletRoute?.page === "calendar") return frameShell(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("bagian") ? <CalendarPage ctx={finCtx} onBack={() => goBack("/rencana")} /> : <DayPage ctx={finCtx} />, "budget");
-  if (walletRoute?.page === "health") return frameShell(<HealthPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
+  if (walletRoute?.page === "health") return frameShell(<HealthHome ctx={finCtx} />, "home");
   if (walletRoute?.page === "map") return frameShell(<MapPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
   if (walletRoute?.page === "forecast") return frameShell(<ForecastPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
   if (walletRoute?.page === "assets") return frameShell(<AssetOverview ctx={finCtx} onBack={() => goBack("/kekayaan")} />, "wallet");
