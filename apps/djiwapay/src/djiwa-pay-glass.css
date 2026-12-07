@@ -131,3 +131,6 @@
 .dpx .dpx-py-chips>button.on,.dpx .dpx-py-chips>button[aria-pressed="true"]{background:#1b1a17!important;color:#fff}
 /* tombol kecil di dalam kolom/baris: tetap ringkas */
 .dpx .dpx-btn.dpx-sm,.dpx .dpx-input .dpx-btn{height:38px;min-height:0;width:auto;padding:0 16px;border-radius:19px;font-size:13px;flex:none}
+
+/* Gelembung maskot menutupi angka kekayaan di hero ringkas — disembunyikan. */
+.dpx-gh-mascot .dpx-buddy-bubble{display:none!important}

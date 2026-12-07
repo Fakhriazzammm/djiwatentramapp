@@ -12,7 +12,7 @@ import "./home-glass.css";
 
 export const SCENE_ORDER: DayPart[] = ["pagi", "siang", "sore", "malam"];
 const GRID: { label: string; icon: IconName; path: string }[] = [
-  { label: "Laporan", icon: "chart", path: "/ringkasan" }, { label: "Peta", icon: "target", path: "/peta" }, { label: "Kalender", icon: "cal", path: "/kalender" }, { label: "Tujuan", icon: "target", path: "/rencana?bagian=tujuan" },
+  { label: "Laporan", icon: "chart", path: "/ringkasan" }, { label: "Peta", icon: "grid", path: "/peta" }, { label: "Kalender", icon: "cal", path: "/kalender" }, { label: "Tujuan", icon: "target", path: "/rencana?bagian=tujuan" },
   { label: "Kesehatan", icon: "heart", path: "/kesehatan" }, { label: "Tagihan", icon: "receipt", path: "/kekayaan?bagian=kewajiban" }, { label: "Berita", icon: "book", path: "#berita" }, { label: "Integrasi", icon: "link", path: "/integrasi" },
 ];
 const short = (n: number) => (Math.abs(n) >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}jt` : rupiah(n));
