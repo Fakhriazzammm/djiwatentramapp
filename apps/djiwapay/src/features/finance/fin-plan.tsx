@@ -26,9 +26,9 @@ const Chip = ({ tone, children }: { tone: "ok" | "warn" | "bad" | "mute"; childr
 const Meter = ({ pct, tone, mark }: { pct: number; tone?: "ok" | "warn" | "bad"; mark?: number }) => <div className={`dpx-pl-meter ${tone ?? ""}`}><i style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />{mark !== undefined && mark > 0 && mark < 100 ? <b style={{ left: `${mark}%` }} /> : null}</div>;
 
 /** Rencana: budgets, pockets, goals and debts. Every list can be created, opened, edited and deleted. */
-export function FinBudget({ ctx }: { ctx: FinCtx }) {
+export function FinBudget({ ctx, only }: { ctx: FinCtx; only?: "goal" }) {
   const { fin, nav, visible } = ctx, { state, entries } = fin, today = new Date();
-  const [tab, setTab] = useState<Tab>(() => { const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("bagian") : null; return q === "kantong" ? "pocket" : q === "tujuan" ? "goal" : "bud"; });
+  const [tab, setTab] = useState<Tab>(() => { if (only) return only; const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("bagian") : null; return q === "kantong" ? "pocket" : q === "tujuan" ? "goal" : "bud"; });
   useEffect(() => { if (new URLSearchParams(window.location.search).get("bagian") === "hutang") nav.go("/hutang"); }, []);   // eslint-disable-line react-hooks/exhaustive-deps   // debts and bills live under Kekayaan → Kewajiban now
   const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const isCurrent = cursor.y === today.getFullYear() && cursor.m === today.getMonth();
@@ -57,8 +57,8 @@ export function FinBudget({ ctx }: { ctx: FinCtx }) {
   const goals = state.goals.map((g) => ({ g, p: goalPlan(g) })), goalSum = goals.reduce((n, x) => ({ saved: n.saved + x.p.saved, target: n.target + x.g.target }), { saved: 0, target: 0 });
   const badge: Record<Tab, number> = { bud: statuses.filter((s) => s.level !== "ok").length, pocket: 0, goal: 0 };
 
-  return <div className="dpx-page"><Sky><div className="dpx-pad">
-    <div className="dpx-hdr" style={{ paddingTop: 0 }}><h1 className="dpx-page-title" style={{ flex: 1 }}>Rencana</h1><Btn type="button" className="dpx-rb" onClick={() => nav.go("/kalender")} aria-label="Kalender tagihan"><Ic n="cal" /></Btn></div>
+  return <div className={`dpx-page ${only ? "dpx-only-goal" : ""}`}><Sky><div className="dpx-pad">
+    <div className="dpx-hdr" style={{ paddingTop: 0 }}>{only ? <Btn type="button" className="dpx-rb" onClick={() => nav.go("/")} aria-label="Kembali"><Ic n="back" size="sm" /></Btn> : null}<h1 className="dpx-page-title" style={{ flex: 1 }}>{only ? "Tujuan" : "Rencana"}</h1>{only ? null : <Btn type="button" className="dpx-rb" onClick={() => nav.go("/kalender")} aria-label="Kalender tagihan"><Ic n="cal" /></Btn>}</div>
     <div className="dpx-rp-tabs" role="tablist">{TABS.map(([k, l]) => <Btn key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{badge[k] ? <i className="dpx-pl-badge">{badge[k]}</i> : null}</Btn>)}<Btn type="button" onClick={() => nav.go("/hutang")}>Hutang &amp; tagihan</Btn></div>
     <div className="dpx-st-body" style={{ paddingTop: 10 }}>
 

@@ -143,3 +143,4 @@
 .dpx.dpx-fp .dpx-am-g .dpx-st-nlist{margin-top:6px}
 /* Hutang & tagihan berdiri sendiri: sembunyikan hero kekayaan dan pemilih bagian. */
 .dpx-only-debts .dpx-vt-net,.dpx-only-debts [aria-label="Bagian kekayaan"]{display:none}
+.dpx-only-goal .dpx-rp-tabs{display:none}

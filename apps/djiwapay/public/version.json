@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "45e4836",
-  "message": "feat(djiwapay): Semua menu (Lainnya) bisa dibuka dari Beranda, halaman penuh Berita/Menu pakai kaca",
+  "commitHash": "1723f5e",
+  "message": "feat(djiwapay): Hutang & tagihan jadi halaman sendiri (/hutang)",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T22:13:45.895Z"
+  "generatedAt": "2026-12-07T22:18:45.137Z"
 }
