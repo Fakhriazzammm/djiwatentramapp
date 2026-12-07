@@ -2,7 +2,7 @@ import { fmtMoney } from "../../lib/finance/currency";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { markAutoSeen, readAutoSeen } from "../../lib/finance/integrations";
 import { AnimatePresence, motion } from "framer-motion";
-import { CeritaBody, NewsPage } from "./beranda-cerita";
+import { AllMenuPage, NewsPage } from "./beranda-cerita";
 import { GlassHero, GlassHomeBody, SCENE_ORDER } from "./home-glass";
 import { WalletAdjustSheet, WalletDeck, WalletDetailSheet } from "./wallet-deck";
 import { quoteDeck } from "../../lib/quotes";
@@ -148,7 +148,7 @@ export function FinHome({ ctx }: { ctx: FinCtx }) {
   const history = useMemo(() => wealthHistory(state, entries, cashNow, goldData?.points ?? null, 12, now), [state, entries, cashNow, goldData]);
   const sinceStart = history.length >= 2 ? wealth.total - history[history.length - 2].value : null;
   const monthName = now.toLocaleDateString("id-ID", { month: "long" });
-  const [scene, setScene] = useState(() => daypart(now)); const [newsOpen, setNewsOpen] = useState(false);
+  const [scene, setScene] = useState(() => daypart(now)); const [newsOpen, setNewsOpen] = useState(false), [allOpen, setAllOpen] = useState(false);
   const recent = useMemo(() => [...fin.entries].sort((x, y2) => +new Date(y2.at) - +new Date(x.at)).slice(0, 4), [fin.entries]);
   const topBudget = useMemo(() => { const s0 = [...statuses].sort((x, y2) => y2.percent - x.percent)[0]; return s0 ? { name: catOf(state, s0.budget.categoryId).name, percent: s0.percent, left: s0.remaining } : null; }, [statuses, state]);
   return <div className="dpx-page dpx-gh-page"><Sky scene={scene}><div className="dpx-pad">
@@ -161,12 +161,13 @@ export function FinHome({ ctx }: { ctx: FinCtx }) {
       ]} /></div>
     </GlassHero>
     <ScopeSwitch fin={fin} id="home" always />
-    <GlassHomeBody onNews={() => setNewsOpen(true)} ctx={ctx} now={now} review={inbound.data?.review ?? 0} recent={recent} budget={topBudget} />
+    <GlassHomeBody onNews={() => setNewsOpen(true)} onAll={() => setAllOpen(true)} ctx={ctx} now={now} review={inbound.data?.review ?? 0} recent={recent} budget={topBudget} />
     <ReviewChip count={inbound.data?.review ?? 0} onOpen={() => nav.go("/tinjau")} />
     <AutoChip count={inbound.data?.autoRecent ?? 0} onOpen={() => nav.go("/riwayat?baru=1")} />
     <SundayReviewCard onOpen={() => ctx.open({ k: "weekly" })} />
 
   {newsOpen ? <NewsPage onBack={() => setNewsOpen(false)} /> : null}
+  {allOpen ? <AllMenuPage onBack={() => setAllOpen(false)} run={(i) => { setAllOpen(false); if (i.act === "news") setNewsOpen(true); else if (i.act === "notif") ctx.onOpenNotifications(); else if (i.act === "catat") ctx.open({ k: "asset-new" }); else if (i.path) nav.go(i.path); }} /> : null}
   </div></Sky></div>;
 }
 

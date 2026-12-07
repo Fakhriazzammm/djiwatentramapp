@@ -44,7 +44,7 @@ const ALL_MENU: MenuGroup[] = [
 ];
 
 /** Every screen of the app in one list, for what does not fit in the Beranda menu. */
-function AllMenuPage({ onBack, run }: { onBack: () => void; run: (i: MenuGroup["items"][number]) => void }) {
+export function AllMenuPage({ onBack, run }: { onBack: () => void; run: (i: MenuGroup["items"][number]) => void }) {
   return <FullPage title="Semua menu" onBack={onBack}>
     <div className="dpx-st-npage">{ALL_MENU.map((g) => <div key={g.title} className="dpx-am-g"><div className="dpx-glabel">{g.title}</div>
       <div className="dpx-st-nlist">{g.items.map((i) => <Btn key={i.label} type="button" className="dpx-st-nrow dpx-am-row" onClick={() => run(i)}><span className="dpx-st-mi" style={{ width: 40, height: 40 }}><Ic n={i.icon} /></span><div><b>{i.label}{i.fresh ? <NewTag id={i.fresh} /> : null}</b><span className="dpx-sub">{i.sub}</span></div><Ic n="chev" size="sm" /></Btn>)}</div></div>)}</div>

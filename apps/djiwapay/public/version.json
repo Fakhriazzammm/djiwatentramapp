@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "230f8a6",
-  "message": "fix(djiwapay): rute /peta dikenali, halaman Peta bisa dibuka",
+  "commitHash": "be1c871",
+  "message": "fix(djiwapay): gelembung maskot tidak menutupi kekayaan, ikon Peta beda dari Tujuan",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T21:57:44.258Z"
+  "generatedAt": "2026-12-07T22:05:33.451Z"
 }

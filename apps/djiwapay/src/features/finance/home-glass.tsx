@@ -46,7 +46,7 @@ export function GlassHero({ ctx, now, scene, onScene, wealth, since, tin, tout, 
   </div>;
 }
 
-export function GlassHomeBody({ ctx, now, review, recent, budget, onNews }: { onNews: () => void; ctx: FinCtx; now: Date; review: number; recent: Entry[]; budget: { name: string; percent: number; left: number } | null }) {
+export function GlassHomeBody({ ctx, now, review, recent, budget, onNews, onAll }: { onNews: () => void; onAll: () => void; ctx: FinCtx; now: Date; review: number; recent: Entry[]; budget: { name: string; percent: number; left: number } | null }) {
   const { fin, nav } = ctx; const v = ctx.visible; const m = (s: string) => (v ? s : "•••••");
   const bills = useMemo(() => billsFor(fin.state.bills, now).filter((b) => b.status !== "paid").slice(0, 2), [fin.state.bills]);   // eslint-disable-line react-hooks/exhaustive-deps
   const mapCount = useMemo(() => fin.entries.filter((e) => e.place).length, [fin.entries]);
@@ -57,6 +57,7 @@ export function GlassHomeBody({ ctx, now, review, recent, budget, onNews }: { on
   const ring = budget ? Math.min(100, Math.round(budget.percent)) : 0, C = 2 * Math.PI * 29;
   return <>
     <div className="dpx-gh-grid">{GRID.map((g) => <Btn key={g.label} type="button" className="dpx-gl dpx-tg" onClick={() => (g.path === "#berita" ? onNews() : nav.go(g.path))}><img src={payAsset(g.icon)} alt="" />{g.label}</Btn>)}</div>
+    <Btn type="button" className="dpx-gl dpx-gh-all" onClick={onAll}>Semua menu<Ic n="chev" size="sm" /></Btn>
     {attn.length ? <><div className="dpx-gh-sec"><h2>Perlu perhatian</h2><Btn type="button" className="dpx-gl dpx-gh-ar" aria-label="Lihat semua" onClick={() => nav.go("/kalender")}><Ic n="chev" size="sm" /></Btn></div>
       <div className="dpx-gl dpx-gh-list">{attn.map((a) => <Btn key={a.k} type="button" className="dpx-gh-rw" onClick={() => nav.go(a.go)}><span className="t" style={{ background: a.tone }}><Ic n={a.icon} /></span><span className="m"><b>{a.t}</b><small>{a.s}</small></span>{a.v ? <span className="v">{m(a.v)}</span> : null}</Btn>)}</div></> : null}
     <div className="dpx-gh-pair">
