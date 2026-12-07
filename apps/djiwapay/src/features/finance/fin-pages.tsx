@@ -356,7 +356,7 @@ export { FinBudget } from "./fin-plan";
 type VaultTab = "aset" | "saham" | "dompet" | "kewajiban";
 const needsOpening = (a: { opening: number }, bal?: number) => a.opening === 0 && (bal === undefined || bal < 0);
 
-export function FinWallet({ ctx }: { ctx: FinCtx }) {
+export function FinWallet({ ctx, only }: { ctx: FinCtx; only?: "kewajiban" }) {
   const { fin, nav } = ctx; const { state, entries } = fin;
   const gold = useGold();
   const balances = useBalances(state, entries, ctx.payBalance);
@@ -364,7 +364,7 @@ export function FinWallet({ ctx }: { ctx: FinCtx }) {
   const stocks = useStocks(), stockPf = portfolio(stocks.state), hasStocks = Boolean(stocks.state?.activated && stockPf.rows.length);
   const cash = useCash(ctx); const nw = netWorth(state, cash, stockValue(stocks.state)), onlyBiz = fin.scope === "business", net = onlyBiz ? nw.cash : nw.total;
   const debt = debtTotals(state.debts);
-  const [tab, setTab] = useState<VaultTab>("dompet");   // Kekayaan always opens on the wallets; another part opens only when a link names it (?bagian=)
+  const [tab, setTab] = useState<VaultTab>(only ?? "dompet");   // Kekayaan always opens on the wallets; another part opens only when a link names it (?bagian=)
   const pick = (t: VaultTab) => setTab(t);
   const [walletSel, setWalletSel] = useState("all");   // the wallet chosen in the pouch: its records show right below
   useEffect(() => {   // back from Google's consent screen with the Drive permission: continue where the person left off
@@ -387,8 +387,8 @@ export function FinWallet({ ctx }: { ctx: FinCtx }) {
   const acts: [string, string, string][] = [["topup", "Isi saldo", "/wallet/topup"], ["send", "Kirim", "/wallet/transfer"], ["receive", "Terima", "/wallet/receive"], ["scan-qr", "Scan QR", "/wallet/transfer?mode=scan"]];
   const m = (s: string) => (ctx.visible ? s : "•••••");
   const KIND_COLORS = ["#d9a21a", "#c9461b", "#16a3b8", "#13804a", "#958a7d", "#e0568a", "#eeb866"];
-  return <div className="dpx-page"><Sky><div className="dpx-pad">
-    <div className="dpx-hdr" style={{ paddingTop: 0 }}><h1 className="dpx-page-title" style={{ flex: 1 }}>Kekayaan</h1></div>
+  return <div className={`dpx-page ${only ? "dpx-only-debts" : ""}`}><Sky><div className="dpx-pad">
+    <div className="dpx-hdr" style={{ paddingTop: 0 }}>{only ? <Btn type="button" className="dpx-rb" onClick={() => nav.go("/")} aria-label="Kembali"><Ic n="back" size="sm" /></Btn> : null}<h1 className="dpx-page-title" style={{ flex: 1 }}>{only ? "Hutang & tagihan" : "Kekayaan"}</h1></div>
     <ScopeSwitch fin={fin} id="vault" always={tab === "dompet"} />
     <motion.div className="dpx-vt-net" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
       <div style={{ flex: 1, minWidth: 0 }}>

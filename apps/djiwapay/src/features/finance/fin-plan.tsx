@@ -29,7 +29,7 @@ const Meter = ({ pct, tone, mark }: { pct: number; tone?: "ok" | "warn" | "bad";
 export function FinBudget({ ctx }: { ctx: FinCtx }) {
   const { fin, nav, visible } = ctx, { state, entries } = fin, today = new Date();
   const [tab, setTab] = useState<Tab>(() => { const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("bagian") : null; return q === "kantong" ? "pocket" : q === "tujuan" ? "goal" : "bud"; });
-  useEffect(() => { if (new URLSearchParams(window.location.search).get("bagian") === "hutang") nav.go("/kekayaan?bagian=kewajiban"); }, []);   // eslint-disable-line react-hooks/exhaustive-deps   // debts and bills live under Kekayaan → Kewajiban now
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("bagian") === "hutang") nav.go("/hutang"); }, []);   // eslint-disable-line react-hooks/exhaustive-deps   // debts and bills live under Kekayaan → Kewajiban now
   const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const isCurrent = cursor.y === today.getFullYear() && cursor.m === today.getMonth();
   const monthCounts = useMemo(() => { const m = new Map<string, number>(); for (const e of entries) { const k = monthKey(new Date(e.at)); m.set(k, (m.get(k) ?? 0) + 1); } return m; }, [entries]);
@@ -59,7 +59,7 @@ export function FinBudget({ ctx }: { ctx: FinCtx }) {
 
   return <div className="dpx-page"><Sky><div className="dpx-pad">
     <div className="dpx-hdr" style={{ paddingTop: 0 }}><h1 className="dpx-page-title" style={{ flex: 1 }}>Rencana</h1><Btn type="button" className="dpx-rb" onClick={() => nav.go("/kalender")} aria-label="Kalender tagihan"><Ic n="cal" /></Btn></div>
-    <div className="dpx-rp-tabs" role="tablist">{TABS.map(([k, l]) => <Btn key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{badge[k] ? <i className="dpx-pl-badge">{badge[k]}</i> : null}</Btn>)}<Btn type="button" onClick={() => nav.go("/kekayaan?bagian=kewajiban")}>Hutang &amp; tagihan</Btn></div>
+    <div className="dpx-rp-tabs" role="tablist">{TABS.map(([k, l]) => <Btn key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{badge[k] ? <i className="dpx-pl-badge">{badge[k]}</i> : null}</Btn>)}<Btn type="button" onClick={() => nav.go("/hutang")}>Hutang &amp; tagihan</Btn></div>
     <div className="dpx-st-body" style={{ paddingTop: 10 }}>
 
     {tab === "bud" ? <>

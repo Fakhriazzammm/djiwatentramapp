@@ -662,6 +662,7 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
   if (walletRoute?.page === "forecast") return frameShell(<ForecastPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
   if (walletRoute?.page === "assets") return frameShell(<AssetOverview ctx={finCtx} onBack={() => goBack("/kekayaan")} />, "wallet");
   if (walletRoute?.page === "tools") return frameShell(<ToolsPage ctx={finCtx} onBack={() => goBack("/kekayaan")} />, "wallet");
+  if (walletRoute?.page === "debts") return frameShell(<FinWallet ctx={finCtx} only="kewajiban" />, "wallet");
   if (walletRoute?.page === "wallet") return frameShell(<FinWallet ctx={finCtx} />, "wallet");
   if (walletRoute?.page === "budget") return frameShell(<FinBudget ctx={finCtx} />, "budget");
   if (!fin.state.onboarded) return frameShell(<Onboarding ctx={finCtx} />, null, false);

@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "be1c871",
-  "message": "fix(djiwapay): gelembung maskot tidak menutupi kekayaan, ikon Peta beda dari Tujuan",
+  "commitHash": "45e4836",
+  "message": "feat(djiwapay): Semua menu (Lainnya) bisa dibuka dari Beranda, halaman penuh Berita/Menu pakai kaca",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T22:05:33.451Z"
+  "generatedAt": "2026-12-07T22:13:45.895Z"
 }

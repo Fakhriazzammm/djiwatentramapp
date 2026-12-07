@@ -141,3 +141,5 @@
 .dpx.dpx-fp .dpx-st-nlist{background:var(--g-bg);border:1px solid var(--g-bd);border-radius:22px;padding:2px 14px;backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur);box-shadow:var(--g-sh)}
 .dpx .dpx-gh-all{display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;padding:0 16px;margin:10px 0 0;border-radius:16px;font:700 14px var(--font);color:var(--ink,#1b1a17)}
 .dpx.dpx-fp .dpx-am-g .dpx-st-nlist{margin-top:6px}
+/* Hutang & tagihan berdiri sendiri: sembunyikan hero kekayaan dan pemilih bagian. */
+.dpx-only-debts .dpx-vt-net,.dpx-only-debts [aria-label="Bagian kekayaan"]{display:none}
