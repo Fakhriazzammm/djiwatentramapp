@@ -1,7 +1,7 @@
 /* Djiwa Pay — lapisan kaca (glass) global: alas krem + blob warna, kartu/chip/tombol/nav kaca, gerak halus. Dimuat terakhir. */
 .dpx{--g-bg:rgba(255,255,255,.62);--g-bd:rgba(255,255,255,.82);--g-blur:blur(22px) saturate(180%);--g-sh:0 6px 22px rgba(60,40,10,.07),inset 0 1px 0 rgba(255,255,255,.9);--canvas:#eeeae2;--ink:#1b1a17;--mute:#6a665e}
 /* alas: krem + blob emas, tanah, navy, lumut */
-.dpx-sky,.dpx-sky.dpx-deep{background:radial-gradient(60% 34% at 12% 0,rgba(232,182,74,.34),transparent 70%),radial-gradient(50% 30% at 100% 14%,rgba(184,68,31,.16),transparent 70%),radial-gradient(60% 34% at 0 62%,rgba(31,43,73,.12),transparent 70%),radial-gradient(60% 34% at 100% 92%,rgba(40,85,58,.14),transparent 70%),#eeeae2}
+.dpx .dpx-sky,.dpx .dpx-sky.dpx-deep,.dpx .dpx-sky.dpx-plain{background:radial-gradient(60% 34% at 12% 0,rgba(232,182,74,.34),transparent 70%),radial-gradient(50% 30% at 100% 14%,rgba(184,68,31,.16),transparent 70%),radial-gradient(60% 34% at 0 62%,rgba(31,43,73,.12),transparent 70%),radial-gradient(60% 34% at 100% 92%,rgba(40,85,58,.14),transparent 70%),#eeeae2}
 /* kartu & baris kaca */
 .dpx .dpx-row,.dpx .dpx-card,.dpx .dpx-plus-card,.dpx .dpx-review-row,.dpx .dpx-group{background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-bd);box-shadow:var(--g-sh);border-radius:20px}
 .dpx .dpx-row{padding-top:10px;padding-bottom:10px;margin-bottom:8px;transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
@@ -103,3 +103,7 @@
 .dpx-wk-d span{display:flex;gap:2px;height:5px}.dpx-wk-d i{width:5px;height:5px;border-radius:3px}
 .dpx-wk-nav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}.dpx-wk-nav b{font:800 17px var(--font);letter-spacing:-.3px}
 .dpx-flip{transform:scaleX(-1)}
+/* hasil cek layar: gelembung maskot, ikon + putih */
+.dpx-gh-mascot{z-index:3;pointer-events:auto}
+.dpx-gh-mascot .dpx-buddy-bubble{position:absolute;right:70px;top:6px;bottom:auto;left:auto;width:176px;max-width:176px;font-size:12px;z-index:4}
+.dpx .dpx-tabbar .dpx-fab img{filter:brightness(0) invert(1)}
