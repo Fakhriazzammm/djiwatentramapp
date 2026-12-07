@@ -89,3 +89,9 @@
 .dpx .dpx-sec button,.dpx .dpx-sec a{color:#b8441f;font-weight:700;font-size:13px}
 .dpx .dpx-meter,.dpx .dpx-st-line{border-radius:16px}
 .dpx .dpx-st-card,.dpx .dpx-group{padding:14px}
+.dpx .dpx-pl-hscroll{display:flex;gap:12px;overflow-x:auto;margin:0 -14px;padding:2px 14px 8px;scrollbar-width:none}.dpx .dpx-pl-hscroll::-webkit-scrollbar{display:none}
+.dpx .dpx-pl-hscroll>*{flex:none;width:168px;border-radius:26px;padding:16px}
+.dpx-rp-ai{padding:14px;border-radius:22px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.dpx-rp-ai .h{display:flex;align-items:center;gap:8px}.dpx-rp-ai .h span{width:30px;height:30px;border-radius:15px;background:#f7ebcb;display:grid;place-items:center}
+.dpx-rp-ai .h b{font:800 14px var(--font)}.dpx-rp-ai .h em{margin-left:auto;font:700 11.5px var(--font);color:#6a665e;font-style:normal}
+.dpx-rp-ai p{margin:10px 0 0;font:600 14px/1.5 var(--font)}

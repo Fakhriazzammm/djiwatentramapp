@@ -80,6 +80,8 @@ export function FinReport({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }) 
       {tab === "sum" ? <>
         <div className="dpx-rp-duo"><div className="dpx-rp-in"><small>MASUK</small><b>{mk(visible, rpFull(t.in))}</b><span>{pt.in > 0 ? <><Chg d={chg(t.in, pt.in)} goodWhenDown={false} /> vs {compareLabel}</> : "bulan ini"}</span></div>
           <div className="dpx-rp-out"><small>KELUAR</small><b>{mk(visible, rpFull(t.out))}</b><span>{pt.out > 0 ? <><Chg d={outChange} /> vs {compareLabel}</> : "belum ada pembanding"}</span></div></div>
+        <div className="dpx-rp-ai"><div className="h"><span><Ic n="spark" size="sm" /></span><b>Ringkasan otomatis</b><em>Dihitung dari catatanmu</em></div>
+          <p>{pt.out > 0 ? `Pengeluaran ${(outChange ?? 0) > 0 ? "naik" : "turun"} ${Math.abs(outChange ?? 0)}% dibanding ${compareLabel}. ` : ""}{t.net >= 0 ? `Pemasukan menutup pengeluaran, sisa ${mk(visible, rpFull(t.net))}.` : `Pengeluaran melebihi pemasukan ${mk(visible, rpFull(-t.net))}.`}</p></div>
         <div className="dpx-st-stats">
           <div><span className="dpx-st-up">Uang masuk</span><b className="dpx-up">{mk(visible, rpFull(t.in))}</b><span className="dpx-sub">{pt.in > 0 ? <><Chg d={chg(t.in, pt.in)} goodWhenDown={false} /> vs {compareLabel}</> : "bulan ini"}</span></div>
           <div><span className="dpx-st-up">Selisih</span><b className={t.net >= 0 ? "dpx-up" : "dpx-dn"}>{mk(visible, `${t.net < 0 ? "−" : "+"}${rpFull(Math.abs(t.net))}`)}</b><span className="dpx-sub">masuk dikurangi keluar</span></div>

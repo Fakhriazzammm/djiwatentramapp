@@ -165,8 +165,7 @@ export function FinHome({ ctx }: { ctx: FinCtx }) {
     <ReviewChip count={inbound.data?.review ?? 0} onOpen={() => nav.go("/tinjau")} />
     <AutoChip count={inbound.data?.autoRecent ?? 0} onOpen={() => nav.go("/riwayat?baru=1")} />
     <SundayReviewCard onOpen={() => ctx.open({ k: "weekly" })} />
-    <div className="dpx-gh-sec"><h2>Cerita {monthName}</h2></div>
-    <CeritaBody ctx={ctx} entries={entries} cash={cashNow} gold={goldData} now={now} templates={templates} onAddTemplate={addTemplate} />
+
   {newsOpen ? <NewsPage onBack={() => setNewsOpen(false)} /> : null}
   </div></Sky></div>;
 }
