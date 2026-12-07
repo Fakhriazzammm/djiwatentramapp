@@ -125,3 +125,7 @@
 .dpx .dpx-pl-ring{width:110px;height:110px}
 .dpx .dpx-tabbar .dpx-tb>span:has(svg){flex:none;width:22px!important;height:22px!important}
 .dpx .dpx-tabbar .dpx-tb.dpx-on{padding:0 8px;gap:4px;font-size:12px}
+/* Penerima, Temuan, Saham: kartu putih polos jadi kaca */
+.dpx .dpx-py-top,.dpx .dpx-py-ins .c,.dpx .dpx-py-rows,.dpx .dpx-py-card,.dpx .dpx-df-card,.dpx .dpx-td-list,.dpx .dpx-ip-months,.dpx .dpx-rf-skel,.dpx .dpx-ph-list,.dpx .dpx-sk-tile{background:var(--g-bg)!important;border:1px solid var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.dpx .dpx-py-chips>button,.dpx .dpx-py-card .chip,.dpx .dpx-rf-subs .chip,.dpx .dpx-sk-date{background:var(--g-bg)!important;border:1px solid var(--g-bd)}
+.dpx .dpx-py-chips>button.on,.dpx .dpx-py-chips>button[aria-pressed="true"]{background:#1b1a17!important;color:#fff}
