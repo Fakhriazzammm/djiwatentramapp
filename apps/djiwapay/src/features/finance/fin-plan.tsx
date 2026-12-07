@@ -59,7 +59,7 @@ export function FinBudget({ ctx }: { ctx: FinCtx }) {
 
   return <div className="dpx-page"><Sky><div className="dpx-pad">
     <div className="dpx-hdr" style={{ paddingTop: 0 }}><h1 className="dpx-page-title" style={{ flex: 1 }}>Rencana</h1><Btn type="button" className="dpx-rb" onClick={() => nav.go("/kalender")} aria-label="Kalender tagihan"><Ic n="cal" /></Btn></div>
-    <div className="dpx-rp-tabs" role="tablist">{TABS.map(([k, l]) => <Btn key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{badge[k] ? <i className="dpx-pl-badge">{badge[k]}</i> : null}</Btn>)}</div>
+    <div className="dpx-rp-tabs" role="tablist">{TABS.map(([k, l]) => <Btn key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{badge[k] ? <i className="dpx-pl-badge">{badge[k]}</i> : null}</Btn>)}<Btn type="button" onClick={() => nav.go("/kekayaan?bagian=kewajiban")}>Hutang &amp; tagihan</Btn></div>
     <div className="dpx-st-body" style={{ paddingTop: 10 }}>
 
     {tab === "bud" ? <>
