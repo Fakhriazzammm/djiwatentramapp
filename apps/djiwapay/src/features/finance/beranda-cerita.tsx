@@ -54,7 +54,7 @@ const TOPIC_ICON: Record<string, { icon: IconName; tone: string }> = { emas: { i
 const NewsCard = ({ n }: { n: NewsItem }) => <a className="dpx-st-card dpx-st-story dpx-st-news" href={n.url} onClick={(e) => { e.preventDefault(); openArticle({ url: n.url, title: n.title, source: n.source }); }}><span className={`dpx-cat dpx-c-${TOPIC_ICON[n.topic].tone}`}><Ic n={TOPIC_ICON[n.topic].icon} /></span><b>{n.title}</b><span className="dpx-sub">{n.source} · {timeAgo(n.at)}</span></a>;
 
 /** Full list of today's headlines by topic. Each opens the article on the publisher's site. */
-function NewsPage({ onBack }: { onBack: () => void }) {
+export function NewsPage({ onBack }: { onBack: () => void }) {
   const [topic, setTopic] = useState<string>("semua"), { items, failed } = useNews(topic);
   return <FullPage title="Berita keuangan" onBack={onBack} aboveSheet>
     <div className="dpx-st-npage">

@@ -75,3 +75,17 @@
 .dpx .dpx-hdr{padding:0 0 10px;min-height:44px}.dpx .dpx-rb{width:38px;height:38px}
 .dpx .dpx-btn{height:52px;border-radius:26px;font:800 15px var(--font)}
 .dpx .dpx-btn.dpx-soft,.dpx .dpx-btn.dpx-off{background:var(--g-bg);color:var(--ink);border:1px solid var(--g-bd);box-shadow:var(--g-sh)}
+/* Rencana / Kekayaan / sub-halaman: komponen sesuai prototipe */
+.dpx .dpx-pl-hero{display:flex;align-items:center;gap:20px;padding:16px;border-radius:32px}
+.dpx .dpx-pl-ring{width:124px;height:124px;flex:none}
+.dpx .dpx-pl-list{display:grid;gap:12px}
+.dpx .dpx-pl-row{border-radius:26px;padding:14px 16px;text-align:left;display:block;width:100%}
+.dpx .dpx-st-stats>div{background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-bd);box-shadow:var(--g-sh);border-radius:20px}
+.dpx .dpx-st-tip{background:rgba(247,235,203,.7);border:1px solid var(--g-bd);border-radius:18px;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.dpx .dpx-st-seg{background:var(--g-bg);border:1px solid var(--g-bd);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.dpx .dpx-st-seg button[aria-pressed="true"]{background:#1b1a17;color:#fff;box-shadow:none}
+.dpx .dpx-st-tabs button,.dpx .dpx-rp-tabs button{height:34px;border-radius:17px}
+.dpx .dpx-st-tabs button.on{background:#1b1a17;color:#fff}
+.dpx .dpx-sec button,.dpx .dpx-sec a{color:#b8441f;font-weight:700;font-size:13px}
+.dpx .dpx-meter,.dpx .dpx-st-line{border-radius:16px}
+.dpx .dpx-st-card,.dpx .dpx-group{padding:14px}
