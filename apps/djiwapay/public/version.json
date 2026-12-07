@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "b9e2ae1",
-  "message": "feat(djiwapay): Rencana jadi ringkasan sesuai prototipe (cincin anggaran, kantong, tujuan, tagihan)",
+  "commitHash": "7e4bed5",
+  "message": "feat(djiwapay): Kekayaan jadi ringkasan sesuai prototipe (kekayaan bersih, chip, dompet, aset)",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T22:51:28.207Z"
+  "generatedAt": "2026-12-07T22:57:22.623Z"
 }

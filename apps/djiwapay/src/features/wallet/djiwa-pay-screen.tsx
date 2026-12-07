@@ -18,6 +18,7 @@ import { GoalsPage } from "../finance/fin-goals";
 import { DebtsPage } from "../finance/fin-debts";
 import { PlanHome } from "../finance/fin-plan-home";
 import { WealthHome } from "../finance/fin-wealth-home";
+import { ReportHome } from "../finance/fin-report-home";
 import { CalendarPage, ForecastPage, HealthPage, ToolsPage } from "../kelola/kelola-pages";
 import { AssetOverview } from "../kelola/asset-overview";
 import { IntegrationsPage, ReviewPage, useInbound } from "../integrations/integrations-pages";
@@ -649,7 +650,7 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
   }
   if (walletRoute?.page === "transfer" || walletRoute?.page === "receive") return <DjiwaPayWalletAction mode={walletRoute.page === "transfer" ? "send" : "receive"} profile={profile} balance={balance} initialMode={transferInitialMode} initialRecipient={transferInitialRecipient} onClose={() => goPayRoute("/")} onSuccess={() => { goPayRoute("/"); onRefresh(); if (!previewOnly) void refreshWalletNotifications(); }} />;
   if (walletRoute?.page === "help") return frameShell(<HelpPage onBack={() => goBack("/")} nav={payNav} />, null);
-  if (walletRoute?.page === "summary") return frameShell(<FinReport ctx={finCtx} onBack={() => goBack("/")} />, "report");
+  if (walletRoute?.page === "summary") return frameShell(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("bagian") ? <FinReport ctx={finCtx} onBack={() => goBack("/")} /> : <ReportHome ctx={finCtx} />, "report");
   if (walletRoute?.page === "account" && accountSub === "profile") return frameShell(<ProfileEditPage onBack={() => setAccountSub(null)} notify={(t) => notify(t)} />, null);
   if (walletRoute?.page === "account" && accountSub === "security") return frameShell(<SecurityPage onBack={() => setAccountSub(null)} notify={(t) => notify(t)} />, null);
   if (walletRoute?.page === "account") return frameShell(<><AccountPage onOpenApp={() => setPwaOpen(true)} onOpenProfile={() => setAccountSub("profile")} onOpenSecurity={() => setAccountSub("security")} profile={profile} unread={unreadCount} customerHome={customerHome} embedded={embedded} activeSince={activeSince} onBack={() => goBack("/")} nav={payNav} onOpenNotifications={openNotifications} />{pwaOpen ? <PwaSheet onClose={() => setPwaOpen(false)} notify={(t) => notify(t)} /> : null}</>, null);
