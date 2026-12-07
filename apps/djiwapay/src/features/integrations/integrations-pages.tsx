@@ -417,7 +417,7 @@ export function IntegrationsPage({ ctx, onBack, onReview }: { ctx: FinCtx; onBac
       window.setTimeout(() => void loadG(), 7000); await loadG();
     } catch { ctx.notify("Gagal memulai. Coba lagi."); } finally { setBusy(""); }
   };
-  return <div className="dpx-page"><Sky><div className="dpx-pad dpx-nobar">
+  return <div className="dpx-page dpx-ig"><Sky><div className="dpx-pad dpx-nobar">
     <Header title="Integrasi" onBack={onBack} />
     <div className="dpx-note dpx-info" style={{ marginTop: 6 }}><Ic n="shield" /><div><b>Kamu yang mengatur.</b> Setiap integrasi bisa diputus kapan saja. Token dan data turunan ikut dihapus.</div></div>
 

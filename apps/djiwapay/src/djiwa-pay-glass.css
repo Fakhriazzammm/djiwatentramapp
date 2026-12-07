@@ -171,3 +171,7 @@
 .dpx-ak .dpx-glabel{margin:18px 4px 6px;font-size:11px;letter-spacing:.8px;font-weight:800;color:#6a665e}
 .dpx-ak .dpx-group .dpx-row{min-height:0;padding-top:10px;padding-bottom:10px}
 .dpx-ak .dpx-group .dpx-row .dpx-main>span{display:none}
+
+/* Integrasi: section titles like the prototype (17px bold, dark) */
+.dpx-ig .dpx-glabel{margin:18px 2px 8px;font-size:17px;font-weight:800;letter-spacing:-.3px;color:#1b1a17;text-transform:none}
+.dpx-ig .dpx-group .dpx-row{padding-top:10px;padding-bottom:10px}
