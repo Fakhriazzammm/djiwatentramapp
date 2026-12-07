@@ -325,10 +325,11 @@ export function ManualForm({ ctx, editId, initialKind, onDone }: { ctx: FinCtx; 
     else if (!touched && entry.kind !== "tf" && entry.note.length >= 3) void refineEntries(fin, ctx.notify, [entry], { force: true });   // expenses and income alike
     onDone();
   };
-  return <div className="dpx-page"><Sky><div className="dpx-pad dpx-nobar" style={{ paddingBottom: 20 }}>
-    <Header title={existing ? "Ubah catatan" : "Catat manual"} onBack={onDone} />
+  const KC = { out: "#B8441F", in: "#2E6B3F", tf: "#1F2B49" }[kind];
+  return <div className="dpx-page dpx-cz" style={{ ["--kc" as string]: KC }}><Sky><div className="dpx-pad dpx-nobar" style={{ paddingBottom: 20 }}>
+    <div className="dpx-cz-hd"><Btn type="button" className="dpx-rb" onClick={onDone} aria-label="Tutup"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></Btn><h1>{existing ? "Ubah catatan" : "Catat baru"}</h1><Btn type="button" className="dpx-rb" onClick={() => ctx.nav.go("/integrasi")} aria-label="Pindai struk atau e-statement"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg></Btn></div>
     <Seg id="kind" label="Jenis" value={kind} onChange={setType} options={[["out", "Keluar"], ["in", "Masuk"], ["tf", "Transfer"]] as const} />
-    <div className="dpx-amount-xl" style={{ marginTop: 20 }} aria-live="polite"><small>Rp</small>{n ? n.toLocaleString("id-ID") : "0"}</div>
+    <div className="dpx-hint dpx-center" style={{ marginTop: 14, fontWeight: 700 }}>{kind === "out" ? "Berapa yang keluar?" : kind === "in" ? "Berapa yang masuk?" : "Berapa yang dipindah?"}</div><div className="dpx-amount-xl" style={{ marginTop: 2, color: KC }} aria-live="polite"><small>Rp</small>{n ? n.toLocaleString("id-ID") : "0"}</div>
     <div className="dpx-chips2" style={{ justifyContent: "center", marginTop: 14 }}>
       {kind !== "tf" ? <Btn type="button" className="dpx-chip3" onClick={() => setPick("cat")} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><span className={`dpx-cat dpx-c-${c.tone}`} style={{ width: 20, height: 20 }}><Ic n={iconOr(c.icon)} size="sm" /></span>{c.name}</Btn> : null}
       <Btn type="button" className="dpx-chip3" onClick={() => setPick("acc")}>{kind === "tf" ? "Dari: " : ""}{accName(state, accountId)}</Btn>
@@ -340,7 +341,7 @@ export function ManualForm({ ctx, editId, initialKind, onDone }: { ctx: FinCtx; 
     <div className="dpx-kp">{["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((k) => <Btn key={k} type="button" onClick={() => key(k)}>{k}</Btn>)}<Btn type="button" style={{ fontSize: 18 }} onClick={() => key("000")}>000</Btn><Btn type="button" onClick={() => key("0")}>0</Btn><Btn type="button" onClick={() => key("del")} aria-label="Hapus angka"><Ic n="del" /></Btn></div>
     {crossing ? <motion.p className="dpx-hint dpx-center" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={spring}>Pindah antara pribadi dan bisnis. Tidak dihitung sebagai pemasukan atau pengeluaran.</motion.p> : null}
     {kind === "tf" && toId === accountId ? <p className="dpx-hint dpx-err dpx-center">Dompet asal dan tujuan tidak boleh sama.</p> : null}
-    <Btn type="button" className={`dpx-btn ${valid ? "" : "dpx-off"}`} disabled={!valid} onClick={save}>{existing ? "Simpan perubahan" : "Simpan catatan"}</Btn>
+    <Btn type="button" className={`dpx-btn ${valid ? "" : "dpx-off"}`} disabled={!valid} onClick={save}>{existing ? "Simpan perubahan" : kind === "out" ? "Simpan pengeluaran" : kind === "in" ? "Simpan pemasukan" : "Simpan transfer"}</Btn>
   </div></Sky>
   <AnimatePresence>
     {pick === "cat" ? <CategorySheet key="c" categories={state.categories} income={kind === "in"} value={categoryId} onPick={(id) => { setCategoryId(id); setTouched(true); }} onClose={() => setPick(null)} onAdd={() => { setPick(null); ctx.open({ k: "category" }); }} /> : null}

@@ -150,3 +150,12 @@
 .dpx .dpx-rv-summary>div{background:var(--g-bg);border:1px solid var(--g-bd);backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur);padding:11px 10px}
 .dpx .dpx-rv-summary>div:first-child{flex:.7}
 .dpx .dpx-rv-summary b{font-size:14.5px}
+
+/* Catat baru: close/scan header, per-kind accent on segment, amount and save */
+.dpx-cz-hd{display:flex;align-items:center;justify-content:space-between;padding-top:4px}
+.dpx-cz-hd h1{margin:0;font-size:19px;font-weight:800}
+.dpx-cz .dpx-seg .dpx-on{color:#fff!important}
+.dpx-cz .dpx-seg .dpx-seg-pill{background:var(--kc)!important}
+.dpx-cz .dpx-amount-xl{transition:color .2s}
+.dpx-cz .dpx-btn:not(.dpx-off){background:var(--kc)!important;color:#fff!important}
+.dpx-cz .dpx-btn.dpx-off{background:var(--kc)!important;color:#fff!important;opacity:.45}
