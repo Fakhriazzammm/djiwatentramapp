@@ -129,3 +129,5 @@
 .dpx .dpx-py-top,.dpx .dpx-py-ins .c,.dpx .dpx-py-rows,.dpx .dpx-py-card,.dpx .dpx-df-card,.dpx .dpx-td-list,.dpx .dpx-ip-months,.dpx .dpx-rf-skel,.dpx .dpx-ph-list,.dpx .dpx-sk-tile{background:var(--g-bg)!important;border:1px solid var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
 .dpx .dpx-py-chips>button,.dpx .dpx-py-card .chip,.dpx .dpx-rf-subs .chip,.dpx .dpx-sk-date{background:var(--g-bg)!important;border:1px solid var(--g-bd)}
 .dpx .dpx-py-chips>button.on,.dpx .dpx-py-chips>button[aria-pressed="true"]{background:#1b1a17!important;color:#fff}
+/* tombol kecil di dalam kolom/baris: tetap ringkas */
+.dpx .dpx-btn.dpx-sm,.dpx .dpx-input .dpx-btn{height:38px;min-height:0;width:auto;padding:0 16px;border-radius:19px;font-size:13px;flex:none}
