@@ -119,3 +119,4 @@
 /* Bayar & layanan: ubin kaca ringkas seperti grid akses cepat prototipe */
 .dpx .dpx-bay-quick .dpx-q,.dpx .dpx-cats .dpx-q{min-height:76px;height:auto;justify-content:center;padding:8px 2px;gap:3px;border-radius:20px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);font:700 11.5px/1.2 var(--font)}
 .dpx .dpx-bay-quick .dpx-qi,.dpx .dpx-cats .dpx-qi{width:34px;height:34px;background:transparent;box-shadow:none}.dpx .dpx-bay-quick .dpx-qi img,.dpx .dpx-cats .dpx-qi img{width:30px;height:30px}
+.dpx .dpx-tabbar .dpx-tb{color:#4a463f}.dpx .dpx-tabbar .dpx-tb.dpx-on{color:var(--ink)}
