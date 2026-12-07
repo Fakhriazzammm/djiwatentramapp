@@ -27,3 +27,19 @@
 .dpx .dpx-tabbar{column-gap:0}
 .dpx .dpx-tabbar .dpx-tb:nth-child(4){margin-right:12px}
 @media (prefers-reduced-motion:reduce){.dpx *{transition:none !important}}
+/* Beranda: hero lebih ringkas, gerak masuk berurutan, ring/bar tumbuh */
+.dpx .dpx-st-sky{min-height:330px}.dpx .dpx-scene{height:370px}.dpx .dpx-st-hint{display:none}
+.dpx .dpx-st-sky .dpx-display{font-size:36px!important}
+.dpx .dpx-st-sky .dpx-sub.dpx-onsky{display:inline-block;max-width:100%;margin-top:8px;padding:6px 12px;border-radius:14px;background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-bd);box-shadow:var(--g-sh);color:var(--ink)}
+.dpx-night .dpx-st-sky .dpx-sub.dpx-onsky{color:var(--ink)!important;text-shadow:none}
+.dpx .dpx-pill-info{background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-bd);min-height:36px;border-radius:999px}
+@keyframes dpx-g-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.dpx-pad>*:not(.dpx-st-sky){animation:dpx-g-up .45s var(--ease) both}
+.dpx-pad>*:nth-child(2){animation-delay:.04s}.dpx-pad>*:nth-child(3){animation-delay:.08s}.dpx-pad>*:nth-child(4){animation-delay:.12s}.dpx-pad>*:nth-child(5){animation-delay:.16s}.dpx-pad>*:nth-child(n+6){animation-delay:.2s}
+@keyframes dpx-g-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.dpx .dpx-bar>i{transform-origin:left;animation:dpx-g-grow .8s var(--ease) both}
+/* ukuran sentuh & kerapatan global */
+.dpx .dpx-field .dpx-input,.dpx .dpx-input{background:rgba(255,255,255,.62);border:1px solid var(--g-bd);border-radius:16px;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.dpx .dpx-bud,.dpx .dpx-tile,.dpx .dpx-stat{background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-bd);box-shadow:var(--g-sh);border-radius:20px}
+.dpx .dpx-cat{border-radius:12px}
+@media (prefers-reduced-motion:reduce){.dpx-pad>*,.dpx .dpx-bar>i{animation:none!important}}
