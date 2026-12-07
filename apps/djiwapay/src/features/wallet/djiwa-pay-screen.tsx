@@ -13,6 +13,7 @@ import { djiwaPaySplashLabel, isDjiwaPayPageReady } from "../../lib/djiwa-pay-sp
 import { DjiwaPayWalletAction } from "./djiwa-pay-wallet-actions";
 import { CeritaTab } from "../finance/beranda-cerita";
 import { AccountPage, AllServicesSheet, CardSheet, ComingSoonSheet, HelpPage, NotificationsSheet, PaySheet, ServicesTab, TabBar, TxnSheet, type Nav } from "../shell/dpx-pages";
+import { MapPage } from "../finance/fin-map";
 import { CalendarPage, ForecastPage, HealthPage, ToolsPage } from "../kelola/kelola-pages";
 import { AssetOverview } from "../kelola/asset-overview";
 import { IntegrationsPage, ReviewPage, useInbound } from "../integrations/integrations-pages";
@@ -657,6 +658,7 @@ function DjiwaPayScreenInner({ profile, wallet, loading, error, busy, onRefresh,
   if (walletRoute?.page === "services") return frameShell(<ServicesTab nav={payNav} focusSearch={paySearchParams.get("cari") === "1"} recentNumbers={recentCustomerNumbers} balance={balance} incoming={incoming} outgoing={outgoing} blocked={wallet?.wallet.status === "blocked"} visible={visible} onToggleVisible={toggleVisible} onTopup={openTopupWith} transactions={transactions} onOpenTx={openTx} unread={unreadCount} onOpenNotifications={openNotifications} />, "wallet");
   if (walletRoute?.page === "calendar") return frameShell(<CalendarPage ctx={finCtx} onBack={() => goBack("/rencana")} />, "budget");
   if (walletRoute?.page === "health") return frameShell(<HealthPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
+  if (walletRoute?.page === "map") return frameShell(<MapPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
   if (walletRoute?.page === "forecast") return frameShell(<ForecastPage ctx={finCtx} onBack={() => goBack("/")} />, "home");
   if (walletRoute?.page === "assets") return frameShell(<AssetOverview ctx={finCtx} onBack={() => goBack("/kekayaan")} />, "wallet");
   if (walletRoute?.page === "tools") return frameShell(<ToolsPage ctx={finCtx} onBack={() => goBack("/kekayaan")} />, "wallet");

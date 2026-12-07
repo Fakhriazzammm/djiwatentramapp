@@ -43,3 +43,7 @@
 .dpx .dpx-bud,.dpx .dpx-tile,.dpx .dpx-stat{background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-bd);box-shadow:var(--g-sh);border-radius:20px}
 .dpx .dpx-cat{border-radius:12px}
 @media (prefers-reduced-motion:reduce){.dpx-pad>*,.dpx .dpx-bar>i{animation:none!important}}
+/* tab bar: hanya tab aktif menampilkan label (seperti prototipe) */
+.dpx .dpx-tabbar .dpx-tb:not(.dpx-on)>span:not(.dpx-tabpill):last-child{display:none}
+.dpx .dpx-tabbar .dpx-tb.dpx-on{flex-direction:row;gap:5px}
+.dpx .dpx-tabbar .dpx-tb.dpx-on>span:not(.dpx-tabpill):last-child{font-weight:800;color:var(--ink)}

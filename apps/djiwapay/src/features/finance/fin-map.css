@@ -1,0 +1,10 @@
+.dpx-map{margin-top:12px;border-radius:24px;overflow:hidden;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);box-shadow:0 6px 22px rgba(60,40,10,.08),inset 0 1px 0 #fff;backdrop-filter:blur(22px)}
+.dpx-map svg{display:block;width:100%;height:auto}
+.dpx-map-g{stroke:rgba(27,26,23,.07);stroke-width:1}
+.dpx-map-pin{fill:#b8441f;stroke:#fff;stroke-width:2.5}.dpx-map-pin.on{fill:#1b1a17}
+.dpx-map-halo{fill:rgba(184,68,31,.18)}
+.dpx-map-n{font:800 11px var(--font);fill:#fff;pointer-events:none}
+.dpx-map-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.dpx-map-sum>div{padding:10px;border-radius:16px;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);text-align:center;display:grid;gap:2px}
+.dpx-map-sum small{font:600 11px var(--font);color:var(--mute)}.dpx-map-sum b{font:800 14px var(--font);color:var(--ink)}
+.dpx-map-empty{display:grid;justify-items:center;gap:6px;text-align:center;padding:48px 24px;margin-top:12px;border-radius:24px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85)}

@@ -310,6 +310,9 @@ export function ManualForm({ ctx, editId, initialKind, onDone }: { ctx: FinCtx; 
   const [date, setDate] = useState(localDay(existing ? new Date(existing.at) : new Date()));
   const [note, setNote] = useState(existing?.note ?? "");
   const [pick, setPick] = useState<null | "cat" | "acc" | "to">(null);
+  const [place, setPlace] = useState<Entry["place"]>(existing?.place);
+  const [locating, setLocating] = useState(false);
+  const togglePlace = () => { if (place) { setPlace(undefined); return; } if (!navigator.geolocation) { ctx.notify("Perangkat tidak mendukung lokasi"); return; } setLocating(true); navigator.geolocation.getCurrentPosition((p) => { setPlace({ lat: Math.round(p.coords.latitude * 1000) / 1000, lng: Math.round(p.coords.longitude * 1000) / 1000 }); setLocating(false); }, () => { setLocating(false); ctx.notify("Lokasi tidak bisa diambil. Cek izin lokasi."); }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 }); };
   const balances = useBalances(state, fin.entries, ctx.payBalance), allBalances = useBalances(fin.raw, fin.allRecords, ctx.payBalance);
   const n = Number(amount || 0);
   const crossing = kind === "tf" && Boolean(toId) && toId !== accountId && isCrossScope({ kind: "tf", accountId, toAccountId: toId } as Entry, fin.raw.accounts);
@@ -320,7 +323,7 @@ export function ManualForm({ ctx, editId, initialKind, onDone }: { ctx: FinCtx; 
   const save = () => {
     const at = new Date(`${date}T${existing ? new Date(existing.at).toTimeString().slice(0, 8) : new Date().toTimeString().slice(0, 8)}`).toISOString();
     const guess = !touched && kind === "out" && note.trim().length >= 3 ? guessCategory(note) : null;   // nothing chosen: a keyword guess, or "Lainnya", until the model sorts it
-    const entry: Entry = { id: existing?.id ?? uid(), kind, amount: n, categoryId: kind === "tf" ? "transfer" : kind === "out" && !touched && note.trim().length >= 3 ? (guess ?? "lainnya") : categoryId, accountId, toAccountId: kind === "tf" ? toId : undefined, at, note: note.trim(), tags: existing?.tags ?? [], source: existing?.source ?? "manual", createdAt: existing?.createdAt ?? new Date().toISOString() };
+    const entry: Entry = { id: existing?.id ?? uid(), kind, amount: n, categoryId: kind === "tf" ? "transfer" : kind === "out" && !touched && note.trim().length >= 3 ? (guess ?? "lainnya") : categoryId, accountId, toAccountId: kind === "tf" ? toId : undefined, at, note: note.trim(), tags: existing?.tags ?? [], source: existing?.source ?? "manual", ...(place ? { place } : {}), createdAt: existing?.createdAt ?? new Date().toISOString() };
     fin.dispatch({ type: existing ? "entry/update" : "entry/add", entry });
     ctx.notify(existing ? "Perubahan disimpan" : "Catatan tersimpan", existing ? undefined : () => fin.dispatch({ type: "entry/delete", id: entry.id }));
     if (entry.kind !== "tf" && touched && entry.note && (!existing || existing.categoryId !== entry.categoryId)) learnRemote(entry.note, entry.categoryId, { profileId: fin.profileId, kind: entry.kind === "in" ? "in" : "out" });   // the person chose: remember it for this shop
@@ -337,6 +340,7 @@ export function ManualForm({ ctx, editId, initialKind, onDone }: { ctx: FinCtx; 
       {kind === "tf" ? <Btn type="button" className="dpx-chip3" onClick={() => setPick("to")}>Ke: {toId ? accName(state, toId) : "pilih"}</Btn> : null}
       <label className="dpx-chip3 dpx-datefield" style={{ cursor: "pointer" }} onClick={(e) => { const el = e.currentTarget.querySelector("input"); try { el?.showPicker?.(); } catch { /* the native control still opens on tap where showPicker is missing */ } }}><Ic n="cal" size="sm" /> {new Date(`${date}T12:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}<input type="date" value={date} max={localDay(new Date())} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Tanggal" /></label>
     </div>
+    {kind === "out" ? <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}><Btn type="button" className={`dpx-chip3 ${place ? "dpx-on" : ""}`} aria-pressed={Boolean(place)} onClick={togglePlace} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><Ic n="target" size="sm" />{locating ? "Mencari lokasi…" : place ? "Lokasi tersimpan" : "Tambah lokasi"}</Btn></div> : null}
     <div className="dpx-input" style={{ marginTop: 14 }}><Ic n="edit" size="sm" /><input value={note} maxLength={80} placeholder="Catatan (opsional)" aria-label="Catatan" onChange={(e) => setNote(e.target.value)} /></div>
     <div className="dpx-kp">{["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((k) => <Btn key={k} type="button" onClick={() => key(k)}>{k}</Btn>)}<Btn type="button" style={{ fontSize: 18 }} onClick={() => key("000")}>000</Btn><Btn type="button" onClick={() => key("0")}>0</Btn><Btn type="button" onClick={() => key("del")} aria-label="Hapus angka"><Ic n="del" /></Btn></div>
     {crossing ? <motion.p className="dpx-hint dpx-center" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={spring}>Pindah antara pribadi dan bisnis. Tidak dihitung sebagai pemasukan atau pengeluaran.</motion.p> : null}

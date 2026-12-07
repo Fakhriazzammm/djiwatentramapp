@@ -21,6 +21,8 @@ export type Entry = {
   foreignCurrency?: string;
   foreignAmount?: number;
   fxRate?: number;
+  /** Where it was paid, only when the person turned on "Lokasi" while recording. Rounded to ~100 m. */
+  place?: { lat: number; lng: number };
   createdAt: string;
 };
 
