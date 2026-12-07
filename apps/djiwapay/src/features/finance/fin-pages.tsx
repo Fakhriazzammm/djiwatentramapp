@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode 
 import { markAutoSeen, readAutoSeen } from "../../lib/finance/integrations";
 import { AnimatePresence, motion } from "framer-motion";
 import { CeritaBody } from "./beranda-cerita";
+import { GlassHero, GlassHomeBody, SCENE_ORDER } from "./home-glass";
 import { WalletAdjustSheet, WalletDeck, WalletDetailSheet } from "./wallet-deck";
 import { quoteDeck } from "../../lib/quotes";
 import { wealthHistory } from "../../lib/finance/story";
@@ -147,31 +148,24 @@ export function FinHome({ ctx }: { ctx: FinCtx }) {
   const history = useMemo(() => wealthHistory(state, entries, cashNow, goldData?.points ?? null, 12, now), [state, entries, cashNow, goldData]);
   const sinceStart = history.length >= 2 ? wealth.total - history[history.length - 2].value : null;
   const monthName = now.toLocaleDateString("id-ID", { month: "long" });
-  return <div className="dpx-page"><Sky scene={daypart(now)}><div className="dpx-pad">
-    <div className="dpx-st-sky">
-      <div className="dpx-hdr" style={{ paddingTop: 0 }}>
-        <Btn type="button" className="dpx-av" onClick={() => nav.go("/akun")} aria-label="Akun saya"><Avatar url={profile.photo_url} initial={firstName(profile.name, profile.email)[0]?.toUpperCase() ?? ""} /></Btn><div className="dpx-grow" />
-        <Btn type="button" className="dpx-pill-info" onClick={() => ctx.open({ k: "streak" })} aria-label={`Streak ${st.count} hari`}><Ic n="flame" size="sm" /> {st.count}</Btn>
-        <Btn type="button" className="dpx-rb" onClick={ctx.onOpenNotifications} aria-label={`Notifikasi${ctx.unread ? `, ${ctx.unread} belum dibaca` : ""}`}><Wiggle active={ctx.unread > 0}><Ic n="bell" /></Wiggle>{ctx.unread ? <span className="dpx-bd">{ctx.unread > 9 ? "9+" : ctx.unread}</span> : null}</Btn>
-      </div>
-      <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.05 }} className="dpx-title dpx-onsky" style={{ fontSize: 24, letterSpacing: "-.035em", marginTop: 6 }}>{greeting(now)}, {firstName(profile.name, profile.email)}.</motion.h1>
-      <div className="dpx-flex dpx-mt8 dpx-onsky" style={{ color: "var(--mute)", font: "600 13px var(--font)" }}>{onlyBiz ? "Saldo bisnis" : fin.scope === "personal" ? "Kekayaan pribadi" : "Total kekayaan"}
-        <Btn type="button" onClick={ctx.onToggleVisible} aria-label={ctx.visible ? "Sembunyikan angka" : "Tampilkan angka"} aria-pressed={!ctx.visible}><IconSwap k={ctx.visible ? "eye" : "eyeoff"}><Ic n={ctx.visible ? "eye" : "eyeoff"} size="sm" /></IconSwap></Btn></div>
-      <div className="dpx-onsky" style={{ marginTop: 6 }}><span className="dpx-display" style={{ fontSize: 40 }}><small>Rp</small>{ctx.visible ? <>{wealth.total < 0 ? "−" : ""}<AnimatedNumber value={Math.abs(wealth.total)} /></> : "•••••••"}</span></div>
-      {ctx.visible && sinceStart !== null ? <div className="dpx-sub dpx-mt8 dpx-onsky" style={{ fontSize: 13 }}><b className={sinceStart >= 0 ? "dpx-up" : "dpx-dn"}>{sinceStart >= 0 ? "▲ +" : "▼ −"}{rupiah(Math.abs(sinceStart))}</b> sejak akhir bulan lalu</div> : null}
-      {ctx.visible ? <div className="dpx-sub dpx-onsky" style={{ fontSize: 13, marginTop: 4 }}>Dompet {rupiah(wealth.cash)} · Aset {rupiah(wealth.assets)}{wealth.receivables ? ` · Piutang ${rupiah(wealth.receivables)}` : ""}{wealth.liabilities ? ` · Hutang −${rupiah(wealth.liabilities)}` : ""}</div> : null}
-      <div className="dpx-st-mascot"><MascotBuddy quotes={quotes} messages={[
+  const [scene, setScene] = useState(() => daypart(now));
+  const recent = useMemo(() => [...fin.entries].sort((x, y2) => +new Date(y2.at) - +new Date(x.at)).slice(0, 4), [fin.entries]);
+  const topBudget = useMemo(() => { const s0 = [...statuses].sort((x, y2) => y2.percent - x.percent)[0]; return s0 ? { name: catOf(state, s0.budget.categoryId).name, percent: s0.percent, left: s0.remaining } : null; }, [statuses, state]);
+  return <div className="dpx-page dpx-gh-page"><Sky scene={scene}><div className="dpx-pad">
+    <GlassHero ctx={ctx} now={now} scene={scene} onScene={() => setScene(SCENE_ORDER[(SCENE_ORDER.indexOf(scene) + 1) % 4])} wealth={wealth} since={sinceStart} tin={t.in} tout={t.out} streak={st.count}>
+      <div className="dpx-gh-mascot"><MascotBuddy quotes={quotes} messages={[
         `Halo ${firstName(profile.name, profile.email)}! Ketuk aku kalau butuh tips.`,
         over ? "Anggaran bulan ini sudah terlampaui. Tahan belanja dulu ya." : safe ? `Aman dibelanjakan hari ini ${ctx.visible ? rupiah(safe.perDay) : "•••••"}.` : "Atur anggaran dulu, nanti aku hitung jatah harianmu.",
         st.count > 0 ? `Streak ${st.count} hari. Jangan putus ya!` : "Catat satu pengeluaran hari ini untuk mulai streak.",
         "Tulis “kopi 25rb” di kolom catat, aku bantu rapikan.",
       ]} /></div>
-      <div className="dpx-st-hint dpx-onsky">Cerita {monthName} ada di bawah ↓</div>
-    </div>
+    </GlassHero>
+    <ScopeSwitch fin={fin} id="home" always />
+    <GlassHomeBody ctx={ctx} now={now} review={inbound.data?.review ?? 0} recent={recent} budget={topBudget} />
     <ReviewChip count={inbound.data?.review ?? 0} onOpen={() => nav.go("/tinjau")} />
     <AutoChip count={inbound.data?.autoRecent ?? 0} onOpen={() => nav.go("/riwayat?baru=1")} />
     <SundayReviewCard onOpen={() => ctx.open({ k: "weekly" })} />
-    <ScopeSwitch fin={fin} id="home" />
+    <div className="dpx-gh-sec"><h2>Cerita {monthName}</h2></div>
     <CeritaBody ctx={ctx} entries={entries} cash={cashNow} gold={goldData} now={now} templates={templates} onAddTemplate={addTemplate} />
   </div></Sky></div>;
 }
