@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "20eee75",
-  "message": "fix(djiwapay): bar tujuan hijau saat di jalur",
+  "commitHash": "10c6988",
+  "message": "fix(djiwapay): halaman Review pakai kartu kaca, angka ringkasan tidak terpotong",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T22:28:58.474Z"
+  "generatedAt": "2026-12-07T22:40:27.852Z"
 }

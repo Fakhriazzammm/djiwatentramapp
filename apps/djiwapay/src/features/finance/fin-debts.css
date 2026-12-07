@@ -1,0 +1,18 @@
+.dpx-dt-chips{display:flex;gap:10px;margin:14px -16px 0;padding:2px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.dpx-dt-chips button{flex:none;height:34px;padding:0 14px;border-radius:17px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 4px 12px rgba(40,30,10,.08),inset 0 1px 0 #fff;font:700 13px var(--font);color:inherit;white-space:nowrap}
+.dpx-dt-chips button.on{background:rgba(27,26,23,.9);color:#fff;border-color:rgba(27,26,23,.9)}
+.dpx-dt-sum{display:flex;gap:12px;margin-top:6px}
+.dpx-dt-sum>div{flex:1;border-radius:26px;padding:16px;color:#fff;min-width:0}.dpx-dt-sum .a{background:#8a3519}.dpx-dt-sum .b{background:#1f2b49}
+.dpx-dt-sum small{display:block;font-size:11px;font-weight:700;letter-spacing:1.5px;opacity:.9}
+.dpx-dt-sum b{display:block;font-size:22px;font-weight:800;letter-spacing:-.6px;margin-top:4px}
+.dpx-dt-sum span{display:block;font-size:12px;opacity:.9;margin-top:2px}
+.dpx-dt-lab{margin:14px 0 8px;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#6a665e}.dpx-dt-lab.bad{color:#8a3519}
+.dpx-dt-list{padding:2px 16px}
+.dpx-dt-row{display:flex;align-items:center;gap:12px;padding:10px 0}.dpx-dt-row+.dpx-dt-row{border-top:1px solid #efebe2}
+.dpx-dt-row .o{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.dpx-dt-row .dt{width:48px;height:52px;border-radius:16px;background:#1f2b49;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:800;line-height:1.1;flex:none}
+.dpx-dt-row .dt.late{background:#8a3519}.dpx-dt-row .dt small{font-size:10px;font-weight:700;opacity:.85}
+.dpx-dt-row .m{min-width:0}.dpx-dt-row .m b{display:block;font-size:14px;font-weight:800}.dpx-dt-row .m small{font-size:12px;color:#6a665e;font-weight:600}.dpx-dt-row .m small.bad{color:#8a3519;font-weight:700}
+.dpx-dt-row .r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}.dpx-dt-row .r b{font-size:14px;font-weight:800}
+.dpx-dt-row .pay{height:44px;padding:0 18px;border-radius:22px;background:#1b1a17;color:#fff;font:800 13px var(--font)}
+.dpx-dt-more{display:flex;flex-direction:column;gap:2px;margin-top:16px}.dpx-dt-more b{font-size:14px;font-weight:800}.dpx-dt-more small{font-size:12px;color:#6a665e}
