@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "10c6988",
-  "message": "fix(djiwapay): halaman Review pakai kartu kaca, angka ringkasan tidak terpotong",
+  "commitHash": "39894ae",
+  "message": "feat(djiwapay): halaman Tujuan dan Hutang & tagihan dibangun ulang sesuai prototipe",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T22:40:27.852Z"
+  "generatedAt": "2026-12-07T22:46:04.979Z"
 }
