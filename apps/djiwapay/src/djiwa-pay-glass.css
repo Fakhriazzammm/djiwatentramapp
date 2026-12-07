@@ -144,3 +144,9 @@
 /* Hutang & tagihan berdiri sendiri: sembunyikan hero kekayaan dan pemilih bagian. */
 .dpx-only-debts .dpx-vt-net,.dpx-only-debts [aria-label="Bagian kekayaan"]{display:none}
 .dpx-only-goal .dpx-rp-tabs{display:none}
+
+/* Review (Perlu ditinjau): kartu kaca, angka tidak terpotong. */
+.dpx .dpx-rv-card{background:var(--g-bg);border:1px solid var(--g-bd);backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur);box-shadow:var(--g-sh)}
+.dpx .dpx-rv-summary>div{background:var(--g-bg);border:1px solid var(--g-bd);backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur);padding:11px 10px}
+.dpx .dpx-rv-summary>div:first-child{flex:.7}
+.dpx .dpx-rv-summary b{font-size:14.5px}

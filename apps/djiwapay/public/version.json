@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "34f133a",
-  "message": "feat(djiwapay): Tujuan jadi halaman sendiri (/tujuan)",
+  "commitHash": "20eee75",
+  "message": "fix(djiwapay): bar tujuan hijau saat di jalur",
   "buildDate": "2026-12-07",
-  "generatedAt": "2026-12-07T22:23:46.298Z"
+  "generatedAt": "2026-12-07T22:28:58.474Z"
 }
