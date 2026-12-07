@@ -23,7 +23,7 @@ export type WalletRoute = {
 
 /** Bottom-tab destinations and the standalone pages reachable from them. */
 const tabPaths = { "/layanan": "services", "/bayar": "services", "/dompet": "wallet", "/riwayat": "history", "/ringkasan": "summary", "/laporan": "summary", "/akun": "account", "/anggaran": "budget", "/rencana": "budget", "/aset": "assets", "/kekayaan": "wallet", "/kalender": "calendar", "/kesehatan": "health", "/prakiraan": "forecast", "/alat": "tools", "/catat": "catat", "/pengaturan": "settings", "/integrasi": "integrations", "/tinjau": "review", "/temuan": "discoveries", "/penerima": "payees", "/peta": "map" } as const;
-const tabPathPattern = /^(\/layanan|\/bayar|\/dompet|\/riwayat|\/ringkasan|\/laporan|\/akun|\/anggaran|\/rencana|\/kekayaan|\/kalender|\/kesehatan|\/prakiraan|\/alat|\/catat|\/pengaturan|\/integrasi|\/tinjau|\/temuan|\/penerima|\/aset)\/?$/;
+const tabPathPattern = /^(\/layanan|\/bayar|\/dompet|\/riwayat|\/ringkasan|\/laporan|\/akun|\/anggaran|\/rencana|\/kekayaan|\/kalender|\/kesehatan|\/prakiraan|\/alat|\/catat|\/pengaturan|\/integrasi|\/tinjau|\/temuan|\/penerima|\/aset|\/peta)\/?$/;
 export const payTabPath = { home: "/", history: "/riwayat", budget: "/rencana", wallet: "/kekayaan" } as const;
 export type PayTab = keyof typeof payTabPath;
 
