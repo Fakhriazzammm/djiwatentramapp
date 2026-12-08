@@ -95,3 +95,7 @@
 .dpx-gh-note .go{height:30px;padding:0 14px;border-radius:15px;display:grid;place-items:center;font:800 12.5px var(--font);background:rgba(27,26,23,.07)}.dpx-gh-note .go.dk{background:#1b1a17;color:#fff}
 .dpx-gh-sec{margin:10px 0 6px}.dpx-gh-sec h2{font-size:15px}
 .dpx-gh-rw{padding:6px 0}.dpx-gh-rw .t{width:32px;height:32px;border-radius:11px}.dpx-gh-rw .t .dpx-ic{width:22px;height:22px}
+/* maskot tetap di atas kartu; kartu turun di bawah ilustrasi yang memudar (372px) */
+.dpx-gh{height:auto}
+.dpx-gh-card{margin-top:332px}
+.dpx-gh-mascot{top:278px;right:10px;width:auto;height:auto}

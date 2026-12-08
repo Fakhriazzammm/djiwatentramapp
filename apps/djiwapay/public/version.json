@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "ac037e4",
-  "message": "fix(djiwapay): Kekayaan pakai dompet kartu lama, hapus kartu tumpuk baru",
+  "commitHash": "060e033",
+  "message": "feat(djiwapay): Beranda sederhana dan ringkas sesuai prototype",
   "buildDate": "2026-12-08",
-  "generatedAt": "2026-12-08T06:17:10.641Z"
+  "generatedAt": "2026-12-08T06:22:46.677Z"
 }

@@ -153,6 +153,11 @@ export function FinHome({ ctx }: { ctx: FinCtx }) {
   const topBudget = useMemo(() => { const s0 = [...statuses].sort((x, y2) => y2.percent - x.percent)[0]; return s0 ? { name: catOf(state, s0.budget.categoryId).name, percent: s0.percent, left: s0.remaining } : null; }, [statuses, state]);
   return <div className="dpx-page dpx-gh-page"><Sky scene={scene}><div className="dpx-pad">
     <GlassHero ctx={ctx} now={now} scene={scene} wealth={wealth} since={sinceStart} tin={t.in} tout={t.out} streak={st.count}>
+      <div className="dpx-gh-mascot"><MascotBuddy quotes={quotes} messages={[
+        `Halo ${firstName(profile.name, profile.email)}! Ketuk aku kalau butuh tips.`,
+        over ? "Anggaran bulan ini sudah terlampaui. Tahan belanja dulu ya." : safe ? `Aman dibelanjakan hari ini ${ctx.visible ? rupiah(safe.perDay) : "•••••"}.` : "Atur anggaran dulu, nanti aku hitung jatah harianmu.",
+        "Tulis “kopi 25rb” di kolom catat, aku bantu rapikan.",
+      ]} /></div>
     </GlassHero>
     <GlassHomeBody onNews={() => setNewsOpen(true)} onAll={() => setAllOpen(true)} ctx={ctx} now={now} review={inbound.data?.review ?? 0} recent={recent} budget={topBudget} />
     <ReviewChip count={inbound.data?.review ?? 0} onOpen={() => nav.go("/tinjau")} />
