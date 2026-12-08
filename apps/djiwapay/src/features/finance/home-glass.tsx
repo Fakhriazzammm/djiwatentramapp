@@ -17,7 +17,7 @@ const GRID: { label: string; icon: IconName; path: string }[] = [
 ];
 const short = (n: number) => (Math.abs(n) >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}jt` : rupiah(n));
 
-export function GlassHero({ ctx, now, scene, onScene, wealth, since, tin, tout, streak, children }: { ctx: FinCtx; now: Date; scene: DayPart; onScene: () => void; wealth: { total: number; cash: number; assets: number; liabilities: number }; since: number | null; tin: number; tout: number; streak: number; children?: ReactNode }) {
+export function GlassHero({ ctx, now, scene, wealth, since, tin, tout, streak, children }: { ctx: FinCtx; now: Date; scene: DayPart; wealth: { total: number; cash: number; assets: number; liabilities: number }; since: number | null; tin: number; tout: number; streak: number; children?: ReactNode }) {
   const { fin, nav, profile } = ctx; const v = ctx.visible; const m = (s: string) => (v ? s : "•••••");
   const scopeName = SCOPES.find((s) => s[0] === fin.scope)?.[1] ?? "Semua";
   const rest = tin - tout;
@@ -25,7 +25,6 @@ export function GlassHero({ ctx, now, scene, onScene, wealth, since, tin, tout, 
     <div className="dpx-gh-top">
       <Btn type="button" className="dpx-dk dpx-gh-scope" onClick={() => nav.go("/akun")} aria-label="Akun saya"><span className="dpx-gh-av"><Avatar url={profile.photo_url} initial={(profile.name || profile.email || "?")[0]?.toUpperCase() ?? ""} /></span>{scopeName}</Btn>
       <div style={{ flex: 1 }} />
-      <Btn type="button" className="dpx-dk dpx-gh-ib" onClick={onScene} aria-label="Ganti suasana hero"><Ic n="clock" /></Btn>
       <Btn type="button" className="dpx-dk dpx-gh-ib dpx-gh-fire" onClick={() => ctx.open({ k: "streak" })} aria-label={`Streak ${streak} hari`}><Ic n="flame" />{streak}</Btn>
       <Btn type="button" className="dpx-dk dpx-gh-ib" onClick={ctx.onOpenNotifications} aria-label={`Notifikasi${ctx.unread ? `, ${ctx.unread} belum dibaca` : ""}`}><Wiggle active={ctx.unread > 0}><Ic n="bell" /></Wiggle>{ctx.unread ? <span className="dpx-gh-bd">{ctx.unread > 9 ? "9+" : ctx.unread}</span> : null}</Btn>
     </div>

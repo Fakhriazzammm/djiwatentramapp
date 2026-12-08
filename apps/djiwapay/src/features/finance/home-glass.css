@@ -41,3 +41,13 @@
 @keyframes dpx-gh-fl{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
 @keyframes dpx-gh-pin{0%{transform:scale(0) translateY(8px)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.dpx-gh *{animation:none!important}}
+/* hero v2: kartu kaca ringkas agar terbaca di semua suasana */
+.dpx-gh-txt{color:#1b1a17;text-shadow:none;margin-top:12px;padding:12px 14px;border-radius:24px;max-width:none;width:auto;box-sizing:border-box;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,.75);box-shadow:0 8px 24px rgba(60,40,10,.1),inset 0 1px 0 rgba(255,255,255,.9)}
+.dpx-gh-hi{font:700 13px var(--font);letter-spacing:0;color:#5b574f}
+.dpx-gh-lb{font:700 11.5px var(--font);color:#5b574f;margin-top:6px;text-transform:uppercase;letter-spacing:.4px}
+.dpx-gh-eye{color:#1b1a17}
+.dpx-gh-big{font:800 30px/1.1 var(--font);margin-top:0}
+.dpx-gh-big small{font:700 14px var(--font);color:#5b574f}
+.dpx-gh-s{max-width:none;color:#4a463f;font:600 11.5px/1.35 var(--font)}
+.dpx-gh-s b{color:#1f5130}
+.dpx-gh-top .dpx-dk{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);color:#1b1a17;box-shadow:0 4px 14px rgba(60,40,10,.1),inset 0 1px 0 rgba(255,255,255,.9)}
