@@ -195,3 +195,13 @@
 .dpx-ig .dpx-glabel{display:flex;align-items:baseline;justify-content:space-between}
 .dpx-ig .dpx-glabel>span{font-size:13px;font-weight:700;color:#6a665e;letter-spacing:0}
 .dpx-ig-add{all:unset;cursor:pointer;box-sizing:border-box;width:calc(100% - 28px);margin:6px 14px 12px;height:48px;border-radius:24px;background:#1b1a17;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:800}
+/* tab bar responsif: ikut lebar layar (HP, tablet, desktop), tidak melebihi kolom 480px. Tab aktif memakai lebar isinya agar label tidak terpotong; tab lain berbagi sisa lebar. */
+.dpx nav.dpx-tabbar{top:auto;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin:0 auto;width:min(456px,calc(100% - 24px));max-width:456px;height:60px;padding:0;column-gap:0;display:flex;align-items:center}
+.dpx nav.dpx-tabbar .dpx-tb{flex:1 1 0;min-width:0;overflow:hidden}
+.dpx nav.dpx-tabbar .dpx-tb.dpx-on{flex:0 0 auto}
+.dpx nav.dpx-tabbar .dpx-tb.dpx-on>span:not(.dpx-tabpill):last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpx nav.dpx-tabbar .dpx-fab{flex:0 0 56px}
+@media (max-width:400px){
+  .dpx nav.dpx-tabbar .dpx-tb.dpx-on{padding:0 4px;gap:3px}
+  .dpx nav.dpx-tabbar .dpx-tb.dpx-on>span:not(.dpx-tabpill):last-child{font-size:11px}
+}
