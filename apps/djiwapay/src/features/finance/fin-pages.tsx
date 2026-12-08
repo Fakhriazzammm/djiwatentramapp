@@ -181,14 +181,23 @@ function BudgetRow({ status, state, onOpen }: { status: ReturnType<typeof budget
 }
 
 /* ---------- Catatan ---------- */
-/** `embed` shows the records inside another page (Kekayaan › Dompet): no header, scope switch or banner, fixed to one wallet. */
-export function FinRecords({ ctx, selected, embed }: { ctx: FinCtx; selected?: ReactNode; embed?: { acc: string; name: string } }) {
+/** `embed` shows the records inside another page (Kekayaan › Dompet): no header, scope switch or banner, fixed to one wallet.
+ *  `section` shows only the list itself (no title, no scope switch, no month picker): dipakai halaman Laporan
+ *  yang memegang judul, sumber, dan pemilih bulan untuk kedua bagiannya. */
+export function FinRecords({ ctx, selected, embed, variant = "page", cursor: cursorProp, onCursor }: {
+  ctx: FinCtx; selected?: ReactNode; embed?: { acc: string; name: string };
+  variant?: "page" | "section";
+  /** Bulan yang sedang dilihat, dimiliki halaman induk supaya pemilih bulan dipakai bersama. */
+  cursor?: { y: number; m: number }; onCursor?: (next: { y: number; m: number }) => void;
+}) {
   const { fin, nav } = ctx; const { state, entries } = fin;
   const today = new Date();
-  const [cursor, setCursor] = useState(() => {   // ?bulan=2026-05 opens that month (e.g. from "Lihat di Catatan" after approving imported mail)
+  const [ownCursor, setOwnCursor] = useState(() => {   // ?bulan=2026-05 opens that month (e.g. from "Lihat di Catatan" after approving imported mail)
     const m = /^(\d{4})-(\d{2})$/.exec(new URLSearchParams(window.location.search).get("bulan") ?? "");
     return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? { y: Number(m[1]), m: Number(m[2]) - 1 } : { y: today.getFullYear(), m: today.getMonth() };
   });
+  const cursor = variant === "section" && cursorProp ? cursorProp : ownCursor;
+  const setCursor = variant === "section" && onCursor ? onCursor : setOwnCursor;
   const [seg, setSeg] = useState<"all" | "in" | "out" | "tf">("all");
   const [day, setDay] = useState("");   // embedded view: a day key, "all" (the whole month), or "" = the latest day with records in the month
   const [mon, setMon] = useState("");   // embedded view: "YYYY-MM", or "" = the month of the latest record
@@ -247,8 +256,8 @@ export function FinRecords({ ctx, selected, embed }: { ctx: FinCtx; selected?: R
     <ScopeSwitch fin={fin} id="records" />
     <TidyBanner fin={fin} notify={ctx.notify} onManual={() => ctx.open({ k: "tidy" })} />
   </>;
-  const body = <>
-    <MonthStrip months={allMonths} today={today} counts={allMonthCounts} value={curKey} onPick={(k) => { const [y, m] = k.split("-").map(Number); setCursor({ y, m: m - 1 }); }} />
+  const strip = <MonthStrip months={allMonths} today={today} counts={allMonthCounts} value={curKey} onPick={(k) => { const [y, m] = k.split("-").map(Number); setCursor({ y, m: m - 1 }); }} />;
+  const main = <>
     {month.length === 0 && entries.length > 0 ? <div className="dpx-note dpx-info" style={{ marginTop: 8 }} role="status"><Ic n="info" /><div><b>Tidak ada catatan di {monthLabel(cursor.y, cursor.m)}.</b> Ada {entries.length} catatan di bulan lain.<div className="dpx-flex" style={{ marginTop: 8 }}><Btn type="button" className="dpx-btn dpx-sm" style={{ margin: 0 }} onClick={() => setCursor({ y: monthsWith[0].y, m: monthsWith[0].m })}>Lihat {monthLabel(monthsWith[0].y, monthsWith[0].m)}</Btn></div></div></div> : null}
     <div className="dpx-kpi"><div className="dpx-group"><small>Masuk</small><b className="dpx-up">{ctx.visible ? rupiah(t.in) : "•••••"}</b></div><div className="dpx-group"><small>Keluar</small><b>{ctx.visible ? rupiah(t.out) : "•••••"}</b></div></div>
     <label className="dpx-search dpx-mt"><Ic n="search" size="sm" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari catatan, kategori, dompet" aria-label="Cari catatan" /></label>
@@ -258,6 +267,7 @@ export function FinRecords({ ctx, selected, embed }: { ctx: FinCtx; selected?: R
       : list.length === 0 ? <Empty img="restaurant-cafe" title="Tidak ada hasil" text="Coba ubah bulan, kata kunci, atau filter." />
       : days.map((d) => { const items = list.filter((e) => dayLabel(e.at) === d); const spent = items.filter((e) => e.kind === "out").reduce((s, e) => s + e.amount, 0); return <div key={d}><div className="dpx-dayh"><span>{d}</span><span>{spent ? `−${rupiah(spent)}` : ""}</span></div><div className="dpx-group dpx-flush dpx-white">{items.map((e, i) => <EntryRow key={e.id} entry={e} state={state} i={i} fresh={fresh.has(e.id)} onOpen={(id) => ctx.open({ k: "entry", id })} />)}</div></div>; })}</motion.div>
   </>;
+  const body = <>{strip}{main}</>;
   const sheets = <>
   <AnimatePresence>{sheet === "wallet" ? <AccountSheet key="w" state={state} balances={balances} value={acc} includePay allLabel="Semua dompet" title="Filter dompet" onPick={setAcc} onClose={() => setSheet(null)} /> : null}{rfOpen ? <CategoryFilterSheet key="rf" state={state} value={rf} counts={rfCounts} onApply={(c, sb) => setRf((f) => ({ ...f, cat: c, sub: sb }))} onClose={() => setRfOpen(false)} /> : null}{sheet === "filter" ? <CategorySheet key="f" categories={[{ id: "all", name: "Semua", icon: "grid", tone: "slate", income: false }, ...state.categories]} income={false} value={cat} onPick={setCat} onClose={() => setSheet(null)} /> : null}</AnimatePresence>
   </>;
@@ -278,6 +288,7 @@ export function FinRecords({ ctx, selected, embed }: { ctx: FinCtx; selected?: R
     </motion.div>
     {sheets}
   </div>;
+  if (variant === "section") return <><TidyBanner fin={fin} notify={ctx.notify} onManual={() => ctx.open({ k: "tidy" })} />{main}{sheets}{selected}</>;
   return <div className="dpx-page"><Sky><div className="dpx-pad">
     {head}
     {body}
@@ -445,7 +456,7 @@ export function FinWallet({ ctx, only }: { ctx: FinCtx; only?: "kewajiban" }) {
   </div></Sky></div>;
 }
 
-export { FinReport } from "./fin-report";
+export { ReportBody } from "./fin-report";
 
 /* ---------- Pengaturan keuangan ---------- */
 export function FinSettings({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }) {

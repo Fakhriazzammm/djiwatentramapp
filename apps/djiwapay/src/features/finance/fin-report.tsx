@@ -1,25 +1,22 @@
 import { PayeeCard } from "./payees";
 import { TripCard } from "./trips";
-import { ScopeSwitch } from "./scope-switch";
-import { MonthStrip, monthKey, monthRange } from "./day-strip";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Btn, Header, Ic, Sky, spring } from "../shell/dpx-ui";
+import { Btn, Ic, spring } from "../shell/dpx-ui";
 import { CatIcon, catOf } from "./fin-sheets";
 import type { FinCtx } from "./fin-pages";
 import { CAT_COLORS, CashflowChart, DailyBars, Donut, HeatGrid, PaceChart, WealthChart, rpFull } from "./story-charts";
 import { FlowCard } from "./sankey";
 import { useCash } from "../kelola/kelola-pages";
 import { short } from "../kelola/kelola-ui";
-import { daysIn, inMonth, monthlySeries, spendByCategory, toCsv, totals } from "../../lib/finance/calc";
+import { daysIn, inMonth, monthlySeries, spendByCategory, totals } from "../../lib/finance/calc";
 import { cashflowGraph, pace, spendCalendar, spendStats, wealthHistory } from "../../lib/finance/story";
 import { useGold } from "../../lib/finance/assets";
 import { monthLabel } from "../../lib/djiwa-pay-summary";
 import { rupiah } from "../../lib/djiwa-pay-format";
-import type { Entry } from "../../lib/finance/types";
 
-type Tab = "sum" | "cat" | "trend" | "flow";
-const TABS: [Tab, string][] = [["sum", "Ringkasan"], ["cat", "Kategori"], ["trend", "Tren"], ["flow", "Arus uang"]];
+export type ReportTab = "sum" | "cat" | "trend" | "flow";
+const TABS: [ReportTab, string][] = [["sum", "Ringkasan"], ["cat", "Kategori"], ["trend", "Tren"], ["flow", "Arus uang"]];
 const mk = (v: boolean, t: string) => (v ? t : "•••••");
 const chg = (cur: number, was: number) => (was > 0 ? Math.round(((cur - was) / was) * 100) : null);
 const Chg = ({ d, goodWhenDown = true }: { d: number | null; goodWhenDown?: boolean }) => d === null ? <span className="dpx-sub">baru</span> : d === 0 ? <span className="dpx-sub">▬ sama</span> : <span className={(d < 0) === goodWhenDown ? "dpx-up" : "dpx-dn"}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}%</span>;
@@ -27,16 +24,13 @@ function Card({ title, right, children }: { title?: string; right?: React.ReactN
   return <section className="dpx-st-card">{title ? <div className="dpx-st-ch"><h2>{title}</h2>{right}</div> : null}{children}</section>;
 }
 
-/** Laporan: four tabs for one month, all numbers in full and every chart readable on a phone. */
-export function FinReport({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }) {
+/** Isi bagian "Ringkasan" pada halaman Laporan: tab, angka, dan grafik untuk satu bulan.
+ *  Judul, pemilih sumber, pemilih bulan, dan tab bagian dipegang halaman induk (fin-ledger.tsx). */
+export function ReportBody({ ctx, cursor, initialTab }: { ctx: FinCtx; cursor: { y: number; m: number }; initialTab?: ReportTab }) {
   const { fin, visible } = ctx, { state, entries } = fin, today = new Date(), gold = useGold(), cash = useCash(ctx);
-  const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const [per, setPer] = useState<"bulan" | "minggu" | "tiga" | "tahun">("bulan");
-  const [tab, setTab] = useState<Tab>("sum"), [kind, setKind] = useState<"out" | "in">("out"), [range, setRange] = useState<6 | 12>(6);
+  const [tab, setTab] = useState<ReportTab>(initialTab ?? "sum"), [kind, setKind] = useState<"out" | "in">("out"), [range, setRange] = useState<6 | 12>(6);
   const isCurrent = cursor.y === today.getFullYear() && cursor.m === today.getMonth();
-  const monthCounts = useMemo(() => { const m = new Map<string, number>(); for (const e of entries) { const k = monthKey(new Date(e.at)); m.set(k, (m.get(k) ?? 0) + 1); } return m; }, [entries]);
-  const curKey = `${cursor.y}-${String(cursor.m + 1).padStart(2, "0")}`;
-  const months = useMemo(() => monthRange(monthCounts, today, curKey), [monthCounts, curKey]);   // eslint-disable-line react-hooks/exhaustive-deps
   const dim = daysIn(cursor.y, cursor.m), elapsed = isCurrent ? today.getDate() : dim, ref = isCurrent ? today : new Date(cursor.y, cursor.m, dim, 12);
   const month = useMemo(() => fin.rolled.filter((e) => inMonth(e, cursor.y, cursor.m)), [fin.rolled, cursor]);
   const pd = new Date(cursor.y, cursor.m - 1, 1);
@@ -71,15 +65,11 @@ export function FinReport({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }) 
   const series = useMemo(() => monthlySeries(entries, range, new Date(cursor.y, cursor.m, 1)), [entries, cursor, range]);
   const history = useMemo(() => wealthHistory(state, entries, cash, gold?.points ?? null, 12, today).filter((p) => p.year * 12 + p.month <= cursor.y * 12 + cursor.m), [state, entries, cash, gold, cursor]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nameOf = (id: string) => (id === "_rest" ? "Lainnya" : catOf(state, id).name);
-  const exportCsv = () => { const blob = new Blob(["﻿" + toCsv(entries, state.categories, state.accounts)], { type: "text/csv;charset=utf-8" }); const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = `djiwa-pay-catatan-${cursor.y}-${String(cursor.m + 1).padStart(2, "0")}.csv`; a.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); ctx.notify("CSV diunduh"); };
   const rate = t.in > 0 ? Math.round((t.net / t.in) * 100) : null, outChange = chg(t.out, pt.out);
   const compareLabel = isCurrent ? `tanggal 1–${elapsed} bulan lalu` : "bulan sebelumnya";
 
-  return <div className="dpx-page"><Sky><div className="dpx-pad dpx-nobar">
-    <Header title="Laporan" onBack={onBack} right={<Btn type="button" className="dpx-rb" onClick={exportCsv} aria-label="Ekspor CSV"><Ic n="dl" /></Btn>} />
-    <ScopeSwitch fin={fin} id="report" />
+  return <>
     <div className="dpx-rp-tabs" role="tablist">{TABS.map(([k, l]) => <Btn key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</Btn>)}</div>
-    <MonthStrip months={months} today={today} counts={monthCounts} value={curKey} onPick={(k) => { const [y, m] = k.split("-").map(Number); setCursor({ y, m: m - 1 }); }} />
     {month.length === 0 && tab !== "trend" ? <Card><p className="dpx-st-empty">Belum ada catatan di {monthLabel(cursor.y, cursor.m)}. Catat pemasukan atau pengeluaran agar laporan terisi.</p></Card> :
     <AnimatePresence mode="wait" initial={false}><motion.div key={`${tab}${kind}`} className="dpx-rp-body" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
 
@@ -143,5 +133,5 @@ export function FinReport({ ctx, onBack }: { ctx: FinCtx; onBack: () => void }) 
         <Card title="Tujuan uang"><div className="dpx-rp-list">{graph.right.map((n) => <div key={n.id} className="dpx-rp-row"><div><b>{n.id === "_net" ? "Kas bersih" : nameOf(n.id === "_outrest" ? "_rest" : n.id)}</b><span className="dpx-sub">{graph.total > 0 ? `${Math.round((n.amount / graph.total) * 100)}% dari ${graph.income >= graph.total ? "pemasukan" : "total dana"}` : ""}</span></div><b className={n.kind === "net" ? "dpx-up" : ""}>{mk(visible, rpFull(n.amount))}</b></div>)}</div></Card>
       </> : null}
     </motion.div></AnimatePresence>}
-  </div></Sky></div>;
+  </>;
 }
