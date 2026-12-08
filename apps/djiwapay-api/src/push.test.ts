@@ -35,4 +35,12 @@ describe("push routes", () => {
     expect((await a.request("/api/finance/push/subscribe", { method: "POST", body: JSON.stringify({ endpoint: "http://x", keys: {} }) })).status).toBe(400);
     expect((await a.request("/api/finance/push/subscribe", { method: "POST", body: JSON.stringify({ endpoint: "https://push.example/ok-endpoint", keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } }) })).status).toBe(200);
   });
+  test("a browser that logs into another account moves the device, it does not keep feeding the old one", async () => {
+    const sql: { sql: string; params: unknown[] }[] = [];
+    const a = new Hono();
+    registerPushRoutes(a, { db: { query: async (q: string, p: unknown[] = []) => { sql.push({ sql: q, params: p }); return { rows: [] }; } } }, () => "u2", (c, b, s = 200) => c.json(b, s as never), async () => {});
+    await a.request("/api/finance/push/subscribe", { method: "POST", body: JSON.stringify({ endpoint: "https://push.example/one-device", keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } }) });
+    const moved = sql.find((s) => /^delete from finance.push_subscriptions/.test(s.sql) && /user_id <>/.test(s.sql));
+    expect(moved?.params).toEqual(["https://push.example/one-device", "u2"]);
+  });
 });

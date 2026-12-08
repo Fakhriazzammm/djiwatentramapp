@@ -26,7 +26,10 @@ export async function notifyUser(db: Db, userId: string, payload: PushPayload, s
     }));
     await Promise.all(subs.map(async (s) => {
       try { await go({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 3600, urgency: "high", topic: payload.id.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) || undefined }); sent += 1; await db.query("update finance.push_subscriptions set last_ok_at = now() where user_id = $1 and endpoint = $2", [userId, s.endpoint]); }
-      catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.query("delete from finance.push_subscriptions where user_id = $1 and endpoint = $2", [userId, s.endpoint]); }
+      catch (e: any) {
+        if (e?.statusCode === 404 || e?.statusCode === 410) await db.query("delete from finance.push_subscriptions where user_id = $1 and endpoint = $2", [userId, s.endpoint]);
+        else console.warn("push send failed", e?.statusCode ?? "?", String(e?.body ?? e?.message ?? "").slice(0, 160));   // a broken push must be visible in the log, not only in the phone that stays quiet
+      }
     }));
     return sent;
   } catch { return 0; }
@@ -41,6 +44,8 @@ export function registerPushRoutes(app: Hono, d: { db: Db }, uid: (c: any) => st
     const endpoint = typeof b?.endpoint === "string" ? b.endpoint : "", p256dh = b?.keys?.p256dh, auth = b?.keys?.auth;
     if (!/^https:\/\/[^\s]{8,990}$/.test(endpoint) || typeof p256dh !== "string" || typeof auth !== "string" || !b64url.test(p256dh) || !b64url.test(auth)) return json(c, { success: false, error: "BAD_SUBSCRIPTION" }, 400);
     await d.db.query("insert into finance.push_subscriptions(user_id, endpoint, p256dh, auth, user_agent) values($1,$2,$3,$4,$5) on conflict (user_id, endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent", [uid(c), endpoint, p256dh, auth, (c.req.header("user-agent") || "").slice(0, 200)]);
+    // One browser subscription belongs to the account that is logged in now: a device that changes account must not keep feeding the old one.
+    await d.db.query("delete from finance.push_subscriptions where endpoint = $1 and user_id <> $2", [endpoint, uid(c)]);
     return json(c, { success: true });
   });
   app.post("/api/finance/push/unsubscribe", async (c) => {

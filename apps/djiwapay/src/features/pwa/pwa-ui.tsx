@@ -105,8 +105,9 @@ export function PwaHost() {
     if (!st.installed && !isNative()) return;
     let t = 0, off = false;
     void getPushState().then(async (ps) => {
-      if (off || !ps.supported || ps.needsInstall || ps.permission === "denied" || ps.subscribed) return;
-      if (ps.permission === "granted") { await enablePush(); return; }
+      if (off || !ps.supported || ps.needsInstall || ps.permission === "denied") return;
+      if (ps.permission === "granted") { await enablePush(); return; }   // also re-registers a subscription the server lost (mis. setelah ganti akun atau pasang ulang)
+      if (ps.subscribed) return;
       const until = Number(read(PUSH_SNOOZE) || 0); if (until === -1 || until > Date.now()) return;
       t = window.setTimeout(() => setPushAsk(true), 5000);
     });
