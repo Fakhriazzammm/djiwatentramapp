@@ -133,6 +133,6 @@ export async function disablePush(): Promise<void> {
 export async function sendTestPush(): Promise<boolean> { const r = await fetch("/api/finance/push/test", { method: "POST", credentials: "include" }).catch(() => null); return Boolean(r?.ok); }
 
 /* ---- what the person wants to hear about ---- */
-export type PushPrefs = { marketing: boolean; topics: string[]; topicList: Record<string, string> };
-export async function loadPushPrefs(): Promise<PushPrefs | null> { const r = await fetch("/api/finance/push/prefs", { credentials: "include" }).catch(() => null); const j = r?.ok ? await r.json().catch(() => null) : null; return j?.success ? { marketing: j.marketing, topics: j.topics, topicList: j.topicList } : null; }
-export async function savePushPrefs(p: { marketing?: boolean; topics?: string[] }): Promise<boolean> { const r = await postJson("/api/finance/push/prefs", p).catch(() => null); return Boolean(r?.ok); }
+export type PushPrefs = { marketing: boolean; topics: string[]; topicList: Record<string, string>; categoryList: string[]; muted: string[] };
+export async function loadPushPrefs(): Promise<PushPrefs | null> { const r = await fetch("/api/finance/push/prefs", { credentials: "include" }).catch(() => null); const j = r?.ok ? await r.json().catch(() => null) : null; return j?.success ? { marketing: j.marketing, topics: j.topics, topicList: j.topicList, categoryList: j.categories ?? [], muted: j.muted ?? [] } : null; }
+export async function savePushPrefs(p: { marketing?: boolean; topics?: string[]; muted?: string[] }): Promise<boolean> { const r = await postJson("/api/finance/push/prefs", p).catch(() => null); return Boolean(r?.ok); }

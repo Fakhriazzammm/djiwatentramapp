@@ -1,5 +1,6 @@
 /** Gmail direct: fetches only mail from the listed bank / e-wallet senders and runs it through the same pipeline as forwarded mail.
  *  The message is taken raw from Gmail, so its DKIM signature can be verified exactly like mail that arrives by SMTP. */
+import { notifyUser } from "./push.js";
 import { googleReason, type Fetch, type GoogleCfg } from "./google.js";
 import { mailboxIds, openMailbox, seenKey } from "./gmail-accounts.js";
 import { ensureSource, processForUser, type Outcome, type PipelineDeps, type RawMail } from "./mail/pipeline.js";
@@ -33,6 +34,8 @@ export async function pollGmail(d: PollDeps, userId: string, accountId: string |
   const f = d.f ?? fetch, now = (d.now ?? (() => new Date()))();
   const outcomes: Record<string, number> = {};
   const done = async (error: string | null, processed: number, advance: boolean): Promise<PollResult> => {
+    // Sambungan Google yang mati tidak bisa memperbaiki dirinya sendiri: beri tahu orangnya sekali sehari.
+    if (error && /NOT_CONNECTED|GMAIL_401|GMAIL_403|FORBIDDEN/i.test(error)) void notifyUser(d.db, userId, { id: `reauth-${new Date(now).toISOString().slice(0, 10)}`, topic: "sistem", tone: "warn", label: "Integrasi email", title: "Sambungkan ulang email", message: "Akses email berhenti, jadi catatan otomatis tidak jalan. Buka Integrasi untuk menyambungkan lagi.", route: "/akun", at: new Date().toISOString() });
     await d.db.query(`update finance.${accountId ? "gmail_accounts" : "gmail_sync"} set last_error=$2, fetched_count=fetched_count+$3, next_poll_at=now()+($4 * interval '1 millisecond'), last_polled_at=case when $5 then now() else last_polled_at end where user_id=$1 ${accountId ? "and id=$6" : ""}`, [userId, error, processed, error ? POLL_EVERY_MS * 2 : POLL_EVERY_MS, advance, ...(accountId ? [accountId] : [])]);
     return { ok: !error, processed, outcomes, ...(error ? { error } : {}) };
   };

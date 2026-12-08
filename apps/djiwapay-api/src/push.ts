@@ -4,16 +4,31 @@ import { fcmAccount, sendFcm } from "./fcm.js";
 import { DEFAULT_TOPICS, TOPICS, isTopic, renderPush } from "./push-marketing.js";
 
 /** Web Push for the installed app. The payload has the same shape the in-app island banner shows. */
-export type PushPayload = { id: string; tone: "in" | "out" | "move" | "mail" | "warn" | "info"; label: string; title: string; message: string; amount?: number; sign?: "+" | "−" | "⇄"; route?: string; at: string };
+/** Kategori yang boleh dibisukan orangnya; kosong berarti selalu dikirim (mis. transaksi). */
+export const PUSH_TOPICS = ["transaksi", "tagihan", "impor", "sistem"] as const;
+export type PushTopic = (typeof PUSH_TOPICS)[number];
+export type PushPayload = { id: string; topic?: PushTopic; tone: "in" | "out" | "move" | "mail" | "warn" | "info"; label: string; title: string; message: string; amount?: number; sign?: "+" | "−" | "⇄"; route?: string; at: string };
 type Db = { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> };
-type Sender = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, body: string, opts: Record<string, unknown>) => Promise<unknown>;
+export type Sender = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, body: string, opts: Record<string, unknown>) => Promise<unknown>;
 
 export const vapid = () => { const pub = process.env.VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY; return pub && priv ? { pub, priv, subject: process.env.VAPID_SUBJECT || "https://djiwapay.web.id" } : null; };
 
 /** Sends to every device of one person; dead subscriptions (404/410) are removed. Never throws: a failed push must not break recording a payment. */
+/** Satu kabar hanya dikirim sekali: tick berikutnya tidak mengulanginya. Kalau tabelnya belum ada, kirim saja (jangan pernah menelan kabar karena masalah teknis). */
+async function claimOnce(db: Db, userId: string, id: string): Promise<boolean> {
+  try { const r = await db.query("insert into finance.push_dedupe(user_id, id) values($1,$2) on conflict (user_id, id) do nothing returning id", [userId, id]); return (r.rows?.length ?? 0) > 0; }
+  catch { return true; }
+}
+/** Kategori yang sengaja dimatikan orangnya. Pencarian gagal = tidak membisukan apa pun. */
+async function mutedTopic(db: Db, userId: string, topic: string): Promise<boolean> {
+  try { const m = (await db.query("select muted from finance.push_prefs where user_id = $1", [userId])).rows[0]?.muted; return Array.isArray(m) && m.map(String).includes(topic); }
+  catch { return false; }
+}
 export async function notifyUser(db: Db, userId: string, payload: PushPayload, send?: Sender): Promise<number> {
   try {
     const keys = vapid(), fcm = fcmAccount(); if (!keys && !fcm && !send) return 0;
+    if (payload.topic && await mutedTopic(db, userId, payload.topic)) return 0;   // the person switched this category off
+    if (!await claimOnce(db, userId, payload.id)) return 0;                       // the same news twice is one notification
     const all = (await db.query("select endpoint, p256dh, auth, platform from finance.push_subscriptions where user_id = $1", [userId])).rows;
     const subs = all.filter((s) => s.platform !== "android"), droid = fcm ? all.filter((s) => s.platform === "android") : [];
     if (!subs.length && !droid.length) return 0;
@@ -68,14 +83,16 @@ export function registerPushRoutes(app: Hono, d: { db: Db }, uid: (c: any) => st
     if (typeof b?.token === "string") await d.db.query("delete from finance.push_subscriptions where user_id = $1 and endpoint = $2", [uid(c), `fcm:${b.token}`]);
     return json(c, { success: true });
   });
-  const prefs = async (id: string) => { const r = (await d.db.query("select marketing, topics from finance.push_prefs where user_id = $1", [id])).rows[0]; return { marketing: r?.marketing ?? true, topics: (r?.topics ?? DEFAULT_TOPICS) as string[] }; };
-  app.get("/api/finance/push/prefs", async (c) => json(c, { success: true, ...(await prefs(uid(c))), topicList: TOPICS }));
+  const prefs = async (id: string) => { const r = (await d.db.query("select marketing, topics, muted from finance.push_prefs where user_id = $1", [id])).rows[0]; return { marketing: r?.marketing ?? true, topics: (r?.topics ?? DEFAULT_TOPICS) as string[], muted: (r?.muted ?? []) as string[] }; };
+  app.get("/api/finance/push/prefs", async (c) => json(c, { success: true, ...(await prefs(uid(c))), topicList: TOPICS, categories: PUSH_TOPICS }));
   app.post("/api/finance/push/prefs", async (c) => {
-    const b = await c.req.json().catch(() => null) as { marketing?: unknown; topics?: unknown } | null, cur = await prefs(uid(c));
+    const b = await c.req.json().catch(() => null) as { marketing?: unknown; topics?: unknown; muted?: unknown } | null, cur = await prefs(uid(c));
     const marketing = typeof b?.marketing === "boolean" ? b.marketing : cur.marketing;
     const raw = b?.topics, topics = Array.isArray(raw) ? [...new Set(raw.filter(isTopic))] : cur.topics;
-    await d.db.query("insert into finance.push_prefs(user_id, marketing, topics) values($1,$2,$3) on conflict (user_id) do update set marketing = excluded.marketing, topics = excluded.topics, updated_at = now()", [uid(c), marketing, topics]);
-    return json(c, { success: true, marketing, topics });
+    const rawMuted = (b as { muted?: unknown })?.muted;
+    const muted = Array.isArray(rawMuted) ? [...new Set(rawMuted.filter((v): v is PushTopic => typeof v === "string" && (PUSH_TOPICS as readonly string[]).includes(v)))] : cur.muted;
+    await d.db.query("insert into finance.push_prefs(user_id, marketing, topics, muted) values($1,$2,$3,$4) on conflict (user_id) do update set marketing = excluded.marketing, topics = excluded.topics, muted = excluded.muted, updated_at = now()", [uid(c), marketing, topics, muted]);
+    return json(c, { success: true, marketing, topics, muted });
   });
   /** Marketing pushes this person was sent in the last 30 days, one per campaign, for the in-app notifications page. */
   app.get("/api/finance/push/inbox", async (c) => {

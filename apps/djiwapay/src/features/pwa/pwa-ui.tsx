@@ -37,13 +37,17 @@ export function InstallGuide({ onClose, onInstall }: { onClose: () => void; onIn
 }
 
 /** Which marketing notifications the person wants. Transaction notifications are separate and always on. */
+/** Nama kategori push yang dilihat orangnya. */
+const CATEGORY_LABEL: Record<string, string> = { transaksi: "Saldo & transaksi", tagihan: "Pengingat tagihan", impor: "Impor email", sistem: "Integrasi & sistem" };
+
 function TopicPrefs({ notify }: { notify: (t: string) => void }) {
   const [p, setP] = useState<PushPrefs | null>(null);
   useEffect(() => { void loadPushPrefs().then(setP); }, []);
   if (!p) return null;
-  const save = async (next: { marketing?: boolean; topics?: string[] }) => { const merged = { ...p, ...next }; setP(merged); if (!(await savePushPrefs(next))) notify("Pilihan belum tersimpan. Coba lagi."); };
+  const save = async (next: { marketing?: boolean; topics?: string[]; muted?: string[] }) => { const merged = { ...p, ...next }; setP(merged); if (!(await savePushPrefs(next))) notify("Pilihan belum tersimpan. Coba lagi."); };
   const toggle = (k: string) => void save({ topics: p.topics.includes(k) ? p.topics.filter((x) => x !== k) : [...p.topics, k] });
   return <div className="dpx-pw-topics"><Btn type="button" className="dpx-opt" aria-pressed={p.marketing} onClick={() => void save({ marketing: !p.marketing })}><span className="dpx-main"><b>Kabar dan tawaran dari Djiwa Pay</b><span>{p.marketing ? "Aktif. Paling banyak 1 per hari, tidak mengganggu malam hari." : "Mati. Hanya notifikasi transaksi yang masuk."}</span></span><span className="dpx-radio" style={p.marketing ? { borderColor: "var(--blue)", background: "var(--blue)" } : undefined} /></Btn>
+    {p.categoryList.length ? <><div className="dpx-glabel">Yang dikabarkan otomatis</div><div className="dpx-as-chips">{p.categoryList.map((k) => <Btn key={k} type="button" className={`dpx-chip3 ${p.muted.includes(k) ? "" : "dpx-on"}`} aria-pressed={!p.muted.includes(k)} onClick={() => void save({ muted: p.muted.includes(k) ? p.muted.filter((x) => x !== k) : [...p.muted, k] })}>{CATEGORY_LABEL[k] ?? k}</Btn>)}</div><p className="dpx-sub" style={{ margin: "6px 2px 0" }}>Mati artinya kabar itu tidak dikirim ke perangkat ini. Ketuk untuk menyalakan atau mematikannya.</p></> : null}
     {p.marketing ? <div className="dpx-as-chips">{Object.entries(p.topicList).map(([k, l]) => <Btn key={k} type="button" className={`dpx-chip3 ${p.topics.includes(k) ? "dpx-on" : ""}`} aria-pressed={p.topics.includes(k)} onClick={() => toggle(k)}>{l}</Btn>)}</div> : null}</div>;
 }
 

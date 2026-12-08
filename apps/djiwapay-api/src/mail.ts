@@ -12,6 +12,8 @@ import { runStocksDue } from "./stocks/service.js";
 import { runRatesDue } from "./rates/service.js";
 import { notifyBiChange } from "./rates/notify.js";
 import { runImports } from "./gmail-import.js";
+import { runWalletWatch } from "./wallet-watch.js";
+import { runBillReminders } from "./bill-reminders.js";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -27,6 +29,18 @@ startSmtp(
 // Run once after restart as well: deploying a fix must expose old queued reads immediately.
 void auditPending(db).catch((e) => console.error("mail audit", e));
 setInterval(() => void sweep(db).catch((e) => console.error("mail sweep", e)), 6 * 3600_000);
+
+// Saldo Djiwa Pay dan pengingat tagihan: keduanya tanpa Google, jadi jalan walau integrasi dimatikan.
+const authUrl = process.env.AUTH_DATABASE_URL;
+if (authUrl) {
+  const ledgerPool = new Pool({ connectionString: authUrl, max: 2 });
+  let busyW = false;
+  setInterval(async () => { if (busyW) return; busyW = true; try { await runWalletWatch({ ledger: poolTx(ledgerPool), db }); } catch (e) { console.error("wallet watch", e instanceof Error ? e.message : e); } finally { busyW = false; } }, 20_000);
+  console.log("wallet watcher on");
+} else console.log("wallet watcher off: AUTH_DATABASE_URL tidak diset");
+let busyB = false;
+setInterval(async () => { if (busyB) return; busyB = true; try { await runBillReminders({ db }); } catch (e) { console.error("bill reminders", e instanceof Error ? e.message : e); } finally { busyB = false; } }, 60_000);
+console.log("bill reminders on");
 
 // BI-Rate: no Google needed. Cheap when nothing is due (one indexed lookup); fetches Bank Indonesia's page hourly, every 10 minutes around the monthly decision.
 let busyR = false;

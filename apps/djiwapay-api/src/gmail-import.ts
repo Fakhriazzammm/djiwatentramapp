@@ -5,6 +5,7 @@ import { openMailbox } from "./gmail-accounts.js";
 import { RULES_VERSION } from "./mail/extract.js";
 import { ISSUERS } from "./mail/issuers.js";
 import { senderQuery } from "./gmail.js";
+import { notifyUser } from "./push.js";
 import { processForUser, type PipelineDeps, type RawMail } from "./mail/pipeline.js";
 import type { MailCtx } from "./mail/smtp.js";
 import type { Q, Tx } from "./sync.js";
@@ -60,7 +61,12 @@ export async function scanStep(d: ImportDeps, imp: Record<string, any>): Promise
 
   const budget = d.budgetMs ?? TICK_BUDGET_MS;
   while (Date.now() - started < budget) {
-    if (end <= since) { await d.db.query("update finance.gmail_import set status='ready', window_end=$2, page_token=null, error=null, finished_at=now() where id=$1", [imp.id, new Date(since).toISOString()]); return; }
+    if (end <= since) {
+      await d.db.query("update finance.gmail_import set status='ready', window_end=$2, page_token=null, error=null, finished_at=now() where id=$1", [imp.id, new Date(since).toISOString()]);
+      // Hasil pindai menunggu diperiksa orangnya: kabari sekali, walau worker mengulang tick.
+      void notifyUser(d.db, userId, { id: `imp-ready-${imp.id}`, topic: "impor", tone: "mail", label: "Impor email lama", title: "Impor siap ditinjau", message: "Transaksi lama sudah dibaca. Periksa dulu sebelum masuk catatan.", route: "/tinjau", at: new Date().toISOString() });
+      return;
+    }
     const start = Math.max(since, end - windowSize(end, until));
     const from = (imp.issuers as string[] | null)?.length ? `from:(${ISSUERS.filter((i) => (imp.issuers as string[]).includes(i.id)).flatMap((i) => i.domains).join(" OR ")})` : senderQuery();
     const q = `${from} after:${Math.floor(start / 1000)} before:${Math.floor(end / 1000)}`;
@@ -238,6 +244,8 @@ async function commitTx(db: Tx, userId: string, importId: string, exclude: strin
     await q.query("delete from finance.inbound_messages where user_id=$1 and import_id=$2 and status='ignored'", [userId, importId]);
     await q.query("delete from finance.gmail_import_seen where import_id=$1", [importId]);
     await q.query("update finance.gmail_import set status='done', committed=$2, moved_to_review=$3, finished_at=now() where id=$1", [importId, committed, moved.rows.length]);
+    // Impor yang baru disetujui: satu kabar ringkas berisi hasilnya.
+    void notifyUser(q, userId, { id: `imp-done-${importId}`, topic: "impor", tone: "info", label: "Impor email lama", title: `Impor selesai: ${committed} catatan`, message: moved.rows.length ? `${moved.rows.length} catatan perlu kamu tinjau.` : "Semua catatan sudah masuk.", route: "/riwayat", at: new Date().toISOString() });
     await bump(q, userId);
     return { committed, movedToReview: moved.rows.length, transfers };
   });
