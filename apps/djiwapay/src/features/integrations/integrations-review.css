@@ -79,8 +79,7 @@
 .dpx-rv-next{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:16px}
 
 /* Beranda: mail that was recorded on its own */
-.dpx .dpx-autochip{background:var(--ok-soft);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ok) 30%,transparent)}
-.dpx .dpx-autochip .dpx-rc-dot{background:var(--ok)}
+.dpx .dpx-autochip .dpx-rc-dot{background:var(--ok-soft);color:var(--ok)}
 /* grouped by shop */
 .dpx-rv-view{margin:12px 0 4px}
 .dpx-rv-shops{margin-top:10px}
