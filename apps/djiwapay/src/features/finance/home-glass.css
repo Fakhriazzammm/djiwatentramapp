@@ -68,3 +68,11 @@
 .dpx-gh-menu .alt{color:#5b574f;border-top:1px solid rgba(27,26,23,.08);border-radius:0 0 14px 14px;margin-top:2px}
 .dpx-gh-card{background:rgba(255,255,255,.8)}
 .dpx-gh-scope .dpx-ic:last-child{transform:rotate(90deg);width:16px;height:16px}
+.dpx-gh-menu{min-width:230px;max-width:300px}
+.dpx-gh-menu .lbl{padding:8px 12px 2px;font:800 10.5px var(--font);letter-spacing:.5px;text-transform:uppercase;color:#7a756b;border-top:1px solid rgba(27,26,23,.08);margin-top:4px}
+.dpx-gh-menu .em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dpx-gh-scope .bx{font:700 11px var(--font);font-style:normal;color:#5b574f;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* kartu di bawah gambar, tidak menutupi latar */
+.dpx .dpx-gh-page .dpx-scene{height:372px}
+.dpx-gh{height:548px}
+.dpx-gh-mascot{top:262px}

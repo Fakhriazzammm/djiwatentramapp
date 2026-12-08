@@ -131,7 +131,7 @@ export async function processMail(d: PipelineDeps, mail: RawMail): Promise<Outco
 }
 
 /** The same pipeline for mail that already belongs to a known user (forwarded, or fetched from their Gmail). */
-export type ProcessOpts = { stage?: { importId: string }; /** Read from an Android notification, not an e-mail: short text, no account digits, and many that are not payments at all. */ notif?: boolean };
+export type ProcessOpts = { stage?: { importId: string }; /** Extra Gmail inbox this mail was read from (null/absent = the main Google account or another source). */ mailboxId?: string | null; /** Read from an Android notification, not an e-mail: short text, no account digits, and many that are not payments at all. */ notif?: boolean };
 export async function processForUser(d: PipelineDeps, userId: string, trustedCount: number, mail: RawMail, opts: ProcessOpts = {}): Promise<Outcome> {
   const now = (d.now ?? (() => new Date()))();
   const stage = opts.stage;
@@ -183,7 +183,7 @@ export async function processForUser(d: PipelineDeps, userId: string, trustedCou
     if (today >= GENERIC_DAILY_LIMIT) return skip("limit", issuer.id);
   }
 
-  const claimed = await d.db.query("insert into finance.inbound_messages(user_id,message_id,sender_domain,channel,status,import_id) values($1,$2,$3,$4,'review',$5) on conflict(user_id,message_id) do nothing returning id", [userId, messageId, fromDomain, issuer.id, stage?.importId ?? null]);
+  const claimed = await d.db.query("insert into finance.inbound_messages(user_id,message_id,sender_domain,channel,status,import_id,mailbox_id) values($1,$2,$3,$4,'review',$5,coalesce($6::uuid,(select account_id from finance.gmail_import where id::text=$5::text))) on conflict(user_id,message_id) do nothing returning id", [userId, messageId, fromDomain, issuer.id, stage?.importId ?? null, opts.mailboxId ?? null]);
   if (!claimed.rows[0]) return { status: "duplicate", reason: "same-message", userId };
   const inboundId = claimed.rows[0].id as string;
 

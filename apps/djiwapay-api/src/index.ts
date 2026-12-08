@@ -231,6 +231,11 @@ export function createApp(d: Deps) {
   });
   /* ---------- Google ---------- */
   app.get("/api/finance/google/status", async (c) => json(c, { success: true, ...(await googleStatus(d.db, google, uid(c))), mailboxes: await listExtra(d.db, uid(c)) }));
+  /** inbound message id -> extra Gmail inbox it was read from; entries from any other mail are the main account's. */
+  app.get("/api/finance/mailbox-map", async (c) => {
+    const r = await d.db.query("select id::text as id, mailbox_id::text as mb from finance.inbound_messages where user_id=$1 and mailbox_id is not null", [uid(c)]);
+    return json(c, { success: true, map: Object.fromEntries(r.rows.map((x) => [x.id, x.mb])) });
+  });
   /* More Gmail inboxes, read-only, each with its own Google grant. */
   app.post("/api/finance/google/gmail/accounts/connect", async (c) => {
     if (!google) return json(c, { success: false, error: "NOT_CONFIGURED" }, 503);

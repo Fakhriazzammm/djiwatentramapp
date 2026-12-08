@@ -5,9 +5,13 @@ import { load, reduce, save, storageKey, type Action } from "./store";
 import { diffState, emptySnapshot, fetchServerState, loadSnapshot, mergeStates, pushDiff, rebaseLoanChanges, saveSnapshot, snapshotOf, type Snapshot } from "./sync";
 import type { Entry, FinanceState } from "./types";
 import type { WalletTransaction } from "../wallet-adapter";
+import { getMailboxMap } from "./integrations";
 
 const scopeKey = (profileId: string) => `djiwa-fin-scope:${profileId}`;
 const loadScope = (profileId: string): Scope => { try { const v = window.localStorage.getItem(scopeKey(profileId)); return v === "personal" || v === "business" ? v : "all"; } catch { return "all"; } };
+
+const mailboxKey = (profileId: string) => `djiwa-fin-mailbox:${profileId}`;
+const loadMailbox = (profileId: string): string => { try { return window.localStorage.getItem(mailboxKey(profileId)) || "all"; } catch { return "all"; } };
 
 export type SyncStatus = "starting" | "syncing" | "ok" | "offline" | "loan-conflict";
 
@@ -17,6 +21,8 @@ export function useFinance(profileId: string, transactions: WalletTransaction[])
   const [sync, setSync] = useState<{ status: SyncStatus; at?: number }>({ status: "starting" });
   const [loanConflict, setLoanConflict] = useState(false);
   const [scopePick, setScopePick] = useState<Scope>(() => loadScope(profileId));
+  const [mailbox, setMailboxPick] = useState<string>(() => loadMailbox(profileId));
+  const [mailboxMap, setMailboxMap] = useState<Record<string, string>>({});
   const first = useRef(true);
   const stateRef = useRef(state); stateRef.current = state;
   const snap = useRef<Snapshot | null>(loadSnapshot(profileId));
@@ -84,15 +90,19 @@ export function useFinance(profileId: string, transactions: WalletTransaction[])
     return () => { document.removeEventListener("visibilitychange", onVisible); window.clearInterval(poll); clearTimeout(timer.current); }; }, [pull]);
   useEffect(() => { if (!ready.current) return; clearTimeout(timer.current); timer.current = setTimeout(push, 1500); return () => clearTimeout(timer.current); }, [state, push]);
 
+  useEffect(() => { if (mailbox === "all") return; let live = true; void getMailboxMap().then((r) => { if (live) setMailboxMap(r.map); }).catch(() => undefined); return () => { live = false; }; }, [mailbox, state.entries.length]);
+  const setMailbox = useCallback((next: string) => { setMailboxPick(next); try { window.localStorage.setItem(mailboxKey(profileId), next); } catch { /* optional */ } }, [profileId]);
   const dispatch = useCallback((action: Action) => setState((current) => reduce(current, action)), []);
   const scope = effectiveScope(scopePick, state.accounts);
   const setScope = useCallback((next: Scope) => { setScopePick(next); try { window.localStorage.setItem(scopeKey(profileId), next); } catch { /* optional */ } }, [profileId]);
   const allRecords: Entry[] = useMemo(() => allEntries(state, transactions), [state, transactions]);
   // Pages compute from `state` and `entries`, which are the slice for the chosen scope; `raw` and `allRecords` are everything.
-  const view = useMemo(() => scopedState(state, scope), [state, scope]);
-  const entries: Entry[] = useMemo(() => entriesInScope(allRecords, state.accounts, scope), [allRecords, state.accounts, scope]);
+  // "Sumber email": only records read from one Gmail inbox ("main" = the main Google account, anything else = an extra inbox).
+  const fromMailbox = useCallback((e: Entry) => e.source === "email" && Boolean(e.inboundId) && (mailbox === "main" ? !mailboxMap[e.inboundId!] : mailboxMap[e.inboundId!] === mailbox), [mailbox, mailboxMap]);
+  const view = useMemo(() => { const v = scopedState(state, scope); return mailbox === "all" ? v : { ...v, entries: v.entries.filter(fromMailbox) }; }, [state, scope, mailbox, fromMailbox]);
+  const entries: Entry[] = useMemo(() => { const e = entriesInScope(allRecords, state.accounts, scope); return mailbox === "all" ? e : e.filter(fromMailbox); }, [allRecords, state.accounts, scope, mailbox, fromMailbox]);
   const rolled: Entry[] = useMemo(() => rollUp(entries, state.categories), [entries, state.categories]);
   const business = useMemo(() => hasBusiness(state.accounts), [state.accounts]);
-  return { profileId, state: view, raw: state, dispatch, entries, rolled, allRecords, scope, setScope, hasBusiness: business, sync, loanConflict, retrySync: pull };
+  return { profileId, state: view, raw: state, dispatch, entries, rolled, allRecords, scope, setScope, mailbox, setMailbox, hasBusiness: business, sync, loanConflict, retrySync: pull };
 }
 export type Finance = ReturnType<typeof useFinance>;

@@ -14,7 +14,7 @@ import { fmtMoney } from "../../lib/finance/currency";
 import { checkWalletMail } from "../../lib/finance/integrations";
 import { useFxToday } from "../../lib/finance/receipt";
 
-type Skin = { from: string; to: string; accent: string; tint?: string };
+export type Skin = { from: string; to: string; accent: string; tint?: string };
 /** Card colours by brand name first, then by account type. Every skin is dark enough for white text. */
 const BRANDS: [RegExp, Skin][] = [
   [/djiwa pay/i, { from: "#e8833a", to: "#b83f17", accent: "#ffe2c4" }], [/mandiri/i, { from: "#12356b", to: "#0a1f45", accent: "#f5c542" }], [/bca/i, { from: "#2368c8", to: "#0c3a85", accent: "#bcd7ff" }],
@@ -23,7 +23,7 @@ const BRANDS: [RegExp, Skin][] = [
   [/jago/i, { from: "#f5a623", to: "#b87408", accent: "#fff0cf" }], [/bri\b/i, { from: "#1d5fb4", to: "#0b3567", accent: "#ffd35a" }], [/bni/i, { from: "#e56b1f", to: "#9a3d08", accent: "#ffe1c8" }], [/tunai|cash/i, { from: "#35523a", to: "#17261a", accent: "#d6ecd3" }],
 ];
 const BY_TYPE: Record<string, Skin> = { bank: { from: "#3d4f6b", to: "#1c2638", accent: "#d6e2f7" }, ewallet: { from: "#16899a", to: "#0b4f5c", accent: "#c8f3fa" }, card: { from: "#b03a64", to: "#6b1c3b", accent: "#ffd3e3" }, cash: { from: "#35523a", to: "#17261a", accent: "#d6ecd3" }, other: { from: "#5a5148", to: "#2b2620", accent: "#eadfd0" } };
-const skinOf = (name: string, type: string): Skin => BRANDS.find(([re]) => re.test(name))?.[1] ?? BY_TYPE[type] ?? BY_TYPE.other;
+export const skinOf = (name: string, type: string): Skin => BRANDS.find(([re]) => re.test(name))?.[1] ?? BY_TYPE[type] ?? BY_TYPE.other;
 const iconOf = (type: string): IconName => (type === "bank" ? "bank" : type === "card" ? "card" : "wallet");
 
 type Card = { id: string; name: string; type: string; balance: number; skin: Skin; pay: boolean; account?: Account; needsOpening: boolean };

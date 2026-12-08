@@ -372,6 +372,7 @@ export function AccountEditSheet({ fin, account, onClose, notify, find }: { fin:
   const [negative, setNegative] = useState((account?.opening ?? 0) < 0 || type === "card");
   const [scope, setScope] = useState<AccountScope>(account ? accountScope(account) : fin.scope === "business" ? "business" : "personal");
   const [currency, setCurrency] = useState(account?.currency ?? "IDR");
+  const [network, setNetwork] = useState<"" | "visa" | "mastercard">(account?.network ?? "");
   const ok = name.trim().length > 0;
   return <Sheet title={account ? "Ubah dompet" : "Dompet baru"} onClose={onClose}>
     {find ? <button type="button" className="dpx-df-find" onClick={find.onOpen}><span className="dpx-df-find-ic"><Ic n="search" size="sm" /></span><span><b>Cari dompet dari email</b><small>{find.count ? `${find.count} bank atau e-wallet ditemukan, siap disimpan` : "Temukan bank dan e-wallet dari email pembayaranmu"}</small></span>{find.count ? <i>{find.count}</i> : <Ic n="chev" size="sm" />}</button> : null}
@@ -380,10 +381,12 @@ export function AccountEditSheet({ fin, account, onClose, notify, find }: { fin:
     <div className="dpx-glabel" style={{ marginTop: 14 }}>Untuk apa dompet ini?</div>
     <Seg id="acc-scope" label="Jenis dompet" fit value={scope} onChange={setScope} options={[["personal", "Pribadi"], ["business", "Bisnis"]] as const} />
     <p className="dpx-sub" style={{ margin: "6px 4px 0" }}>{scope === "business" ? "Pemasukan dan pengeluaran dompet ini masuk hitungan bisnis, terpisah dari pribadi." : "Dihitung bersama keuangan pribadi."}</p>
+    {type === "card" || type === "bank" ? <><div className="dpx-glabel" style={{ marginTop: 14 }}>Jaringan kartu</div>
+      <Seg id="acc-net" label="Jaringan kartu" fit value={network} onChange={setNetwork} options={[["", "Tanpa"], ["visa", "Visa"], ["mastercard", "Mastercard"]] as const} /></> : null}
     <label className="dpx-field"><span>Mata uang dompet</span><div className="dpx-input"><select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Mata uang dompet">{CURRENCY_CODES.map((c) => <option key={c} value={c}>{infoOf(c).flag} {c} · {infoOf(c).name}</option>)}</select></div></label>
     {currency !== "IDR" ? <p className="dpx-sub" style={{ margin: "6px 4px 0" }}>Struk berbahasa {infoOf(currency).country} otomatis memilih dompet ini. Saldo dan laporan tetap dalam rupiah; saldo awal diisi dalam rupiah.</p> : null}
     <label className="dpx-field"><span>{type === "card" ? "Tagihan saat ini" : "Saldo awal"}</span><MoneyInput value={opening} onChange={setOpening} label="Saldo awal" /></label>
-    <Btn type="button" className={`dpx-btn ${ok ? "" : "dpx-off"}`} disabled={!ok} onClick={() => { fin.dispatch({ type: "account/upsert", account: { id: account?.id ?? uid(), name: name.trim(), type, opening: (negative ? -1 : 1) * Number(opening || 0), scope, ...(currency !== "IDR" ? { currency } : {}) } }); onClose(); notify(scope === "business" ? "Dompet bisnis disimpan" : "Dompet disimpan"); }}>Simpan dompet</Btn>
+    <Btn type="button" className={`dpx-btn ${ok ? "" : "dpx-off"}`} disabled={!ok} onClick={() => { fin.dispatch({ type: "account/upsert", account: { id: account?.id ?? uid(), name: name.trim(), type, opening: (negative ? -1 : 1) * Number(opening || 0), scope, ...(network && (type === "card" || type === "bank") ? { network } : {}), ...(currency !== "IDR" ? { currency } : {}) } }); onClose(); notify(scope === "business" ? "Dompet bisnis disimpan" : "Dompet disimpan"); }}>Simpan dompet</Btn>
     {account && account.id !== "tunai" ? <Btn type="button" className="dpx-btn dpx-soft" onClick={() => { fin.dispatch({ type: "account/archive", id: account.id }); onClose(); notify("Dompet diarsipkan"); }}>Arsipkan dompet</Btn> : null}
   </Sheet>;
 }

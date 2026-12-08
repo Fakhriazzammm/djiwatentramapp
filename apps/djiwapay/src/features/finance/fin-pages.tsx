@@ -160,7 +160,6 @@ export function FinHome({ ctx }: { ctx: FinCtx }) {
         "Tulis “kopi 25rb” di kolom catat, aku bantu rapikan.",
       ]} /></div>
     </GlassHero>
-    <ScopeSwitch fin={fin} id="home" always />
     <GlassHomeBody onNews={() => setNewsOpen(true)} onAll={() => setAllOpen(true)} ctx={ctx} now={now} review={inbound.data?.review ?? 0} recent={recent} budget={topBudget} />
     <ReviewChip count={inbound.data?.review ?? 0} onOpen={() => nav.go("/tinjau")} />
     <AutoChip count={inbound.data?.autoRecent ?? 0} onOpen={() => nav.go("/riwayat?baru=1")} />

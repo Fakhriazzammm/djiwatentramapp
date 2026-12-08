@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { AnimatedNumber, Avatar, Btn, Ic, Wiggle, payAsset, spring, type DayPart, type IconName } from "../shell/dpx-ui";
 import type { Nav } from "../shell/dpx-pages";
@@ -8,6 +8,7 @@ import { catOf } from "./fin-sheets";
 import type { FinCtx } from "./fin-pages";
 import type { Entry } from "../../lib/finance/types";
 import { SCOPES } from "../../lib/finance/scope";
+import { getGoogle, importSources } from "../../lib/finance/integrations";
 import "./home-glass.css";
 
 export const SCENE_ORDER: DayPart[] = ["pagi", "siang", "sore", "malam"];
@@ -22,14 +23,21 @@ export function GlassHero({ ctx, now, scene, wealth, since, tin, tout, streak, c
   const scopeName = SCOPES.find((s) => s[0] === fin.scope)?.[1] ?? "Semua";
   const rest = tin - tout;
   const [menu, setMenu] = useState(false);
+  const [boxes, setBoxes] = useState<{ id: string; email: string }[]>([]);
+  useEffect(() => { if (!menu) return; let live = true; void getGoogle().then((g) => { if (live) setBoxes(importSources(g).map((x) => ({ id: x.id ?? "main", email: x.email }))); }).catch(() => undefined); return () => { live = false; }; }, [menu]);
   const pick = (id: string) => { setMenu(false); fin.setScope(id as typeof fin.scope); };
+  const pickBox = (id: string) => { setMenu(false); fin.setMailbox(id); };
+  const boxLabel = fin.mailbox === "all" ? null : (boxes.find((b) => b.id === fin.mailbox)?.email ?? (fin.mailbox === "main" ? "Akun utama" : "Email")).split("@")[0];
   return <div className="dpx-gh">
     <div className="dpx-gh-top">
       <div className="dpx-gh-sw">
-        <Btn type="button" className="dpx-dk dpx-gh-scope" onClick={() => setMenu((o) => !o)} aria-haspopup="menu" aria-expanded={menu} aria-label="Ganti sumber"><span className="dpx-gh-av"><Avatar url={profile.photo_url} initial={(profile.name || profile.email || "?")[0]?.toUpperCase() ?? ""} /></span>{scopeName}<Ic n="chev" size="sm" /></Btn>
+        <Btn type="button" className="dpx-dk dpx-gh-scope" onClick={() => setMenu((o) => !o)} aria-haspopup="menu" aria-expanded={menu} aria-label="Ganti sumber"><span className="dpx-gh-av"><Avatar url={profile.photo_url} initial={(profile.name || profile.email || "?")[0]?.toUpperCase() ?? ""} /></span>{scopeName}{boxLabel ? <em className="bx">{boxLabel}</em> : null}<Ic n="chev" size="sm" /></Btn>
         {menu ? <><div className="dpx-gh-bk" onClick={() => setMenu(false)} />
           <div className="dpx-gh-menu" role="menu">
             {SCOPES.map((o) => <Btn key={o[0]} type="button" role="menuitemradio" aria-checked={fin.scope === o[0]} className={fin.scope === o[0] ? "on" : ""} onClick={() => pick(o[0])}>{o[1]}{fin.scope === o[0] ? <Ic n="check" size="sm" /> : null}</Btn>)}
+            {boxes.length ? <><div className="lbl">Sumber email</div>
+              <Btn type="button" role="menuitemradio" aria-checked={fin.mailbox === "all"} className={fin.mailbox === "all" ? "on" : ""} onClick={() => pickBox("all")}>Semua email{fin.mailbox === "all" ? <Ic n="check" size="sm" /> : null}</Btn>
+              {boxes.map((b) => <Btn key={b.id} type="button" role="menuitemradio" aria-checked={fin.mailbox === b.id} className={fin.mailbox === b.id ? "on" : ""} onClick={() => pickBox(b.id)}><span className="em">{b.email}</span>{fin.mailbox === b.id ? <Ic n="check" size="sm" /> : null}</Btn>)}</> : null}
             <Btn type="button" role="menuitem" className="alt" onClick={() => { setMenu(false); nav.go("/akun"); }}>Akun saya</Btn>
           </div></> : null}
       </div>

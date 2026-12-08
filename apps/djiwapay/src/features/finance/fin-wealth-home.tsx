@@ -5,6 +5,7 @@ import { useCash } from "../kelola/kelola-pages";
 import { assetValue, gainOf, useGold } from "../../lib/finance/assets";
 import { ASSET_KINDS, netWorth } from "../../lib/finance/kelola";
 import { rupiah } from "../../lib/djiwa-pay-format";
+import { WalletCardList } from "./wallet-cards";
 import "./fin-goals.css";
 import "./fin-wealth-home.css";
 
@@ -38,7 +39,7 @@ export function WealthHome({ ctx }: { ctx: FinCtx }) {
     <div className="dpx-dt-chips" role="tablist">{chips.map(([k, l]) => <Btn key={k} type="button" role="tab" aria-selected={chip === k} className={chip === k ? "on" : ""} onClick={() => setChip(k)}>{l}</Btn>)}</div>
     {chip !== "asset" ? <>
       <div className="dpx-gl-sec"><h2>Dompet</h2><span>{shown.length} dompet</span></div>
-      {shown.length ? <div className="dpx-gl-card dpx-wh-list">{shown.map((a) => { const [bg, fg] = TYPE_TONE[a.type] ?? TYPE_TONE.other, bal = balances[a.id] ?? 0; return <Btn key={a.id} type="button" onClick={() => ctx.open({ k: "wallet-view", id: a.id })}><span className="bub" style={{ background: bg, color: fg }}><Ic n={TYPE_ICON[a.type] ?? "wallet"} /></span><span className="m"><b>{a.name}</b><small>{TYPE_LABEL[a.type] ?? "Lainnya"}</small></span><strong className={bal < 0 ? "neg" : ""}>{m(`${bal < 0 ? "−" : ""}${rupiah(Math.abs(bal))}`)}</strong></Btn>; })}</div> : <div className="dpx-gl-card dpx-gl-empty"><b>Belum ada dompet di kategori ini</b></div>}
+      {shown.length ? <WalletCardList accounts={shown} balances={balances} visible={visible} onOpen={(id) => ctx.open({ k: "wallet-view", id })} /> : <div className="dpx-gl-card dpx-gl-empty"><b>Belum ada dompet di kategori ini</b></div>}
       <Btn type="button" className="dpx-wh-add" onClick={() => ctx.open({ k: "account" })}>{plus}Tambah dompet atau rekening</Btn>
     </> : null}
     {chip === "all" || chip === "asset" ? <>

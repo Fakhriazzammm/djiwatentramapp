@@ -68,7 +68,7 @@ export async function pollGmail(d: PollDeps, userId: string, accountId: string |
     if (!raw) continue;
     try {
       const mail = await d.toMail(Buffer.from(raw, "base64url"), { ip: "", helo: "", sender: "", host: "gmail", recipients: [String(conn.email ?? "")], trustGoogleVerdict: true });
-      const out: Outcome = await processForUser(d.pipeline, userId, trusted, mail);
+      const out: Outcome = await processForUser(d.pipeline, userId, trusted, mail, { mailboxId: accountId });
       outcomes[out.status] = (outcomes[out.status] ?? 0) + 1;
       processed++;
     } catch (e) { return done(`PARSE_${(e instanceof Error ? e.message : "error").slice(0, 60)}`, processed, false); }

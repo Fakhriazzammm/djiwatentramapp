@@ -51,6 +51,8 @@ export const rejectItem = (id: string) => call<object>(`/inbound/${encodeURIComp
 export type Origin = { id: string; channel: string; senderDomain: string; status: string; issuer: string; subject: string; receivedAt: string; details?: PaymentDetails };
 export const getOrigin = (id: string) => call<{ origin: Origin }>(`/inbound/${encodeURIComponent(id)}/origin`);
 
+/** Entries read from an extra Gmail inbox: inbound message id -> inbox id. Anything else from mail is the main account. */
+export const getMailboxMap = () => call<{ map: Record<string, string> }>("/mailbox-map");
 export const getGoogle = () => call<GoogleStatus & { success: true }>("/google/status");
 /** After Google's consent the browser lands on /integrasi; this remembers where the person was really headed. */
 const AFTER_GOOGLE = "dpx-after-google";
