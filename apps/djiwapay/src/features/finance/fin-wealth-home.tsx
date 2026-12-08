@@ -29,7 +29,7 @@ export function WealthHome({ ctx }: { ctx: FinCtx }) {
   const total = Math.max(1, assetsAll + liab), aPct = Math.max(2, Math.round((assetsAll / total) * 100));
   const chips: [Chip, string][] = [["all", "Semua"], ["bank", "Bank"], ["ewallet", "E-wallet"], ["card", "Kartu"], ["asset", "Aset"]];
   return <div className="dpx-page"><Sky><div className="dpx-pad dpx-gl-pg">
-    <div className="dpx-gl-hd" style={{ justifyContent: "space-between" }}><h1 style={{ textAlign: "left", fontSize: 24 }}>Kekayaan</h1><Btn type="button" className="dpx-rb" onClick={() => ctx.open({ k: "account" })} aria-label="Tambah dompet atau aset">{plus}</Btn></div>
+    <div className="dpx-gl-hd" style={{ justifyContent: "space-between" }}><h1 style={{ textAlign: "left", fontSize: 22 }}>Kekayaan</h1><Btn type="button" className="dpx-rb" onClick={() => ctx.open({ k: "account" })} aria-label="Tambah dompet atau aset">{plus}</Btn></div>
     <div className="dpx-gl-card dpx-wh-net">
       <small>Kekayaan bersih</small>
       <b className={nw.total < 0 ? "neg" : ""}>{m(`${nw.total < 0 ? "−" : ""}${rupiah(Math.abs(nw.total))}`)}</b>

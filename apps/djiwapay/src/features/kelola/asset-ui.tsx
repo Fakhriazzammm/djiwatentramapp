@@ -37,7 +37,7 @@ export function Sticker({ asset, id, size = 64 }: { asset?: Pick<Asset, "kind" |
 
 export function GainText({ pct, gain, plain = false }: { pct: number; gain?: number; plain?: boolean }) {
   const up = pct >= 0;
-  return <span className={up ? "dpx-up" : "dpx-dn"} style={plain ? undefined : { fontWeight: 700 }}>{up ? "▲" : "▼"} {gain !== undefined ? `${up ? "+" : "−"}Rp ${Math.abs(Math.round(gain)).toLocaleString("id-ID")} ` : ""}({up ? "+" : "−"}{Math.abs(pct).toFixed(1).replace(".", ",")}%)</span>;
+  return <span className={up ? "dpx-up" : "dpx-dn"} style={plain ? undefined : { fontWeight: 600 }}>{up ? "▲" : "▼"} {gain !== undefined ? `${up ? "+" : "−"}Rp ${Math.abs(Math.round(gain)).toLocaleString("id-ID")} ` : ""}({up ? "+" : "−"}{Math.abs(pct).toFixed(1).replace(".", ",")}%)</span>;
 }
 
 export function PriceNote({ gold }: { gold: GoldData | null }) {

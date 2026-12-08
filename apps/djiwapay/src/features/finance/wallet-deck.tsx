@@ -263,7 +263,7 @@ export function WalletAdjustSheet({ ctx, id, onClose }: { ctx: FinCtx; id: strin
   };
   return <Sheet title="Sesuaikan saldo" onClose={onClose}>
     <p className="dpx-sub" style={{ margin: "0 4px 10px" }}>Samakan saldo {account.name} di aplikasi dengan saldo sebenarnya di bank atau dompetnya.</p>
-    <div className="dpx-group dpx-white" style={{ padding: "12px 16px" }}><div className="dpx-sub">Saldo di aplikasi sekarang</div><div style={{ font: "800 24px var(--font)", letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums" }}>{mask(money(current))}</div></div>
+    <div className="dpx-group dpx-white" style={{ padding: "12px 16px" }}><div className="dpx-sub">Saldo di aplikasi sekarang</div><div style={{ font: "600 24px var(--font)", letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums" }}>{mask(money(current))}</div></div>
     <label className="dpx-field"><span>Saldo sebenarnya</span><MoneyInput value={digits} onChange={setDigits} label="Saldo sebenarnya" placeholder="0" big /></label>
     <label className="dpx-check" style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 4px 0", fontSize: 13, color: "var(--mute)" }}><input type="checkbox" checked={minus} onChange={(e) => setMinus(e.target.checked)} /> Saldo minus (misalnya tagihan kartu)</label>
     <AnimatePresence initial={false}>{typed ? <motion.div key="plan" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring} style={{ overflow: "hidden" }}>

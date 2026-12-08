@@ -7,9 +7,9 @@
 .ppob-postpaid-active{min-height:100dvh;max-width:none!important;margin:0!important;padding:32px 20px 48px!important;background:#f5f7fb!important}
 .ppob-postpaid-active>.postpaid-checkout-card{display:grid;gap:20px;width:min(100%,540px);margin:0 auto!important;padding:28px!important;border:1px solid #f3eee5;border-radius:24px;background:#fff;box-shadow:0 16px 40px rgba(53,43,34,.08)}
 .postpaid-checkout-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.postpaid-back{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 10px 0 0;border:0;background:transparent;color:#d14b1a;font-family:inherit;font-size:13px;font-weight:700;line-height:1.2;cursor:pointer}
+.postpaid-back{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 10px 0 0;border:0;background:transparent;color:#d14b1a;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer}
 .postpaid-back:focus-visible,.postpaid-actions button:focus-visible,.postpaid-load-error button:focus-visible{outline:3px solid rgba(209,75,26,.24);outline-offset:2px}
-.postpaid-step-label{color:#918679;font-size:10px;font-weight:800;letter-spacing:.13em;text-align:right}
+.postpaid-step-label{color:#918679;font-size:10px;font-weight:600;letter-spacing:.13em;text-align:right}
 .postpaid-checkout-heading{padding-bottom:18px;border-bottom:1px solid #f6f2ec}
 .postpaid-checkout-heading h1{margin:0;color:#2c231c;font-size:24px;line-height:1.2;letter-spacing:-.03em}
 .postpaid-checkout-heading p{max-width:430px;margin:8px 0 0;color:#83786c;font-size:14px;line-height:1.55}
@@ -23,17 +23,17 @@
 .postpaid-load-error>div{display:grid;gap:4px;min-width:0}
 .postpaid-load-error strong{font-size:13px}
 .postpaid-load-error span{color:#805252;font-size:12px;line-height:1.4}
-.postpaid-load-error button{flex:none;min-height:38px;padding:8px 11px;border:1px solid #e5baba;border-radius:10px;background:#fff;color:#8b3434;font-family:inherit;font-size:11px;font-weight:800;line-height:1.2;cursor:pointer}
+.postpaid-load-error button{flex:none;min-height:38px;padding:8px 11px;border:1px solid #e5baba;border-radius:10px;background:#fff;color:#8b3434;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}
 .postpaid-loading,.postpaid-empty{display:flex;align-items:center;gap:10px;min-height:52px;padding:12px 14px;border:1px solid #f3eee5;border-radius:12px;background:#f8fafc;color:#71675c;font-size:12px}
 .postpaid-loading-mark{width:16px;height:16px;border:2px solid #f1e9da;border-top-color:#d14b1a;border-radius:50%;animation:spin 1s linear infinite}
 .postpaid-actions{display:flex;gap:10px;margin-top:2px}
-.postpaid-actions .primary-action,.postpaid-secondary-action{flex:1;min-height:50px;border-radius:12px;font-family:inherit;font-size:13px;font-weight:800;line-height:1.2}
+.postpaid-actions .primary-action,.postpaid-secondary-action{flex:1;min-height:50px;border-radius:12px;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2}
 .postpaid-actions .primary-action{background:#d14b1a;box-shadow:0 5px 12px rgba(209,75,26,.18)}
 .postpaid-actions .primary-action:disabled{box-shadow:none}
 .postpaid-secondary-action{border:1px solid #efe8dc;background:#fff;color:#463d35;cursor:pointer}
 .ppob-page-empty.error{align-items:flex-start;gap:8px;margin:12px 0;padding:16px;border:1px solid #f2d2d2;border-radius:14px;background:#fff7f6;color:#733333;text-align:left}
 .ppob-page-empty.error strong{color:#733333;font-size:13px}
-.ppob-page-empty.error button{align-self:flex-start;min-height:38px;margin-top:3px;padding:8px 12px;border:1px solid #e5baba;border-radius:10px;background:#fff;color:#8b3434;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.ppob-page-empty.error button{align-self:flex-start;min-height:38px;margin-top:3px;padding:8px 12px;border:1px solid #e5baba;border-radius:10px;background:#fff;color:#8b3434;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
 .ppob-page-empty.error button:focus-visible{outline:3px solid rgba(209,75,26,.24);outline-offset:2px}
 .ppob-category strong{font-size:12px;line-height:1.25}
 .ppob-category small{color:#908477;font-size:10px;line-height:1.35}

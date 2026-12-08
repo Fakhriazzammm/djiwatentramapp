@@ -100,13 +100,13 @@ export function SahamTab({ ctx }: { ctx: FinCtx }) {
         ? <motion.button type="button" key={r.ticker} className="dpx-vt-slot" onClick={() => ctx.open({ k: "stock-view", ticker: r.ticker })} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: (si * 3 + i) * 0.05 }} whileTap={{ scale: 0.95 }}>
           <span className="dpx-vt-stk"><span className="dpx-sk-tile"><Logo t={r.ticker} size={68} />{pf.priced && r.source !== "sheet" ? <em>manual</em> : null}</span></span>
           <b>{r.ticker}</b><span className="dpx-sub">{mask(visible, rupiah(pf.priced ? r.value : r.cost))}</span>
-          {pf.priced ? <span className={r.pl >= 0 ? "dpx-up" : "dpx-dn"} style={{ fontSize: 10.5, fontWeight: 700 }}>{percent(r.plPct)}</span> : <span className="dpx-sub" style={{ fontSize: 10.5 }}>modal</span>}
+          {pf.priced ? <span className={r.pl >= 0 ? "dpx-up" : "dpx-dn"} style={{ fontSize: 10.5, fontWeight: 600 }}>{percent(r.plPct)}</span> : <span className="dpx-sub" style={{ fontSize: 10.5 }}>modal</span>}
         </motion.button>
         : <button type="button" key="add" className="dpx-vt-slot dpx-vt-add" onClick={addTrade}><span className="dpx-vt-stk"><span className="dpx-vt-plus"><Ic n="plus" /></span></span><b style={{ color: "var(--mute)" }}>Catat saham</b></button>)}</div>)}
       <div className="dpx-group dpx-white dpx-vt-sum">
         <div className="dpx-sk-sumrow"><div style={{ flex: 1 }}><div className="dpx-sub">Nilai semua saham</div><div className="dpx-vt-sumamt">{mask(visible, rupiah(total))}</div></div>
           <Btn type="button" className="dpx-sk-gear" onClick={() => ctx.open({ k: "stock-fee" })} aria-label="Pengaturan fee broker"><Ic n="edit" size="sm" /></Btn></div>
-        <div className="dpx-sub">{pf.priced ? <>Modal {mask(visible, rupiah(pf.cost))} · {visible ? <span className={pf.pl >= 0 ? "dpx-up" : "dpx-dn"} style={{ fontWeight: 700 }}>{percent(pf.plPct)} ({signedRupiah(pf.pl)})</span> : "•••"}</> : <>Modal {mask(visible, rupiah(pf.cost))} · tanpa harga terkini</>}</div>
+        <div className="dpx-sub">{pf.priced ? <>Modal {mask(visible, rupiah(pf.cost))} · {visible ? <span className={pf.pl >= 0 ? "dpx-up" : "dpx-dn"} style={{ fontWeight: 600 }}>{percent(pf.plPct)} ({signedRupiah(pf.pl)})</span> : "•••"}</> : <>Modal {mask(visible, rupiah(pf.cost))} · tanpa harga terkini</>}</div>
         <div className="dpx-vt-bar" role="img" aria-label="Komposisi saham">{pf.rows.map((r, i) => <i key={r.ticker} style={{ width: `${total ? ((pf.priced ? r.value : r.cost) / total) * 100 : 0}%`, background: BAR[i % BAR.length] }} />)}</div>
         <div className="dpx-vt-leg">{pf.rows.map((r, i) => <span key={r.ticker}><i style={{ background: BAR[i % BAR.length] }} />{r.ticker} {total ? Math.round(((pf.priced ? r.value : r.cost) / total) * 100) : 0}%</span>)}</div>
         {pf.priced && pf.asOf ? <div className="dpx-sub" style={{ marginTop: 6 }}>Harga per {stampLabel(pf.asOf)} · dari Google Sheets</div> : null}
@@ -197,7 +197,7 @@ export function StockAdd({ ctx, ticker: presetTicker, side: presetSide, first, o
         <label className="dpx-sk-field"><span>Harga per lembar</span><div><small>Rp</small><input inputMode="numeric" aria-label="Harga per lembar" placeholder="0" value={price ? num(price) : ""} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").slice(0, 8))} /></div></label>
         <div className="dpx-sk-chips">{[1, 5, 10, 20].map((n) => <button type="button" key={n} aria-pressed={lots === String(n)} onClick={() => setLots(String(n))}>{n} lot</button>)}
           <label className="dpx-sk-date dpx-datefield"><Ic n="cal" size="sm" /> {new Date(`${date}T12:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}<input type="date" value={date} max={todayWib()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Tanggal transaksi" /></label></div>
-        <div className="dpx-group dpx-white">{over ? <div className="dpx-dn" style={{ fontSize: 13, fontWeight: 700 }}>Lot melebihi kepemilikan.</div> : <>
+        <div className="dpx-group dpx-white">{over ? <div className="dpx-dn" style={{ fontSize: 13, fontWeight: 600 }}>Lot melebihi kepemilikan.</div> : <>
           <div className="dpx-sk-kv"><span>Nilai ({nLots * 100} lembar)</span><b>{rupiah(gross)}</b></div>
           <div className="dpx-sk-kv"><span>Fee {side === "buy" ? "beli" : "jual"} {String(fees[side]).replace(".", ",")}%</span><b>{rupiah(fee)}</b></div>
           <div className="dpx-sk-kv"><b style={{ fontFamily: "inherit" }}>{side === "buy" ? "Total" : "Diterima"}</b><b style={{ fontSize: 18 }}>{rupiah(total)}</b></div></>}</div>
@@ -245,7 +245,7 @@ export function StockDetail({ ctx, ticker, onClose }: { ctx: FinCtx; ticker: str
           <div className="dpx-sk-sumrow"><div style={{ flex: 1 }}><div className="dpx-sub">Untung/rugi belum terealisasi</div><b className={row.pl >= 0 ? "dpx-up" : "dpx-dn"} style={{ fontSize: 18 }}>{s.drive ? mask(visible, signedRupiah(row.pl)) : "–"}</b></div>{s.drive ? <span className={`dpx-sk-chip ${row.pl >= 0 ? "dpx-ok" : "dpx-bad"}`}>{percent(row.plPct)}</span> : null}</div>
           {h.realized ? <div className="dpx-sub" style={{ marginTop: 6 }}>Terealisasi: <b className={h.realized >= 0 ? "dpx-up" : "dpx-dn"}>{mask(visible, signedRupiah(h.realized))}</b></div> : null}</div></>
         : <div className="dpx-group dpx-white"><div className="dpx-sub">Sudah terjual semua</div><b className={h.realized >= 0 ? "dpx-up" : "dpx-dn"} style={{ fontSize: 22 }}>{mask(visible, signedRupiah(h.realized))}</b><div className="dpx-sub">untung/rugi terealisasi</div></div>}
-      <h3 style={{ margin: "18px 2px 6px", font: "700 15px var(--font)" }}>Riwayat</h3>
+      <h3 style={{ margin: "18px 2px 6px", font: "600 15px var(--font)" }}>Riwayat</h3>
       <div className="dpx-group dpx-white dpx-flush">{trades.map((t) => <TradeRow key={t.id} t={t} visible={visible} onOpen={() => ctx.open({ k: "stock-trade", id: t.id })} />)}</div>
     </div>
     <div className="dpx-sk-foot">

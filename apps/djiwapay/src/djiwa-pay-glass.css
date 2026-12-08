@@ -46,11 +46,11 @@
 /* tab bar: hanya tab aktif menampilkan label (seperti prototipe) */
 .dpx .dpx-tabbar .dpx-tb:not(.dpx-on)>span:not(.dpx-tabpill):last-child{display:none}
 .dpx .dpx-tabbar .dpx-tb.dpx-on{flex-direction:row;gap:5px}
-.dpx .dpx-tabbar .dpx-tb.dpx-on>span:not(.dpx-tabpill):last-child{font-weight:800;color:var(--ink)}
+.dpx .dpx-tabbar .dpx-tb.dpx-on>span:not(.dpx-tabpill):last-child{font-weight:600;color:var(--ink)}
 /* tipografi & kerapatan sesuai sistem desain prototipe */
-.dpx .dpx-page-title{font:800 26px/1.1 var(--font);letter-spacing:-.8px}
-.dpx .dpx-title{font-weight:800}.dpx .dpx-money{font-weight:800;letter-spacing:-1px}
-.dpx .dpx-hdr h1{font-weight:800;font-size:16px}
+.dpx .dpx-page-title{font:600 26px/1.1 var(--font);letter-spacing:-.8px}
+.dpx .dpx-title{font-weight:600}.dpx .dpx-money{font-weight:600;letter-spacing:-1px}
+.dpx .dpx-hdr h1{font-weight:600;font-size:16px}
 .dpx .dpx-sub{color:#5b574f}
 .dpx .dpx-st-card,.dpx .dpx-group,.dpx .dpx-white{background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-bd);box-shadow:var(--g-sh);border-radius:22px}
 .dpx .dpx-kpi>*{border-radius:18px}
@@ -59,21 +59,21 @@
 .dpx-rp-duo{display:flex;gap:12px}
 .dpx-rp-duo>div{flex:1;min-width:0;border-radius:26px;color:#fff;padding:16px 16px 14px;display:grid;gap:2px;animation:dpx-g-up .5s var(--ease) both}
 .dpx-rp-in{background:#28553a}.dpx-rp-out{background:#8a3519}
-.dpx-rp-duo small{font:700 11px var(--font);letter-spacing:1.5px;opacity:.85}.dpx-rp-duo b{font:800 20px var(--font);letter-spacing:-.6px;color:#fff!important}.dpx-rp-duo span{font:600 11.5px var(--font);opacity:.88;color:#fff}.dpx-rp-duo span *{color:#fff!important}
+.dpx-rp-duo small{font:600 11px var(--font);letter-spacing:1.5px;opacity:.85}.dpx-rp-duo b{font:600 20px var(--font);letter-spacing:-.6px;color:#fff!important}.dpx-rp-duo span{font:600 11.5px var(--font);opacity:.88;color:#fff}.dpx-rp-duo span *{color:#fff!important}
 .dpx-rp-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.dpx-rp-tabs::-webkit-scrollbar{display:none}
-.dpx-rp-tabs button{height:34px;padding:0 14px;border-radius:17px;font:700 13px var(--font);white-space:nowrap;background:var(--g-bg);border:1px solid var(--g-bd);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.dpx-rp-tabs button{height:34px;padding:0 14px;border-radius:17px;font:600 13px var(--font);white-space:nowrap;background:var(--g-bg);border:1px solid var(--g-bd);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
 .dpx-rp-tabs button.on{background:#1b1a17;color:#fff;border-color:#1b1a17}
 .dpx-rp-body>*+*{margin-top:12px}
 /* Catat: keypad kaca 42px, nominal besar */
-.dpx .dpx-kp{gap:8px;margin-top:10px}.dpx .dpx-kp button{height:44px;border-radius:22px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:0 3px 10px rgba(60,40,10,.06);font:700 19px var(--font);color:var(--ink);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
-.dpx .dpx-amount-xl{font:800 40px/1.1 var(--font);letter-spacing:-1.2px}
-.dpx .dpx-chip3,.dpx .dpx-datefield{height:36px;border-radius:18px;background:var(--g-bg);border:1px solid var(--g-bd);font:700 13px var(--font);padding:0 12px;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.dpx .dpx-kp{gap:8px;margin-top:10px}.dpx .dpx-kp button{height:44px;border-radius:22px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:0 3px 10px rgba(60,40,10,.06);font:600 19px var(--font);color:var(--ink);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.dpx .dpx-amount-xl{font:600 40px/1.1 var(--font);letter-spacing:-1.2px}
+.dpx .dpx-chip3,.dpx .dpx-datefield{height:36px;border-radius:18px;background:var(--g-bg);border:1px solid var(--g-bd);font:600 13px var(--font);padding:0 12px;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
 .dpx .dpx-chip3.dpx-on{background:#1b1a17;color:#fff}
 /* Rencana, Kekayaan, sub-halaman: baris & bar */
 .dpx .dpx-pl-row,.dpx .dpx-st-line{padding:10px 12px}
 .dpx .dpx-bar{height:8px;border-radius:4px;background:rgba(27,26,23,.08)}.dpx .dpx-bar>i{border-radius:4px}
 .dpx .dpx-hdr{padding:0 0 10px;min-height:44px}.dpx .dpx-rb{width:38px;height:38px}
-.dpx .dpx-btn{height:52px;border-radius:26px;font:800 15px var(--font)}
+.dpx .dpx-btn{height:52px;border-radius:26px;font:600 15px var(--font)}
 .dpx .dpx-btn.dpx-soft,.dpx .dpx-btn.dpx-off{background:var(--g-bg);color:var(--ink);border:1px solid var(--g-bd);box-shadow:var(--g-sh)}
 /* Rencana / Kekayaan / sub-halaman: komponen sesuai prototipe */
 .dpx .dpx-pl-hero{display:flex;align-items:center;gap:20px;padding:16px;border-radius:32px}
@@ -86,22 +86,22 @@
 .dpx .dpx-st-seg button[aria-pressed="true"]{background:#1b1a17;color:#fff;box-shadow:none}
 .dpx .dpx-st-tabs button,.dpx .dpx-rp-tabs button{height:34px;border-radius:17px}
 .dpx .dpx-st-tabs button.on{background:#1b1a17;color:#fff}
-.dpx .dpx-sec button,.dpx .dpx-sec a{color:#b8441f;font-weight:700;font-size:13px}
+.dpx .dpx-sec button,.dpx .dpx-sec a{color:#b8441f;font-weight:600;font-size:13px}
 .dpx .dpx-meter,.dpx .dpx-st-line{border-radius:16px}
 .dpx .dpx-st-card,.dpx .dpx-group{padding:14px}
 .dpx .dpx-pl-hscroll{display:flex;gap:12px;overflow-x:auto;margin:0 -14px;padding:2px 14px 8px;scrollbar-width:none}.dpx .dpx-pl-hscroll::-webkit-scrollbar{display:none}
 .dpx .dpx-pl-hscroll>*{flex:none;width:168px;border-radius:26px;padding:16px}
 .dpx-rp-ai{padding:14px;border-radius:22px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
 .dpx-rp-ai .h{display:flex;align-items:center;gap:8px}.dpx-rp-ai .h span{width:30px;height:30px;border-radius:15px;background:#f7ebcb;display:grid;place-items:center}
-.dpx-rp-ai .h b{font:800 14px var(--font)}.dpx-rp-ai .h em{margin-left:auto;font:700 11.5px var(--font);color:#6a665e;font-style:normal}
+.dpx-rp-ai .h b{font:600 14px var(--font)}.dpx-rp-ai .h em{margin-left:auto;font:600 11.5px var(--font);color:#6a665e;font-style:normal}
 .dpx-rp-ai p{margin:10px 0 0;font:600 14px/1.5 var(--font)}
 /* Kalender: strip minggu + sheet kaca */
 .dpx-wk{display:flex;justify-content:space-between;margin:10px 2px 8px}
-.dpx-wk-d{display:grid;justify-items:center;gap:3px;width:44px;padding:6px 0;border-radius:18px;font:700 11px var(--font);color:#5b574f}
-.dpx-wk-d b{font:800 16px var(--font);color:var(--ink);width:34px;height:34px;display:grid;place-items:center;border-radius:17px}
+.dpx-wk-d{display:grid;justify-items:center;gap:3px;width:44px;padding:6px 0;border-radius:18px;font:600 11px var(--font);color:#5b574f}
+.dpx-wk-d b{font:600 16px var(--font);color:var(--ink);width:34px;height:34px;display:grid;place-items:center;border-radius:17px}
 .dpx-wk-d.on b{background:#1b1a17;color:#fff}.dpx-wk-d:disabled{opacity:.35}
 .dpx-wk-d span{display:flex;gap:2px;height:5px}.dpx-wk-d i{width:5px;height:5px;border-radius:3px}
-.dpx-wk-nav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}.dpx-wk-nav b{font:800 17px var(--font);letter-spacing:-.3px}
+.dpx-wk-nav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}.dpx-wk-nav b{font:600 17px var(--font);letter-spacing:-.3px}
 .dpx-flip{transform:scaleX(-1)}
 /* hasil cek layar: gelembung maskot, ikon + putih */
 .dpx-gh-mascot{z-index:3;pointer-events:auto}
@@ -114,10 +114,10 @@
 .dpx .dpx-group .dpx-bud,.dpx .dpx-group .dpx-tile,.dpx .dpx-group .dpx-stat,.dpx .dpx-st-card .dpx-bud{background:transparent;border:0;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding-left:0;padding-right:0}
 .dpx .dpx-group .dpx-bud+.dpx-bud{border-top:1px solid rgba(27,26,23,.07)}
 .dpx .dpx-newtag{display:inline-block;vertical-align:middle}.dpx .dpx-newbadge.inline{display:inline-flex;width:auto;max-width:max-content}
-.dpx .dpx-newbadge .t{color:#fff!important;font-weight:800;font-size:10.5px}.dpx .dpx-newbadge.inline{padding:2px 8px;height:auto;min-height:0;margin-left:6px}
+.dpx .dpx-newbadge .t{color:#fff!important;font-weight:600;font-size:10.5px}.dpx .dpx-newbadge.inline{padding:2px 8px;height:auto;min-height:0;margin-left:6px}
 .dpx b:has(>.dpx-newtag){display:inline-flex;align-items:center;flex-wrap:wrap}
 /* Bayar & layanan: ubin kaca ringkas seperti grid akses cepat prototipe */
-.dpx .dpx-bay-quick .dpx-q,.dpx .dpx-cats .dpx-q{min-height:76px;height:auto;justify-content:center;padding:8px 2px;gap:3px;border-radius:20px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);font:700 11.5px/1.2 var(--font)}
+.dpx .dpx-bay-quick .dpx-q,.dpx .dpx-cats .dpx-q{min-height:76px;height:auto;justify-content:center;padding:8px 2px;gap:3px;border-radius:20px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);font:600 11.5px/1.2 var(--font)}
 .dpx .dpx-bay-quick .dpx-qi,.dpx .dpx-cats .dpx-qi{width:34px;height:34px;background:transparent;box-shadow:none}.dpx .dpx-bay-quick .dpx-qi img,.dpx .dpx-cats .dpx-qi img{width:30px;height:30px}
 .dpx .dpx-tabbar .dpx-tb{color:#4a463f}.dpx .dpx-tabbar .dpx-tb.dpx-on{color:var(--ink)}
 .dpx-gh-s{max-width:calc(100% - 78px)}
@@ -139,7 +139,7 @@
 .dpx.dpx-fp:not(.dpx-fp-dark) .dpx-fp-in{background:radial-gradient(60% 34% at 12% 0,rgba(232,182,74,.34),transparent 70%),radial-gradient(50% 30% at 100% 14%,rgba(184,68,31,.16),transparent 70%),radial-gradient(60% 34% at 0 62%,rgba(31,43,73,.12),transparent 70%),radial-gradient(60% 34% at 100% 92%,rgba(40,85,58,.14),transparent 70%),#eeeae2}
 .dpx.dpx-fp .dpx-st-tabs button:not(.on){background:var(--g-bg);border:1px solid var(--g-bd);backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur)}
 .dpx.dpx-fp .dpx-st-nlist{background:var(--g-bg);border:1px solid var(--g-bd);border-radius:22px;padding:2px 14px;backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur);box-shadow:var(--g-sh)}
-.dpx .dpx-gh-all{display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;padding:0 16px;margin:10px 0 0;border-radius:16px;font:700 14px var(--font);color:var(--ink,#1b1a17)}
+.dpx .dpx-gh-all{display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;padding:0 16px;margin:10px 0 0;border-radius:16px;font:600 14px var(--font);color:var(--ink,#1b1a17)}
 .dpx.dpx-fp .dpx-am-g .dpx-st-nlist{margin-top:6px}
 /* Hutang & tagihan berdiri sendiri: sembunyikan hero kekayaan dan pemilih bagian. */
 .dpx-only-debts .dpx-vt-net,.dpx-only-debts [aria-label="Bagian kekayaan"]{display:none}
@@ -153,7 +153,7 @@
 
 /* Catat baru: close/scan header, per-kind accent on segment, amount and save */
 .dpx-cz-hd{display:flex;align-items:center;justify-content:space-between;padding-top:4px}
-.dpx-cz-hd h1{margin:0;font-size:19px;font-weight:800}
+.dpx-cz-hd h1{margin:0;font-size:19px;font-weight:600}
 .dpx-cz .dpx-seg .dpx-on{color:#fff!important}
 .dpx-cz .dpx-seg .dpx-seg-pill{background:var(--kc)!important}
 .dpx-cz .dpx-amount-xl{transition:color .2s}
@@ -161,40 +161,40 @@
 .dpx-cz .dpx-btn.dpx-off{background:var(--kc)!important;color:#fff!important;opacity:.45}
 
 /* Lainnya (Akun): compact title, profile card, uppercase group labels, single-line rows */
-.dpx-ak-t{margin:4px 0 0;font-size:24px;font-weight:800;letter-spacing:-.6px}
+.dpx-ak-t{margin:4px 0 0;font-size:24px;font-weight:600;letter-spacing:-.6px}
 .dpx-ak-pf{display:flex;align-items:center;gap:14px;margin-top:16px;padding:16px;border-radius:28px;background:var(--g-bg);border:1px solid var(--g-bd);box-shadow:var(--g-sh);backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur)}
-.dpx-ak-av{width:56px;height:48px;border-radius:24px;background:#1b1a17;color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;flex:none;overflow:hidden}
+.dpx-ak-av{width:56px;height:48px;border-radius:24px;background:#1b1a17;color:#fff;display:grid;place-items:center;font-weight:600;font-size:22px;flex:none;overflow:hidden}
 .dpx-ak-av img{width:100%;height:100%;object-fit:cover}
-.dpx-ak-pf b{display:block;font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpx-ak-pf b{display:block;font-size:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dpx-ak-pf small{display:block;font-size:13px;color:#6a665e;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dpx-ak-tag{padding:6px 12px;border-radius:14px;background:#f7ebcb;color:#6b4c08;font-size:12px;font-weight:800;flex:none}
-.dpx-ak .dpx-glabel{margin:18px 4px 6px;font-size:11px;letter-spacing:.8px;font-weight:800;color:#6a665e}
+.dpx-ak-tag{padding:6px 12px;border-radius:14px;background:#f7ebcb;color:#6b4c08;font-size:12px;font-weight:600;flex:none}
+.dpx-ak .dpx-glabel{margin:18px 4px 6px;font-size:11px;letter-spacing:.8px;font-weight:600;color:#6a665e}
 .dpx-ak .dpx-group .dpx-row{min-height:0;padding-top:10px;padding-bottom:10px}
 .dpx-ak .dpx-group .dpx-row .dpx-main>span{display:none}
 
 /* Integrasi: section titles like the prototype (17px bold, dark) */
-.dpx-ig .dpx-glabel{margin:18px 2px 8px;font-size:17px;font-weight:800;letter-spacing:-.3px;color:#1b1a17;text-transform:none}
+.dpx-ig .dpx-glabel{margin:18px 2px 8px;font-size:17px;font-weight:600;letter-spacing:-.3px;color:#1b1a17;text-transform:none}
 .dpx-ig .dpx-group .dpx-row{padding-top:10px;padding-bottom:10px}
 
 /* Berita: featured story card */
 .dpx-nw-hero{display:block;margin:6px 0 12px;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(60,40,10,.06);text-decoration:none;color:inherit}
 .dpx-nw-hero .top{height:110px;background:#1f2b49;padding:16px}
-.dpx-nw-hero .top span{display:inline-block;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:800}
+.dpx-nw-hero .top span{display:inline-block;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:600}
 .dpx-nw-hero .bd{padding:16px 18px 18px}
-.dpx-nw-hero b{display:block;font-size:18px;font-weight:800;line-height:1.3;letter-spacing:-.3px}
+.dpx-nw-hero b{display:block;font-size:18px;font-weight:600;line-height:1.3;letter-spacing:-.3px}
 .dpx-nw-hero small{display:block;margin-top:8px;font-size:13px;color:#6a665e;font-weight:600}
 
 /* Review: navy summary card like the prototype's "dari email pembayaran" hero */
 .dpx .dpx-rv-summary{background:#1f2b49;color:#fff;border-radius:30px;padding:16px 8px;gap:0;box-shadow:0 8px 26px rgba(31,43,73,.25)}
 .dpx .dpx-rv-summary>div,.dpx .dpx-rv-summary>div:first-child{background:transparent;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;flex:1;align-items:center;text-align:center;padding:2px 6px}
 .dpx .dpx-rv-summary>div+div{border-left:1px solid rgba(255,255,255,.18)}
-.dpx .dpx-rv-summary span{color:rgba(255,255,255,.8);font-size:11px;font-weight:700;letter-spacing:.4px}
+.dpx .dpx-rv-summary span{color:rgba(255,255,255,.8);font-size:11px;font-weight:600;letter-spacing:.4px}
 .dpx .dpx-rv-summary b{color:#fff;font-size:18px;letter-spacing:-.4px}
 .dpx .dpx-rv-summary b.is-in{color:#bfe3c9}
 .dpx-ig-p{margin:12px 4px 0;font-size:14px;line-height:1.5;color:#4a463f;font-weight:500}
 .dpx-ig .dpx-glabel{display:flex;align-items:baseline;justify-content:space-between}
-.dpx-ig .dpx-glabel>span{font-size:13px;font-weight:700;color:#6a665e;letter-spacing:0}
-.dpx-ig-add{all:unset;cursor:pointer;box-sizing:border-box;width:calc(100% - 28px);margin:6px 14px 12px;height:48px;border-radius:24px;background:#1b1a17;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:800}
+.dpx-ig .dpx-glabel>span{font-size:13px;font-weight:600;color:#6a665e;letter-spacing:0}
+.dpx-ig-add{all:unset;cursor:pointer;box-sizing:border-box;width:calc(100% - 28px);margin:6px 14px 12px;height:48px;border-radius:24px;background:#1b1a17;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600}
 /* tab bar responsif: ikut lebar layar (HP, tablet, desktop), tidak melebihi kolom 480px. Tab aktif memakai lebar isinya agar label tidak terpotong; tab lain berbagi sisa lebar. */
 .dpx nav.dpx-tabbar{top:auto;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin:0 auto;width:min(456px,calc(100% - 24px));max-width:456px;height:60px;padding:0;column-gap:0;display:flex;align-items:center}
 .dpx nav.dpx-tabbar .dpx-tb{flex:1 1 0;min-width:0;overflow:hidden}

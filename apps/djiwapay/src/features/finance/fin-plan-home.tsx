@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Btn, Ic, Sky } from "../shell/dpx-ui";
 import type { FinCtx } from "./fin-pages";
-import { budgetStatuses, goalPlan, inMonth, safeToSpend, totals } from "../../lib/finance/calc";
+import { goalPlan, inMonth, safeToSpend, totals } from "../../lib/finance/calc";
 import { billsFor, payday, pocketUsage, pocketsOf } from "../../lib/finance/kelola";
 import { rupiah } from "../../lib/djiwa-pay-format";
 import "./fin-goals.css";
@@ -17,17 +17,17 @@ const plus = <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke=
 export function PlanHome({ ctx }: { ctx: FinCtx }) {
   const { fin, nav, visible } = ctx, { state, entries } = fin, now = new Date();
   const month = useMemo(() => fin.rolled.filter((e) => inMonth(e, now.getFullYear(), now.getMonth())), [fin.rolled]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const safe = safeToSpend(state.budgets, month, now), statuses = budgetStatuses(state.budgets, month);
+  const safe = safeToSpend(state.budgets, month, now);
   const income = Math.max(totals(month).in, payday(entries)?.amount ?? 0), pockets = pocketsOf(state);
   const goal = state.goals.map((g) => ({ g, p: goalPlan(g) })).find((x) => !x.p.done) ?? state.goals.map((g) => ({ g, p: goalPlan(g) }))[0];
   const bills = billsFor(state.bills, now).filter((v) => v.status !== "paid").slice(0, 3);
   const m = (s: string) => (visible ? s : "•••••");
   const pct = Math.min(100, Math.round(safe?.percent ?? 0)), R = 48, C = 2 * Math.PI * R;
   return <div className="dpx-page"><Sky><div className="dpx-pad dpx-gl-pg">
-    <div className="dpx-gl-hd" style={{ justifyContent: "space-between" }}><h1 style={{ textAlign: "left", fontSize: 24 }}>Rencana</h1><Btn type="button" className="dpx-rb" onClick={() => nav.go("/rencana?bagian=anggaran")} aria-label="Atur anggaran">{plus}</Btn></div>
+    <div className="dpx-gl-hd" style={{ justifyContent: "space-between" }}><h1 style={{ textAlign: "left", fontSize: 22 }}>Rencana</h1><Btn type="button" className="dpx-rb" onClick={() => nav.go("/rencana?bagian=anggaran")} aria-label="Atur anggaran">{plus}</Btn></div>
     <div className="dpx-dt-chips" role="tablist"><Btn type="button" role="tab" aria-selected className="on">Anggaran</Btn><Btn type="button" role="tab" onClick={() => nav.go("/tujuan")}>Tujuan</Btn><Btn type="button" role="tab" onClick={() => nav.go("/hutang")}>Hutang &amp; tagihan</Btn></div>
     <div className="dpx-ph-ring">
-      <svg viewBox="0 0 120 120" width="124" height="124" role="img" aria-label={`Anggaran terpakai ${pct} persen`}><circle cx="60" cy="60" r={R} fill="none" stroke="#EFEBE2" strokeWidth="14" /><circle cx="60" cy="60" r={R} fill="none" stroke="#B8441F" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(C * pct) / 100} ${C}`} transform="rotate(-90 60 60)" /><text x="60" y="64" textAnchor="middle" fontSize="24" fontWeight="800" fill="#1B1A17">{pct}%</text></svg>
+      <svg viewBox="0 0 120 120" width="124" height="124" role="img" aria-label={`Anggaran terpakai ${pct} persen`}><circle cx="60" cy="60" r={R} fill="none" stroke="#EFEBE2" strokeWidth="14" /><circle cx="60" cy="60" r={R} fill="none" stroke="#B8441F" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(C * pct) / 100} ${C}`} transform="rotate(-90 60 60)" /><text x="60" y="64" textAnchor="middle" fontSize="20" fontWeight="600" fill="#1B1A17">{pct}%</text></svg>
       <div>{safe ? <><small>Sisa anggaran {BULAN[now.getMonth()]}</small><b>{m(rupiah(Math.max(0, safe.left)))}</b><span>{m(`${short(Math.max(0, safe.perDay))} per hari, ${safe.daysLeft} hari lagi`)}</span></> : <><small>Anggaran {BULAN[now.getMonth()]}</small><b>Belum diatur</b><span>Ketuk + untuk membuat anggaran</span></>}</div>
     </div>
     <div className="dpx-gl-sec"><h2>Kantong</h2><Btn type="button" className="dpx-ph-link" onClick={() => nav.go("/rencana?bagian=kantong")}>Atur</Btn></div>

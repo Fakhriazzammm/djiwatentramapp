@@ -50,7 +50,7 @@ export function CashflowChart({ rows }: { rows: { label: string; in: number; out
       <text x={x} y={H - 5} textAnchor="middle">{r.label}</text></g>; })}
     <path d={nets.map(([x, y], k) => `${k ? "L" : "M"}${x} ${y}`).join(" ")} fill="none" stroke={NAVY} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     {nets.map(([x, y], k) => <circle key={k} cx={x} cy={y} r="3" fill={NAVY} />)}
-    {last.in - last.out > 0 ? <text x={nets[nets.length - 1][0] - 2} y={nets[nets.length - 1][1] - 8} textAnchor="end" style={{ fill: NAVY, fontWeight: 700 }}>{short(last.in - last.out)}</text> : null}
+    {last.in - last.out > 0 ? <text x={nets[nets.length - 1][0] - 2} y={nets[nets.length - 1][1] - 8} textAnchor="end" style={{ fill: NAVY, fontWeight: 600 }}>{short(last.in - last.out)}</text> : null}
   </svg>;
 }
 
@@ -60,7 +60,7 @@ export function Donut({ rows, total, visible }: { rows: { amount: number; pct: n
   return <svg className="dpx-st-donut" viewBox="0 0 120 120" role="img" aria-label="Pengeluaran per kategori">
     <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(43,38,32,.07)" strokeWidth="16" />
     {rows.map((x, k) => { const len = (c * x.pct) / 100, el = <circle key={k} cx="60" cy="60" r={r} fill="none" stroke={CAT_COLORS[k % CAT_COLORS.length]} strokeWidth="16" strokeDasharray={`${Math.max(0, len - 2)} ${c - Math.max(0, len - 2)}`} strokeDashoffset={-o} transform="rotate(-90 60 60)" />; o += len; return el; })}
-    <text x="60" y="58" textAnchor="middle" style={{ font: "800 15px var(--font)", fill: "#241f1a" }}>{visible ? short(total) : "•••"}</text><text x="60" y="72" textAnchor="middle">keluar</text>
+    <text x="60" y="58" textAnchor="middle" style={{ font: "600 15px var(--font)", fill: "#241f1a" }}>{visible ? short(total) : "•••"}</text><text x="60" y="72" textAnchor="middle">keluar</text>
   </svg>;
 }
 
@@ -121,7 +121,7 @@ export function DailyBars({ perDay, elapsed, today, visible }: { perDay: number[
     <svg className="dpx-st-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Pengeluaran per hari" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setPick(null)}>
       {[0, mx / 2, mx].map((g) => <g key={g}><line x1={pl} x2={W - 4} y1={Y(g)} y2={Y(g)} stroke={GRID} /><text x={pl - 5} y={Y(g) + 3} textAnchor="end">{g ? short(g) : "0"}</text></g>)}
       {perDay.map((v, k) => { const x = pl + bw * k + bw * 0.15, w = Math.max(2, bw * 0.7), future = k >= elapsed; return future ? <rect key={k} x={x} y={Y(0) - 2} width={w} height="2" rx="1" fill="rgba(43,38,32,.12)" /> : v > 0 ? <rect key={k} x={x} y={Y(v)} width={w} height={Math.max(2, Y(0) - Y(v))} rx={Math.min(3, w / 2)} fill={k === i ? NAVY : ACC} /> : <circle key={k} cx={x + w / 2} cy={Y(0) - 3} r="2.2" fill={OK} />; })}
-      {avg > 0 ? <><line x1={pl} x2={W - 4} y1={Y(avg)} y2={Y(avg)} stroke={NAVY} strokeDasharray="4 3" opacity=".7" /><text x={W - 6} y={Y(avg) - 4} textAnchor="end" style={{ fill: NAVY, fontWeight: 700 }}>rata-rata</text></> : null}
+      {avg > 0 ? <><line x1={pl} x2={W - 4} y1={Y(avg)} y2={Y(avg)} stroke={NAVY} strokeDasharray="4 3" opacity=".7" /><text x={W - 6} y={Y(avg) - 4} textAnchor="end" style={{ fill: NAVY, fontWeight: 600 }}>rata-rata</text></> : null}
       {[1, 5, 10, 15, 20, 25, n].filter((d, k, a) => a.indexOf(d) === k && d <= n).map((d) => <text key={d} x={pl + bw * (d - 1) + bw / 2} y={H - 5} textAnchor="middle">{d}</text>)}
     </svg></>;
 }

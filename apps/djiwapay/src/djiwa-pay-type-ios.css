@@ -1,0 +1,64 @@
+/* Djiwa Pay — iOS/Apple typography pass.
+   Dimuat paling akhir. Berat font sudah dinormalkan ke semibold (600) di tiap
+   file; lapisan ini hanya menahan ukuran display terbesar supaya hierarki
+   datang dari ukuran, bukan dari ketebalan. */
+
+/* Display & nominal terbesar */
+.dpx .dpx-display,
+.dpx .dpx-st-sky .dpx-display,
+.dpx .dpx-bay-amt .dpx-display,
+.dpx .dpx-display.dpx-sm { font-size: 32px !important; line-height: 1.08 !important; letter-spacing: -.02em !important; }
+.dpx .dpx-display small { font-size: 16px !important; }
+.dpx .dpx-amount-xl { font-size: 34px !important; letter-spacing: -.02em !important; }
+.dpx .dpx-amount-xl small { font-size: 17px !important; }
+.dpx .dpx-bigamt b { font-size: 18px !important; }
+
+/* Beranda (kartu kaca) */
+.dpx .dpx-gh-big,
+.dpx .dpx-gh-card .dpx-gh-big { font-size: 27px !important; line-height: 1.15 !important; letter-spacing: -.02em !important; }
+.dpx .dpx-gh-big small { font-size: 13px !important; }
+
+/* Kekayaan & perencanaan */
+.dpx .dpx-wd-amt,
+.dpx .dpx-wd-card.swipe .dpx-wd-amt { font-size: 27px !important; }
+.dpx .dpx-wh-net > b { font-size: 25px !important; }
+.dpx .dpx-hd-big b,
+.dpx .dpx-hd-spent b { font-size: 30px !important; }
+.dpx .dpx-hd-swap b { font-size: 24px !important; }
+.dpx .dpx-vt-amt { font-size: 24px !important; }
+.dpx .dpx-df-big { font-size: 32px !important; }
+.dpx .dpx-ln-hero { font-size: 26px !important; }
+.dpx .dpx-rp-duo b { font-size: 18px !important; }
+.dpx .dpx-empty b { font-size: 18px !important; }
+
+/* Hero pembuka, onboarding & auth */
+.djiwa-opening-title { font-size: clamp(22px, 6.2vw, 26px) !important; }
+.dpx .dpx-auth-copy .dpx-page-title { font-size: 24px !important; line-height: 1.22 !important; }
+.dpx .dpx-title { letter-spacing: -.015em; }
+
+/* Halaman top-up & tagihan (lapisan non-.dpx) */
+.ios-large-title h1 { font-size: 28px !important; }
+.ios-transaction-hero > strong { font-size: 28px !important; }
+.wallet-balance { font-size: 26px !important; }
+.sheet-amount strong { font-size: 28px !important; }
+.auth-card h1 { font-size: 22px !important; }
+.topup-content h1 { font-size: 27px !important; }
+.topup-success h1 { font-size: 24px !important; }
+.topup-hero-amount { font-size: clamp(26px, 7.6vw, 32px) !important; }
+.topup-summary-total strong { font-size: 28px !important; }
+.topup-success-amount { font-size: 32px !important; }
+.topup-custom-field input { font-size: 22px !important; }
+.ppob-selection.ppob-step-page > strong { font-size: 19px !important; }
+.ppob-selection.ppob-step-page > b { font-size: 20px !important; }
+.ppob-page-header h1 { font-size: 20px !important; }
+
+/* Elemen tebal bawaan browser (<b>/<strong>) jangan sampai pekat ala bold. */
+b, strong, .dpx b, .dpx strong { font-weight: 600; }
+
+/* Lapisan checkout bersama (@djiwaapps/djiwa-checkout-ui) ikut dijinakkan. */
+.djiwa-checkout-step, .djiwa-payment-notice-action, .djiwa-checkout-actions button,
+.djiwa-checkout-edit, .djiwa-checkout-detail-head p, .djiwa-checkout-detail-head span,
+.djiwa-checkout-item-price, .djiwa-checkout-qty button, .djiwa-checkout-qty span,
+.djiwa-checkout-label, .djiwa-checkout-field-error, .djiwa-amount-input span,
+.djiwa-payment-topup button, .djiwa-checkout-empty-action, .djiwa-checkout-total strong
+{ font-weight: 600 !important; }

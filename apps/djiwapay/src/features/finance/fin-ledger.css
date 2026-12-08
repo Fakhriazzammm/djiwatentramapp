@@ -1,8 +1,8 @@
 /* Laporan: satu halaman, dua bagian (Ringkasan + Catatan). Menggantikan halaman /ringkasan dan /riwayat yang dulu terpisah. */
 .dpx-lg-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px;padding:4px;border-radius:999px;background:var(--g-bg,rgba(255,255,255,.62));border:1px solid var(--g-bd,rgba(255,255,255,.85));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 8px 26px rgba(60,40,10,.06)}
-.dpx-lg-seg button{height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;font:800 13.5px var(--font);color:#5b574f;transition:background .22s ease,color .22s ease}
+.dpx-lg-seg button{height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;font:600 13.5px var(--font);color:#5b574f;transition:background .22s ease,color .22s ease}
 .dpx-lg-seg button.on{background:#1b1a17;color:#fff;box-shadow:0 6px 16px rgba(27,26,23,.22)}
 .dpx-lg-seg button.on .dpx-lg-n{background:rgba(255,255,255,.22);color:#fff}
-.dpx-lg-n{min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:800 11.5px var(--font);background:rgba(27,26,23,.08);color:#5b574f}
+.dpx-lg-n{min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:600 11.5px var(--font);background:rgba(27,26,23,.08);color:#5b574f}
 .dpx-lg-seg button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (max-width:360px){.dpx-lg-seg button{font-size:12.5px;gap:5px}}

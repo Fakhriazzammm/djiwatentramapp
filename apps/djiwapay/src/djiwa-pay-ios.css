@@ -56,7 +56,7 @@ button:disabled { cursor: default; }
   margin: 0 0 12px;
   grid-template-columns: 48px minmax(0, 1fr) 88px;
 }
-.pay-header h1 { font-size: 17px; font-weight: 650; letter-spacing: -.025em; }
+.pay-header h1 { font-size: 17px; font-weight: 600; letter-spacing: -.025em; }
 .pay-header small { margin-top: 2px; color: #8e8e93; font-size: 10px; }
 .pay-header-actions { gap: 4px; }
 .round-control {
@@ -76,8 +76,8 @@ button:disabled { cursor: default; }
   box-shadow: 0 16px 36px rgba(209,75,26,.22), 0 2px 6px rgba(47,38,30,.12);
 }
 .wallet-content { min-height: 216px; padding: 18px; }
-.wallet-balance { font-size: 31px; font-weight: 700; letter-spacing: -.045em; }
-.wallet-status { border-color: rgba(255,255,255,.22); font-weight: 650; }
+.wallet-balance { font-size: 31px; font-weight: 600; letter-spacing: -.045em; }
+.wallet-status { border-color: rgba(255,255,255,.22); font-weight: 600; }
 .wallet-card-icon { width: 44px; height: 44px; border: 0; transition: transform .18s ease, background .18s ease; }
 .wallet-card-icon:active { transform: scale(.9); background: rgba(255,255,255,.28); }
 
@@ -88,8 +88,8 @@ button:disabled { cursor: default; }
   box-shadow: 0 1px 2px rgba(0,0,0,.025);
 }
 .surface { margin-top: 14px; padding: 16px; }
-.section-heading h2 { font-size: 19px; font-weight: 700; letter-spacing: -.025em; }
-.eyebrow, .ppob-page-label, .ios-section-label { color: #8e8e93; font-size: 10px; font-weight: 650; letter-spacing: .08em; }
+.section-heading h2 { font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
+.eyebrow, .ppob-page-label, .ios-section-label { color: #8e8e93; font-size: 10px; font-weight: 600; letter-spacing: .08em; }
 
 .action-grid { gap: 8px 2px; margin-top: 12px; }
 .action-item {
@@ -98,7 +98,7 @@ button:disabled { cursor: default; }
   border-radius: 16px;
   color: #1c1c1e;
   font-size: 11px;
-  font-weight: 550;
+  font-weight: 500;
   transition: transform .16s ease, background .16s ease, opacity .16s ease;
 }
 .action-item:not(:disabled):active { transform: scale(.94); background: rgba(120,120,128,.1); }
@@ -155,12 +155,12 @@ button:disabled { cursor: default; }
 .ios-mark-read:not(:disabled):active { transform: scale(.96); background: rgba(228,88,37,.16); }
 .ios-mark-read:disabled { background: rgba(120,120,128,.08); color: var(--djiwa-secondary); opacity: .8; }
 .ios-large-title { padding: 12px 4px 0; }
-.ios-large-title h1 { margin: 0; color: #000; font-size: 32px; font-weight: 750; line-height: 1.12; letter-spacing: -.045em; }
+.ios-large-title h1 { margin: 0; color: #000; font-size: 32px; font-weight: 600; line-height: 1.12; letter-spacing: -.045em; }
 .ios-large-title p { max-width: 350px; margin: 8px 0 0; color: #6e6e73; font-size: 14px; line-height: 1.45; }
-.ios-history-count { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; background: rgba(120,120,128,.12); color: #6e6e73; font-size: 12px; font-weight: 650; }
+.ios-history-count { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; background: rgba(120,120,128,.12); color: #6e6e73; font-size: 12px; font-weight: 600; }
 .wallet-notifications-heading { padding: 16px 16px 8px; }
 .wallet-notifications-heading .ios-section-label { margin: 0; }
-.wallet-notifications-heading h2 { margin: 5px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.025em; }
+.wallet-notifications-heading h2 { margin: 5px 0 0; font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
 .wallet-notification-row { position: relative; }
 .wallet-notification-row.is-unread { background: rgba(228,88,37,.035) !important; }
 .wallet-notification-row .notification-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--djiwa-blue); }
@@ -169,7 +169,7 @@ button:disabled { cursor: default; }
 .auth-page { justify-content: center; }
 .auth-card { width: 100%; max-width: 440px; padding: 34px 24px 28px; border-radius: 24px; text-align: center; }
 .auth-logo { width: 60px; height: 60px; margin: 8px auto 18px; border-radius: 19px; background: rgba(228,88,37,.1); color: var(--djiwa-blue); }
-.auth-card h1 { color: var(--djiwa-text); font-size: 28px; font-weight: 700; letter-spacing: -.04em; line-height: 1.12; }
+.auth-card h1 { color: var(--djiwa-text); font-size: 28px; font-weight: 600; letter-spacing: -.04em; line-height: 1.12; }
 .auth-copy { color: var(--djiwa-muted); font-size: 14px; line-height: 1.5; }
 .google-auth-button { min-height: 50px; border: 1px solid var(--djiwa-separator); border-radius: var(--djiwa-control-radius); color: var(--djiwa-text); font-size: 14px; font-weight: 600; box-shadow: none; }
 .auth-note { color: var(--djiwa-secondary); font-size: 12px; }
@@ -195,7 +195,7 @@ button:disabled { cursor: default; }
   border-radius: 18px;
   box-shadow: 0 1px 2px rgba(0,0,0,.025);
 }
-.wallet-action-intro strong { font-size: 15px; font-weight: 650; letter-spacing: -.015em; }
+.wallet-action-intro strong { font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
 .wallet-action-intro small { margin-top: 4px; color: #6e6e73; font-size: 12px; line-height: 1.45; }
 .wallet-action-icon { width: 46px; height: 46px; border-radius: 14px; }
 .wallet-action-icon.send { background: rgba(228,88,37,.12); color: #e45825; }
@@ -285,8 +285,8 @@ button:disabled { cursor: default; }
 .wallet-qr-code { display: grid; place-items: center; width: min(230px,64vw); padding: 14px; border: 1px solid rgba(60,60,67,.1); border-radius: 22px; background: #fff; }
 .wallet-qr-code svg { display: block; width: 100%; height: auto; aspect-ratio: 1; shape-rendering: crispEdges; }
 .wallet-qr-identity { display: grid; gap: 4px; }
-.wallet-qr-identity small { color: #8e8e93; font-size: 10px; font-weight: 650; letter-spacing: .08em; }
-.wallet-qr-identity strong { max-width: 100%; color: #1c1c1e; font-size: 18px; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.wallet-qr-identity small { color: #8e8e93; font-size: 10px; font-weight: 600; letter-spacing: .08em; }
+.wallet-qr-identity strong { max-width: 100%; color: #1c1c1e; font-size: 18px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .wallet-qr-identity span { color: #6e6e73; font-size: 13px; }
 .wallet-qr-hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: #8e8e93; font-size: 11px; line-height: 1.45; }
 .wallet-qr-hint svg { flex: none; color: #e45825; }
@@ -299,7 +299,7 @@ button:disabled { cursor: default; }
 
 /* History uses a native segmented control and inset grouped rows. */
 .ios-segmented-control { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; margin-bottom: 18px; padding: 2px; border-radius: 10px; background: rgba(118,118,128,.12); }
-.ios-segmented-control button { min-height: 34px; padding: 0 5px; border: 0; border-radius: 8px; background: transparent; color: #3a3a3c; font-size: 12px; font-weight: 550; cursor: pointer; }
+.ios-segmented-control button { min-height: 34px; padding: 0 5px; border: 0; border-radius: 8px; background: transparent; color: #3a3a3c; font-size: 12px; font-weight: 500; cursor: pointer; }
 .ios-segmented-control button.is-active { background: #fff; color: #000; box-shadow: 0 2px 6px rgba(0,0,0,.12), 0 .5px 1px rgba(0,0,0,.08); }
 .ios-history-group, .ios-detail-group { overflow: hidden; border-radius: 18px; background: #fff; }
 .ios-history-list > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 12px 12px 12px 14px; border: 0; border-bottom: .5px solid rgba(60,60,67,.14); background: #fff; color: #1c1c1e; text-align: left; cursor: pointer; }
@@ -322,20 +322,20 @@ button:disabled { cursor: default; }
 .ios-transaction-hero-icon { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 14px; border-radius: 19px; background: rgba(228,88,37,.1); color: #e45825; }
 .ios-transaction-hero.credit .ios-transaction-hero-icon { background: rgba(52,199,89,.12); color: #248a3d; }
 .ios-transaction-hero > small { color: #6e6e73; font-size: 13px; }
-.ios-transaction-hero > strong { margin: 7px 0 12px; font-size: 32px; font-weight: 700; letter-spacing: -.04em; }
-.ios-status-pill { padding: 5px 10px; border-radius: 12px; background: rgba(52,199,89,.12); color: #248a3d; font-size: 11px; font-weight: 650; text-transform: capitalize; }
+.ios-transaction-hero > strong { margin: 7px 0 12px; font-size: 32px; font-weight: 600; letter-spacing: -.04em; }
+.ios-status-pill { padding: 5px 10px; border-radius: 12px; background: rgba(52,199,89,.12); color: #248a3d; font-size: 11px; font-weight: 600; text-transform: capitalize; }
 .ios-detail-group { padding: 0 16px; }
 .ios-detail-group > div { display: grid; grid-template-columns: 105px minmax(0,1fr); gap: 12px; padding: 15px 0; border-bottom: .5px solid rgba(60,60,67,.14); font-size: 13px; line-height: 1.45; }
 .ios-detail-group > div:last-child { border-bottom: 0; }
 .ios-detail-group span { color: #8e8e93; }
-.ios-detail-group strong { min-width: 0; overflow-wrap: anywhere; text-align: right; font-weight: 550; }
+.ios-detail-group strong { min-width: 0; overflow-wrap: anywhere; text-align: right; font-weight: 500; }
 .ios-mono { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11px; }
 .ios-copy-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 16px; background: rgba(228,88,37,.1); color: #e45825; cursor: pointer; }
 
 /* Help content stays useful without inventing an unavailable support channel. */
 .ios-help-hero { display: flex; align-items: flex-start; gap: 13px; padding: 17px; border-radius: 18px; background: linear-gradient(135deg, #e45825, #d14b1a); color: #fff; }
 .ios-help-hero > span { display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: rgba(255,255,255,.16); }
-.ios-help-hero strong { font-size: 15px; font-weight: 650; }
+.ios-help-hero strong { font-size: 15px; font-weight: 600; }
 .ios-help-hero p { margin: 5px 0 0; color: rgba(255,255,255,.82); font-size: 12px; line-height: 1.5; }
 .ios-shortcut-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 24px; }
 .ios-shortcut-grid button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border: 0; border-radius: 15px; background: #fff; color: #e45825; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -344,7 +344,7 @@ button:disabled { cursor: default; }
 .ios-disclosure-list { overflow: hidden; border-radius: 18px; background: #fff; }
 .ios-disclosure-list details { border-bottom: .5px solid rgba(60,60,67,.14); }
 .ios-disclosure-list details:last-child { border-bottom: 0; }
-.ios-disclosure-list summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 14px 16px; color: #1c1c1e; font-size: 14px; font-weight: 550; line-height: 1.35; cursor: pointer; list-style: none; }
+.ios-disclosure-list summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 14px 16px; color: #1c1c1e; font-size: 14px; font-weight: 500; line-height: 1.35; cursor: pointer; list-style: none; }
 .ios-disclosure-list summary::-webkit-details-marker { display: none; }
 .ios-disclosure-list summary span { color: #e45825; font-size: 22px; font-weight: 400; transition: transform .18s ease; }
 .ios-disclosure-list details[open] summary span { transform: rotate(45deg); }
@@ -356,7 +356,7 @@ button:disabled { cursor: default; }
 
 /* Checkout shares the same native spacing, controls and grouped cards. */
 .djiwa-checkout-page { --checkout-bg: #f8f5f1; --checkout-border: rgba(60,60,67,.12); --checkout-text: #1c1c1e; --checkout-muted: #6e6e73; --checkout-primary: #e45825; --checkout-selected: rgba(228,88,37,.08); }
-.djiwa-checkout-page .djiwa-checkout-header h1 { font-size: 28px; font-weight: 750; letter-spacing: -.04em; }
+.djiwa-checkout-page .djiwa-checkout-header h1 { font-size: 28px; font-weight: 600; letter-spacing: -.04em; }
 .djiwa-checkout-page .djiwa-checkout-section,
 .djiwa-checkout-page .djiwa-order-summary { border: 0; border-radius: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.025); }
 .djiwa-checkout-page .djiwa-checkout-input,
@@ -425,7 +425,7 @@ button:disabled { cursor: default; }
   margin: 18px 0 0;
   color: #d14b1a;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: .22em;
   text-transform: uppercase;
 }
@@ -581,7 +581,7 @@ button:disabled { cursor: default; }
   margin: 28px 0 0;
   color: #d14b1a;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: .22em;
   text-transform: uppercase;
 }
@@ -589,7 +589,7 @@ button:disabled { cursor: default; }
   margin: 8px 0 0;
   color: #1d1d1f;
   font-size: clamp(26px, 7.4vw, 32px);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -.02em;
   line-height: 1.12;
 }
@@ -603,7 +603,7 @@ button:disabled { cursor: default; }
   background: #d14b1a;
   color: #fff;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   box-shadow: 0 10px 22px rgba(209,75,26,.28);
 }
