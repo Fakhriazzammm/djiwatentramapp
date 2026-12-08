@@ -21,27 +21,35 @@ export function GlassHero({ ctx, now, scene, wealth, since, tin, tout, streak, c
   const { fin, nav, profile } = ctx; const v = ctx.visible; const m = (s: string) => (v ? s : "•••••");
   const scopeName = SCOPES.find((s) => s[0] === fin.scope)?.[1] ?? "Semua";
   const rest = tin - tout;
+  const [menu, setMenu] = useState(false);
+  const pick = (id: string) => { setMenu(false); fin.setScope(id as typeof fin.scope); };
   return <div className="dpx-gh">
     <div className="dpx-gh-top">
-      <Btn type="button" className="dpx-dk dpx-gh-scope" onClick={() => nav.go("/akun")} aria-label="Akun saya"><span className="dpx-gh-av"><Avatar url={profile.photo_url} initial={(profile.name || profile.email || "?")[0]?.toUpperCase() ?? ""} /></span>{scopeName}</Btn>
+      <div className="dpx-gh-sw">
+        <Btn type="button" className="dpx-dk dpx-gh-scope" onClick={() => setMenu((o) => !o)} aria-haspopup="menu" aria-expanded={menu} aria-label="Ganti sumber"><span className="dpx-gh-av"><Avatar url={profile.photo_url} initial={(profile.name || profile.email || "?")[0]?.toUpperCase() ?? ""} /></span>{scopeName}<Ic n="chev" size="sm" /></Btn>
+        {menu ? <><div className="dpx-gh-bk" onClick={() => setMenu(false)} />
+          <div className="dpx-gh-menu" role="menu">
+            {SCOPES.map((o) => <Btn key={o[0]} type="button" role="menuitemradio" aria-checked={fin.scope === o[0]} className={fin.scope === o[0] ? "on" : ""} onClick={() => pick(o[0])}>{o[1]}{fin.scope === o[0] ? <Ic n="check" size="sm" /> : null}</Btn>)}
+            <Btn type="button" role="menuitem" className="alt" onClick={() => { setMenu(false); nav.go("/akun"); }}>Akun saya</Btn>
+          </div></> : null}
+      </div>
       <div style={{ flex: 1 }} />
       <Btn type="button" className="dpx-dk dpx-gh-ib dpx-gh-fire" onClick={() => ctx.open({ k: "streak" })} aria-label={`Streak ${streak} hari`}><Ic n="flame" />{streak}</Btn>
       <Btn type="button" className="dpx-dk dpx-gh-ib" onClick={ctx.onOpenNotifications} aria-label={`Notifikasi${ctx.unread ? `, ${ctx.unread} belum dibaca` : ""}`}><Wiggle active={ctx.unread > 0}><Ic n="bell" /></Wiggle>{ctx.unread ? <span className="dpx-gh-bd">{ctx.unread > 9 ? "9+" : ctx.unread}</span> : null}</Btn>
     </div>
-    <div className="dpx-gh-txt">
+    {children}
+    <div className="dpx-gl dpx-gh-card">
       <div className="dpx-gh-hi">{greeting(now)}, {(profile.name || profile.email || "").split(/[ @]/)[0]}.</div>
       <div className="dpx-gh-lb">{fin.scope === "business" ? "Saldo bisnis" : fin.scope === "personal" ? "Kekayaan pribadi" : "Total kekayaan"}
         <Btn type="button" className="dpx-gh-eye" onClick={ctx.onToggleVisible} aria-label={v ? "Sembunyikan angka" : "Tampilkan angka"} aria-pressed={!v}><Ic n={v ? "eye" : "eyeoff"} size="sm" /></Btn></div>
       <div className="dpx-gh-big"><small>Rp</small>{v ? <>{wealth.total < 0 ? "−" : ""}<AnimatedNumber value={Math.abs(wealth.total)} /></> : "•••••••"}</div>
       {v && since !== null ? <div className="dpx-gh-s"><b>{since >= 0 ? "▲ +" : "▼ −"}{rupiah(Math.abs(since))}</b> sejak akhir bulan lalu</div> : null}
-      {v ? <div className="dpx-gh-s">Dompet {rupiah(wealth.cash)} · Aset {rupiah(wealth.assets)}{wealth.liabilities ? ` · Hutang −${rupiah(wealth.liabilities)}` : ""}</div> : null}
+      <Btn type="button" className="dpx-gh-strip" onClick={() => nav.go("/ringkasan")} aria-label="Ringkasan bulan ini, buka laporan">
+        <div><small>Masuk</small><b className="in">{m(short(tin))}</b></div>
+        <div><small>Keluar</small><b className="out">{m(short(tout))}</b></div>
+        <div><small>Sisa bulan ini</small><b>{m(`${rest < 0 ? "−" : ""}${short(rest)}`)}</b></div>
+      </Btn>
     </div>
-    {children}
-    <Btn type="button" className="dpx-gl dpx-gh-strip" onClick={() => nav.go("/ringkasan")} aria-label="Ringkasan bulan ini, buka laporan">
-      <div><small>Masuk</small><b className="in">{m(short(tin))}</b></div>
-      <div><small>Keluar</small><b className="out">{m(short(tout))}</b></div>
-      <div><small>Sisa bulan ini</small><b>{m(`${rest < 0 ? "−" : ""}${short(rest)}`)}</b></div>
-    </Btn>
   </div>;
 }
 
