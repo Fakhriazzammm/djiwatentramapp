@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "8166675",
-  "message": "feat(djiwapay): filter sumber akun email, kartu dompet bertumpuk dengan logo bank dan Visa/Mastercard, hero lebih rendah",
+  "commitHash": "ac037e4",
+  "message": "fix(djiwapay): Kekayaan pakai dompet kartu lama, hapus kartu tumpuk baru",
   "buildDate": "2026-12-08",
-  "generatedAt": "2026-12-08T04:40:07.047Z"
+  "generatedAt": "2026-12-08T06:17:10.641Z"
 }

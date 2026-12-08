@@ -76,3 +76,22 @@
 .dpx .dpx-gh-page .dpx-scene{height:372px}
 .dpx-gh{height:548px}
 .dpx-gh-mascot{top:262px}
+/* beranda sederhana & ringkas */
+.dpx-gh{height:456px}
+.dpx .dpx-gh-page .dpx-scene{height:372px}
+.dpx-gh-card{padding:10px 14px 8px;border-radius:24px}
+.dpx-gh-card .dpx-gh-hi{display:flex;align-items:center;justify-content:space-between;font:700 11.5px var(--font);color:#5b574f}
+.dpx-gh-card .dpx-gh-eye{width:30px;height:26px}
+.dpx-gh-card .dpx-gh-big{font:800 32px/34px var(--font);letter-spacing:-1.1px;margin:0}.dpx-gh-card .dpx-gh-big small{font:700 14px var(--font)}
+.dpx-gh-card .dpx-gh-s{margin-top:2px;font:600 11.5px var(--font)}
+.dpx-gh-card .dpx-gh-strip{height:auto;margin-top:8px;padding-top:8px;grid-template-columns:repeat(3,1fr);text-align:left}
+.dpx-gh-card .dpx-gh-strip>div{padding:0 6px}.dpx-gh-card .dpx-gh-strip>div:first-child{padding-left:0}.dpx-gh-card .dpx-gh-strip>div:last-child{padding-right:0;text-align:right}.dpx-gh-card .dpx-gh-strip>div:nth-child(2){text-align:center}
+.dpx-gh-card .dpx-gh-strip small{font:700 10.5px var(--font)}.dpx-gh-card .dpx-gh-strip b{font:800 12.5px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dpx-gh-grid{margin-top:8px;gap:8px}
+.dpx-gh-grid .dpx-tg{height:68px;border-radius:18px;gap:2px;font:800 11.5px var(--font)}.dpx-gh-grid .dpx-tg img{width:32px;height:32px}
+.dpx-gh-note{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:8px 12px;border-radius:20px;text-align:left}
+.dpx-gh-note .t{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:none}.dpx-gh-note .t .dpx-ic{width:22px;height:22px}
+.dpx-gh-note .m{flex:1;min-width:0}.dpx-gh-note b{display:block;font:800 13.5px/18px var(--font)}.dpx-gh-note small{font:600 11.5px var(--font);color:#5b574f}
+.dpx-gh-note .go{height:30px;padding:0 14px;border-radius:15px;display:grid;place-items:center;font:800 12.5px var(--font);background:rgba(27,26,23,.07)}.dpx-gh-note .go.dk{background:#1b1a17;color:#fff}
+.dpx-gh-sec{margin:10px 0 6px}.dpx-gh-sec h2{font-size:15px}
+.dpx-gh-rw{padding:6px 0}.dpx-gh-rw .t{width:32px;height:32px;border-radius:11px}.dpx-gh-rw .t .dpx-ic{width:22px;height:22px}
