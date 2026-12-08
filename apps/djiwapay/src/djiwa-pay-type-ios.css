@@ -55,10 +55,16 @@
 /* Elemen tebal bawaan browser (<b>/<strong>) jangan sampai pekat ala bold. */
 b, strong, .dpx b, .dpx strong { font-weight: 600; }
 
+/* Judul bawaan + label bersama yang masih memakai 800/900. */
+h1, h2, h3, h4, h5, h6 { font-weight: 600; }
+.app-overline, .app-section-title { font-weight: 600 !important; }
+
 /* Lapisan checkout bersama (@djiwaapps/djiwa-checkout-ui) ikut dijinakkan. */
 .djiwa-checkout-step, .djiwa-payment-notice-action, .djiwa-checkout-actions button,
 .djiwa-checkout-edit, .djiwa-checkout-detail-head p, .djiwa-checkout-detail-head span,
 .djiwa-checkout-item-price, .djiwa-checkout-qty button, .djiwa-checkout-qty span,
 .djiwa-checkout-label, .djiwa-checkout-field-error, .djiwa-amount-input span,
-.djiwa-payment-topup button, .djiwa-checkout-empty-action, .djiwa-checkout-total strong
+.djiwa-amount-input input, .djiwa-amount-presets button, .djiwa-receipt-actions button,
+.djiwa-recent-number button, .djiwa-payment-topup button, .djiwa-checkout-empty-action,
+.djiwa-checkout-total strong
 { font-weight: 600 !important; }
