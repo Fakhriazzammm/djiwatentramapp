@@ -1,3 +1,4 @@
+import { isMerchandiseStorefront, storefrontOrderStart } from "@/lib/storefront-channel";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
@@ -5,7 +6,7 @@ const orderSearchSchema = z.object({
 	step: z
 		.enum(["table", "address", "party", "refill", "menu", "shipping", "review", "payment", "receipt"])
 		.optional()
-		.default("table"),
+		.default(storefrontOrderStart),
 	orderId: z.string().optional(),
 	productSourceId: z.string().optional(),
 	runRewardId: z.string().uuid().optional(),
@@ -15,7 +16,14 @@ const orderSearchSchema = z.object({
 	),
 });
 
+/** Merchandise storefronts skip the table step: checkout becomes the address step, and the table flow becomes the menu. */
+const merchandiseStep = (step: unknown) => {
+	if (step === "checkout") return "address";
+	if (step === "table" || step === "party" || step === "refill") return "menu";
+	return step;
+};
+
 export const Route = createFileRoute("/$username/order")({
 	validateSearch: (search: Record<string, unknown>) =>
-		orderSearchSchema.parse(search),
+		orderSearchSchema.parse(isMerchandiseStorefront ? { ...search, step: merchandiseStep(search.step) } : search),
 });
