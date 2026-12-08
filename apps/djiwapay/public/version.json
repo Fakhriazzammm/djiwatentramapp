@@ -1,7 +1,7 @@
 {
   "version": "0.2.576",
-  "commitHash": "6b08c51",
-  "message": "style(djiwapay): hero Beranda satu kartu di bawah, menu ganti sumber",
+  "commitHash": "8166675",
+  "message": "feat(djiwapay): filter sumber akun email, kartu dompet bertumpuk dengan logo bank dan Visa/Mastercard, hero lebih rendah",
   "buildDate": "2026-12-08",
-  "generatedAt": "2026-12-08T04:22:31.758Z"
+  "generatedAt": "2026-12-08T04:40:07.047Z"
 }

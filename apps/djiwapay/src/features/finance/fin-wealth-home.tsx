@@ -5,7 +5,7 @@ import { useCash } from "../kelola/kelola-pages";
 import { assetValue, gainOf, useGold } from "../../lib/finance/assets";
 import { ASSET_KINDS, netWorth } from "../../lib/finance/kelola";
 import { rupiah } from "../../lib/djiwa-pay-format";
-import { WalletCardList } from "./wallet-cards";
+import { WalletDeck } from "./wallet-deck";
 import "./fin-goals.css";
 import "./fin-wealth-home.css";
 
@@ -38,9 +38,8 @@ export function WealthHome({ ctx }: { ctx: FinCtx }) {
     </div>
     <div className="dpx-dt-chips" role="tablist">{chips.map(([k, l]) => <Btn key={k} type="button" role="tab" aria-selected={chip === k} className={chip === k ? "on" : ""} onClick={() => setChip(k)}>{l}</Btn>)}</div>
     {chip !== "asset" ? <>
-      <div className="dpx-gl-sec"><h2>Dompet</h2><span>{shown.length} dompet</span></div>
-      {shown.length ? <WalletCardList accounts={shown} balances={balances} visible={visible} onOpen={(id) => ctx.open({ k: "wallet-view", id })} /> : <div className="dpx-gl-card dpx-gl-empty"><b>Belum ada dompet di kategori ini</b></div>}
-      <Btn type="button" className="dpx-wh-add" onClick={() => ctx.open({ k: "account" })}>{plus}Tambah dompet atau rekening</Btn>
+      <div className="dpx-gl-sec"><h2>Dompet</h2></div>
+      {shown.length ? <WalletDeck ctx={ctx} accounts={shown} balances={balances} hideRecent /> : <div className="dpx-gl-card dpx-gl-empty"><b>Belum ada dompet di kategori ini</b></div>}
     </> : null}
     {chip === "all" || chip === "asset" ? <>
       <div className="dpx-gl-sec"><h2>Aset</h2><span>{m(short(assets.reduce((s, r) => s + r.v, 0)))}</span></div>
