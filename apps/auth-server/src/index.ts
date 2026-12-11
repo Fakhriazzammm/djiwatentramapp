@@ -14,6 +14,7 @@ import { startBrandTopupReconciliation } from "./kol-brand-funding.js";
 import { registerKolBrandRoutes } from "./kol-brand.js";
 import { registerKolAccountRoutes } from "./kol-account.js";
 import { registerKolRewardRoutes } from "./kol-rewards.js";
+import { registerWalletWithdrawalRoutes } from "./wallet-withdrawals.js";
 import { registerKolAnnouncementRoutes } from "./kol-announcements.js";
 import { startManagerAi } from "./manager-ai.js";
 import { buildCoffeePassportStickerPrompt, generateCoffeePassportPng, stickerModel, stickerPromptVersion } from "./coffee-passport-sticker.js";
@@ -150,6 +151,7 @@ registerManagerPortalRoutes(app, auth, pool);
 registerManagerModules(app, auth, pool);
 registerManagerKol(app, auth, pool);
 registerKolRewardRoutes(app, auth, pool);
+registerWalletWithdrawalRoutes(app, auth, pool);
 registerKolAnnouncementRoutes(app, auth, pool);
 startManagerAi(pool);
 
@@ -1172,6 +1174,9 @@ async function travelPurchases(sourceId: string): Promise<DirectPayment[]> {
   }
 }
 
+/** Biaya transfer dan minimal penarikan ke rekening bank. Biaya dipotong dari nominal yang ditarik. */
+const WITHDRAWAL_FEE = Math.max(0, Math.floor(Number(process.env.WITHDRAWAL_FEE ?? "6500")) || 0);
+const WITHDRAWAL_MIN = Math.max(10000, Math.floor(Number(process.env.WITHDRAWAL_MIN ?? "100000")) || 100000);
 app.post("/api/pay-bridge/wallet", async (c) => {
   const session = await requirePaySession(c.req.raw.headers);
   if (!session) return privateJson({ success: false, error: "UNAUTHORIZED" }, 401);
@@ -1295,13 +1300,32 @@ app.post("/api/pay-bridge/wallet", async (c) => {
     if (result.error === "INSUFFICIENT_BALANCE") return privateJson({ success: false, error: "INSUFFICIENT_BALANCE", availableBalance: result.available_balance, required: result.required }, 422);
     return privateJson({ success: true, transfer: result, recipient: { sourceId: target.source_id, name: target.name || "Customer Djiwa" } });
   }
+  if (action === "withdrawal-list") {
+    const rows = await pool.query(
+      `SELECT request_id, amount, fee, net_amount, bank_name, account_number, account_name, status, held, eta_from, eta_to,
+              bank_reference, rejection_reason, created_at, processing_at, paid_at, reviewed_at
+         FROM pos.customer_wallet_withdrawal_requests WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 50`,
+      [sourceId],
+    );
+    return privateJson({ success: true, rules: { fee: WITHDRAWAL_FEE, min: WITHDRAWAL_MIN, max: 10000000, etaDaysFrom: 3, etaDaysTo: 7 }, requests: rows.rows });
+  }
+  if (action === "withdrawal-cancel") {
+    const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
+    if (!/^wdr_[0-9a-f]{32}$/.test(requestId)) return privateJson({ success: false, error: "INVALID_INPUT" }, 400);
+    const own = await pool.query("SELECT 1 FROM pos.customer_wallet_withdrawal_requests WHERE request_id = $1 AND customer_id = $2", [requestId, sourceId]);
+    if (!own.rows[0]) return privateJson({ success: false, error: "NOT_FOUND" }, 404);
+    const closed = await pool.query<{ result: Record<string, unknown> }>("SELECT pos.wallet_close_withdrawal($1,'cancelled',$2,$3) AS result", [requestId, "Dibatalkan pemilik", `customer:${sourceId}`]);
+    const result = closed.rows[0]?.result ?? {};
+    if (result.ok !== true) return privateJson({ success: false, error: String(result.error || "REQUEST_FAILED") }, 409);
+    return privateJson({ success: true, request: result });
+  }
   if (action === "withdrawal-request") {
     const amount = Number(body.amount);
     const bankName = typeof body.bankName === "string" ? body.bankName.trim().slice(0, 80) : "";
     const accountNumber = typeof body.accountNumber === "string" ? body.accountNumber.trim() : "";
     const accountName = typeof body.accountName === "string" ? body.accountName.trim().slice(0, 120) : "";
     const note = typeof body.note === "string" ? body.note.trim().slice(0, 120) : "";
-    if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 10000000 || bankName.length < 2 || accountName.length < 2 || !/^\d{6,30}$/.test(accountNumber)) {
+    if (!Number.isSafeInteger(amount) || amount < WITHDRAWAL_MIN || amount > 10000000 || amount <= WITHDRAWAL_FEE || bankName.length < 2 || accountName.length < 2 || !/^\d{6,30}$/.test(accountNumber)) {
       return privateJson({ success: false, error: "INVALID_INPUT" }, 400);
     }
     const idempotencyKey = typeof body.idempotencyKey === "string" && body.idempotencyKey.trim()
@@ -1309,12 +1333,12 @@ app.post("/api/pay-bridge/wallet", async (c) => {
       : `djiwapay-withdrawal-${sourceId}-${crypto.randomUUID()}`;
     try {
       const withdrawal = await pool.query<{ result: Record<string, unknown> }>(
-        "SELECT pos.wallet_create_withdrawal_request($1,$2,$3,$4,$5,$6,$7) AS result",
-        [sourceId, amount, bankName, accountNumber, accountName, note || null, idempotencyKey],
+        "SELECT pos.wallet_create_withdrawal_request($1,$2,$3,$4,$5,$6,$7,$8,$9) AS result",
+        [sourceId, amount, bankName, accountNumber, accountName, note || null, idempotencyKey, WITHDRAWAL_FEE, WITHDRAWAL_MIN],
       );
       const result = withdrawal.rows[0]?.result ?? {};
       if (result.error === "INSUFFICIENT_BALANCE") return privateJson({ success: false, error: "INSUFFICIENT_BALANCE", availableBalance: result.available_balance, required: result.required }, 422);
-      return privateJson({ success: true, request: result, message: "Permintaan penarikan masuk review. Saldo belum dipotong." });
+      return privateJson({ success: true, request: result, message: "Permintaan penarikan diterima. Saldo ditahan sampai transfer selesai." });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (/Wallet customer sedang diblokir/i.test(message)) return privateJson({ success: false, error: "WALLET_BLOCKED" }, 403);

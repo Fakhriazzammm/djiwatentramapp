@@ -25,6 +25,7 @@ import { Route as KaryawanLoginRouteImport } from './routes/karyawan/login'
 import { Route as KaryawanUsernameRouteImport } from './routes/karyawan.$username'
 import { Route as HomeSectionRouteImport } from './routes/home.$section'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
+import { Route as AdminWalletWithdrawalsRouteImport } from './routes/admin/wallet-withdrawals'
 import { Route as AdminStokMasterRouteImport } from './routes/admin/stok-master'
 import { Route as AdminStockOverviewRouteImport } from './routes/admin/stock-overview'
 import { Route as AdminShiftClosingRouteImport } from './routes/admin/shift-closing'
@@ -229,6 +230,13 @@ const AuthGoogleRoute = AuthGoogleRouteImport.update({
   path: '/auth/google',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/auth.google.lazy').then((d) => d.Route))
+const AdminWalletWithdrawalsRoute = AdminWalletWithdrawalsRouteImport.update({
+  id: '/wallet-withdrawals',
+  path: '/wallet-withdrawals',
+  getParentRoute: () => AdminRouteRoute,
+} as any).lazy(() =>
+  import('./routes/admin/wallet-withdrawals.lazy').then((d) => d.Route),
+)
 const AdminStokMasterRoute = AdminStokMasterRouteImport.update({
   id: '/stok-master',
   path: '/stok-master',
@@ -1122,6 +1130,7 @@ export interface FileRoutesByFullPath {
   '/admin/shift-closing': typeof AdminShiftClosingRoute
   '/admin/stock-overview': typeof AdminStockOverviewRoute
   '/admin/stok-master': typeof AdminStokMasterRoute
+  '/admin/wallet-withdrawals': typeof AdminWalletWithdrawalsRoute
   '/auth/google': typeof AuthGoogleRoute
   '/home/$section': typeof HomeSectionRoute
   '/karyawan/$username': typeof KaryawanUsernameRoute
@@ -1244,6 +1253,7 @@ export interface FileRoutesByTo {
   '/admin/shift-closing': typeof AdminShiftClosingRoute
   '/admin/stock-overview': typeof AdminStockOverviewRoute
   '/admin/stok-master': typeof AdminStokMasterRoute
+  '/admin/wallet-withdrawals': typeof AdminWalletWithdrawalsRoute
   '/auth/google': typeof AuthGoogleRoute
   '/home/$section': typeof HomeSectionRoute
   '/karyawan/$username': typeof KaryawanUsernameRoute
@@ -1370,6 +1380,7 @@ export interface FileRoutesById {
   '/admin/shift-closing': typeof AdminShiftClosingRoute
   '/admin/stock-overview': typeof AdminStockOverviewRoute
   '/admin/stok-master': typeof AdminStokMasterRoute
+  '/admin/wallet-withdrawals': typeof AdminWalletWithdrawalsRoute
   '/auth/google': typeof AuthGoogleRoute
   '/home/$section': typeof HomeSectionRoute
   '/karyawan/$username': typeof KaryawanUsernameRoute
@@ -1503,6 +1514,7 @@ export interface FileRouteTypes {
     | '/admin/shift-closing'
     | '/admin/stock-overview'
     | '/admin/stok-master'
+    | '/admin/wallet-withdrawals'
     | '/auth/google'
     | '/home/$section'
     | '/karyawan/$username'
@@ -1625,6 +1637,7 @@ export interface FileRouteTypes {
     | '/admin/shift-closing'
     | '/admin/stock-overview'
     | '/admin/stok-master'
+    | '/admin/wallet-withdrawals'
     | '/auth/google'
     | '/home/$section'
     | '/karyawan/$username'
@@ -1750,6 +1763,7 @@ export interface FileRouteTypes {
     | '/admin/shift-closing'
     | '/admin/stock-overview'
     | '/admin/stok-master'
+    | '/admin/wallet-withdrawals'
     | '/auth/google'
     | '/home/$section'
     | '/karyawan/$username'
@@ -1950,6 +1964,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/google'
       preLoaderRoute: typeof AuthGoogleRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/wallet-withdrawals': {
+      id: '/admin/wallet-withdrawals'
+      path: '/wallet-withdrawals'
+      fullPath: '/admin/wallet-withdrawals'
+      preLoaderRoute: typeof AdminWalletWithdrawalsRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/admin/stok-master': {
       id: '/admin/stok-master'
@@ -3134,6 +3155,7 @@ interface AdminRouteRouteChildren {
   AdminShiftClosingRoute: typeof AdminShiftClosingRoute
   AdminStockOverviewRoute: typeof AdminStockOverviewRoute
   AdminStokMasterRoute: typeof AdminStokMasterRoute
+  AdminWalletWithdrawalsRoute: typeof AdminWalletWithdrawalsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminMerchandiseOrdersRoute: typeof AdminMerchandiseOrdersRoute
   AdminMerchandiseProductsRoute: typeof AdminMerchandiseProductsRoute
@@ -3187,6 +3209,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminShiftClosingRoute: AdminShiftClosingRoute,
   AdminStockOverviewRoute: AdminStockOverviewRoute,
   AdminStokMasterRoute: AdminStokMasterRoute,
+  AdminWalletWithdrawalsRoute: AdminWalletWithdrawalsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminMerchandiseOrdersRoute: AdminMerchandiseOrdersRoute,
   AdminMerchandiseProductsRoute: AdminMerchandiseProductsRoute,

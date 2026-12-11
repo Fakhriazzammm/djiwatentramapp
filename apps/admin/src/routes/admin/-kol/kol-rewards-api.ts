@@ -49,7 +49,7 @@ export const REWARD_ERRORS: Record<string, string> = {
   RESERVE_STILL_HELD: "Masih ada cadangan KOL yang belum dibayar.", CUSTOMER_NOT_FOUND: "Akun Djiwa Pay dengan email itu tidak ditemukan.", DATE_FROM_VIDEO_ID: "Tanggal tayang sudah terbaca dari ID video.",
 };
 
-export function useRewardApi(module: "kol-rewards" | "kol-brand" = "kol-rewards") {
+export function useRewardApi(module: "kol-rewards" | "kol-brand" | "wallet-withdrawals" = "kol-rewards") {
   const { token, isAdmin, role } = useYumiAuth();
   const canManage = Boolean(isAdmin || isAdminLevelRole(role?.name));
   const call = useCallback(async <T,>(path: string, method = "GET", body?: unknown): Promise<T> => {
