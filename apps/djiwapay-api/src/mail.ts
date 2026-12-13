@@ -14,6 +14,7 @@ import { notifyBiChange } from "./rates/notify.js";
 import { runImports } from "./gmail-import.js";
 import { runWalletWatch } from "./wallet-watch.js";
 import { runBillReminders } from "./bill-reminders.js";
+import { runInboxHealth } from "./inbox-health.js";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -41,6 +42,9 @@ if (authUrl) {
 let busyB = false;
 setInterval(async () => { if (busyB) return; busyB = true; try { await runBillReminders({ db }); } catch (e) { console.error("bill reminders", e instanceof Error ? e.message : e); } finally { busyB = false; } }, 60_000);
 console.log("bill reminders on");
+let busyH = false;
+setInterval(async () => { if (busyH) return; busyH = true; try { await runInboxHealth({ db }); } catch (e) { console.error("inbox health", e instanceof Error ? e.message : e); } finally { busyH = false; } }, 10 * 60_000);
+console.log("inbox health on");
 
 // BI-Rate: no Google needed. Cheap when nothing is due (one indexed lookup); fetches Bank Indonesia's page hourly, every 10 minutes around the monthly decision.
 let busyR = false;
