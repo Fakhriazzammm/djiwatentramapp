@@ -54,14 +54,16 @@ export function ProductSheet({
 		discounts,
 	);
 	// Setiap grup pilihan (mis. Panas/Dingin, Regular/Seasonal) wajib punya tepat satu pilihan; default opsi pertama.
+	// Setiap grup pilihan (mis. Panas/Dingin, Regular/Seasonal) wajib punya tepat satu pilihan; default opsi pertama.
+	// Kunci pakai indeks grup: nama tipe bisa kosong/sama antar grup sehingga saling menimpa.
 	const selectedVariants: Record<string, string> = Object.fromEntries(
-		groups.filter((group) => group.options.length > 0).map((group) => {
-			const chosen = variants[group.type];
-			return [group.type, group.options.some((option) => option.name === chosen) ? chosen : group.options[0].name];
-		}),
+		groups.map((group, index) => {
+			const chosen = variants[String(index)];
+			return [String(index), group.options.some((option) => option.name === chosen) ? chosen : group.options[0]?.name ?? ""];
+		}).filter(([, name]) => name),
 	);
-	const variantPrice = Object.entries(selectedVariants).reduce((sum, [groupName, optionName]) => {
-		const group = groups.find((entry) => entry.type === groupName);
+	const variantPrice = Object.entries(selectedVariants).reduce((sum, [groupIndex, optionName]) => {
+		const group = groups[Number(groupIndex)];
 		const option = group?.options.find((entry) => entry.name === optionName);
 		return sum + (option?.price ?? 0);
 	}, 0);
@@ -177,15 +179,15 @@ export function ProductSheet({
 
 				{groups.length > 0 ? (
 					<div className="mt-5 space-y-4">
-						{groups.map((group) => (
-							<section key={group.type} aria-labelledby={`variant-${group.type}`} className="space-y-2">
+						{groups.map((group, groupIndex) => (
+							<section key={groupIndex} aria-labelledby={`variant-${groupIndex}`} className="space-y-2">
 								<div className="flex items-center justify-between gap-2">
-									<h4 id={`variant-${group.type}`} className="text-sm font-black">{group.type}</h4>
+									<h4 id={`variant-${groupIndex}`} className="text-sm font-black">{group.type}</h4>
 									<span className="text-[11px] font-semibold text-muted-foreground">Pilihan</span>
 								</div>
 								<div className="grid grid-cols-2 gap-2">
 									{group.options.map((option) => {
-										const isSelected = selectedVariants[group.type] === option.name;
+										const isSelected = selectedVariants[String(groupIndex)] === option.name;
 										return (
 											<button
 												type="button"
@@ -195,7 +197,7 @@ export function ProductSheet({
 													"flex min-h-12 items-center justify-between gap-2 rounded-[14px] border px-3 py-2.5 text-left text-sm font-bold transition-all duration-[180ms] ease-[cubic-bezier(.32,.72,0,1)] active:scale-[.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
 													isSelected ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background hover:border-primary/40",
 												)}
-												onClick={() => setVariants((value) => ({ ...value, [group.type]: option.name }))}
+												onClick={() => setVariants((value) => ({ ...value, [String(groupIndex)]: option.name }))}
 											>
 												<span className="min-w-0 break-words leading-tight">{option.name}</span>
 												<span className="flex shrink-0 items-center gap-1 text-xs">
