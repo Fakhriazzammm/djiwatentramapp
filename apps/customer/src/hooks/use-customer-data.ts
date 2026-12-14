@@ -63,7 +63,9 @@ export function useCustomerOrders(options?: { onRealtimeUpdate?: () => void }) {
 	);
 
 	return {
-		orders: data ?? [],
+		orders,
+	const orders = useMemo(() => (data ?? []).filter((order): order is CustomerOrder => order != null), [data]);
+
 		isLoading: authLoading || data === undefined,
 		error,
 	};
