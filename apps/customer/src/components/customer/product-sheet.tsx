@@ -53,7 +53,14 @@ export function ProductSheet({
 		{ _id: product._id, price: product.price, categoryId: product.categoryId },
 		discounts,
 	);
-	const variantPrice = Object.entries(variants).reduce((sum, [groupName, optionName]) => {
+	// Setiap grup pilihan (mis. Panas/Dingin, Regular/Seasonal) wajib punya tepat satu pilihan; default opsi pertama.
+	const selectedVariants: Record<string, string> = Object.fromEntries(
+		groups.filter((group) => group.options.length > 0).map((group) => {
+			const chosen = variants[group.type];
+			return [group.type, group.options.some((option) => option.name === chosen) ? chosen : group.options[0].name];
+		}),
+	);
+	const variantPrice = Object.entries(selectedVariants).reduce((sum, [groupName, optionName]) => {
 		const group = groups.find((entry) => entry.type === groupName);
 		const option = group?.options.find((entry) => entry.name === optionName);
 		return sum + (option?.price ?? 0);
@@ -178,7 +185,7 @@ export function ProductSheet({
 								</div>
 								<div className="grid grid-cols-2 gap-2">
 									{group.options.map((option) => {
-										const isSelected = variants[group.type] === option.name;
+										const isSelected = selectedVariants[group.type] === option.name;
 										return (
 											<button
 												type="button"
@@ -229,7 +236,7 @@ export function ProductSheet({
 							price: unitPrice,
 							originalPrice: pricing.originalPrice + variantPrice,
 							quantity,
-							variant: Object.values(variants).length > 0 ? Object.values(variants).join(", ") : undefined,
+							variant: Object.values(selectedVariants).length > 0 ? Object.values(selectedVariants).join(", ") : undefined,
 							image: product.image,
 							categoryId: product.categoryId,
 							menuNumber: product.menuNumber,
