@@ -304,8 +304,8 @@ function OrderPage() {
 			setShippingQuoteLoading(false);
 			return;
 		}
-		if (!deliveryLocation || !Number.isFinite(deliveryLocation.latitude) || !Number.isFinite(deliveryLocation.longitude) || items.some((item) => !Number.isInteger(item.weight) || item.weight <= 0)) {
-			setShippingQuote(null); setShippingQuoteLoading(false); setShippingQuoteError("Lengkapi lokasi pengantaran dan berat produk sebelum meminta tarif."); return;
+		if (!deliveryLocation || !Number.isFinite(deliveryLocation.latitude) || !Number.isFinite(deliveryLocation.longitude)) {
+			setShippingQuote(null); setShippingQuoteLoading(false); setShippingQuoteError("Pilih titik lokasi pengantaran sebelum meminta tarif."); return;
 		}
 		const flatDeliveryFee = deliveryConfig.fallbackFee;
 		let cancelled = false;
@@ -361,23 +361,55 @@ function OrderPage() {
 		return () => { cancelled = true; };
 	}, [deliveryConfig, deliveryConfigError, cart, customer?.postalCode, deliveryAddress, deliveryAddressFields.postalCode, deliveryLocation?.latitude, deliveryLocation?.longitude, deliveryLocation?.postalCode, deliveryProvider, orderMode, products, shippingQuoteRetry]);
 
-	const resolveManualDeliveryLocation = async () => {
-		const query = [deliveryAddressFields.street, deliveryAddressFields.district, deliveryAddressFields.city, deliveryAddressFields.province, deliveryAddressFields.postalCode, "Indonesia"].filter(Boolean).join(", ");
-		setDeliveryLocationLoading(true); setDeliveryLocationError(null);
-		try {
-			const queries = [query, [deliveryAddressFields.street, deliveryAddressFields.district, deliveryAddressFields.city, "Indonesia"].filter(Boolean).join(", "), [deliveryAddressFields.district, deliveryAddressFields.city, "Indonesia"].filter(Boolean).join(", ")].filter((value, index, all) => value && all.indexOf(value) === index);
-			let result: any = null;
-			for (const candidate of queries) {
+	// Cari titik koordinat dari teks alamat lewat Nominatim. Kandidat dicoba berurutan supaya
+	// alamat lengkap yang tidak ketemu bisa jatuh ke versi yang lebih umum (kota, provinsi).
+	const geocodeDeliveryAddress = async (candidates: string[]): Promise<{ latitude: number; longitude: number } | null> => {
+		const queries = candidates.filter((value, index, all) => value && all.indexOf(value) === index);
+		for (const candidate of queries) {
+			try {
 				const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q=${encodeURIComponent(candidate)}`, { headers: { Accept: "application/json" } });
 				const results = await response.json().catch(() => []);
-				if (Array.isArray(results) && results[0]) { result = results[0]; break; }
-			}
-			const latitude = Number(result?.lat); const longitude = Number(result?.lon);
-			if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error("Lokasi alamat belum ditemukan. Gunakan tombol lokasi realtime untuk memilih titik pengantaran.");
-			setDeliveryLocation({ latitude, longitude, postalCode: deliveryAddressFields.postalCode }); return true;
+				const result = Array.isArray(results) ? results[0] : null;
+				const latitude = Number(result?.lat); const longitude = Number(result?.lon);
+				if (Number.isFinite(latitude) && Number.isFinite(longitude)) return { latitude, longitude };
+			} catch { /* coba kandidat berikutnya */ }
+		}
+		return null;
+	};
+
+	const resolveManualDeliveryLocation = async () => {
+		setDeliveryLocationLoading(true); setDeliveryLocationError(null);
+		try {
+			const found = await geocodeDeliveryAddress([
+				[deliveryAddressFields.street, deliveryAddressFields.district, deliveryAddressFields.city, deliveryAddressFields.province, deliveryAddressFields.postalCode, "Indonesia"].filter(Boolean).join(", "),
+				[deliveryAddressFields.street, deliveryAddressFields.district, deliveryAddressFields.city, "Indonesia"].filter(Boolean).join(", "),
+				[deliveryAddressFields.district, deliveryAddressFields.city, "Indonesia"].filter(Boolean).join(", "),
+			]);
+			if (!found) throw new Error("Lokasi alamat belum ditemukan. Gunakan tombol lokasi realtime untuk memilih titik pengantaran.");
+			setDeliveryLocation({ ...found, postalCode: deliveryAddressFields.postalCode }); return true;
 		} catch (error) { setDeliveryLocation(null); setDeliveryLocationError(error instanceof Error ? error.message : "Lokasi alamat belum ditemukan."); return false; }
 		finally { setDeliveryLocationLoading(false); }
 	};
+
+	// Tarif kurir instan butuh titik koordinat, bukan hanya teks alamat. Kalau pelanggan memakai
+	// alamat tersimpan (tanpa lokasi realtime), cari titiknya sekali saat masuk langkah pengiriman.
+	const geocodeAttemptRef = useRef<string | null>(null);
+	useEffect(() => {
+		if (step !== "shipping" || orderMode !== "delivery" || !deliveryAddress || deliveryLocation) return;
+		const attemptKey = `${deliveryAddress}|${shippingQuoteRetry}`;
+		if (geocodeAttemptRef.current === attemptKey) return;
+		geocodeAttemptRef.current = attemptKey;
+		let cancelled = false;
+		setShippingQuoteLoading(true);
+		void (async () => {
+			const found = await geocodeDeliveryAddress([deliveryAddress, [deliveryAddress, customer?.city, "Indonesia"].filter(Boolean).join(", "), [customer?.city, customer?.province, "Indonesia"].filter(Boolean).join(", ")]);
+			if (cancelled) return;
+			if (found) { setDeliveryLocation({ ...found, postalCode: customer?.postalCode ?? undefined }); return; }
+			setShippingQuoteLoading(false);
+			setShippingQuoteError("Titik alamat pengantaran belum ditemukan. Ubah alamat atau pakai tombol lokasi realtime.");
+		})();
+		return () => { cancelled = true; };
+	}, [step, orderMode, deliveryAddress, deliveryLocation, shippingQuoteRetry, customer?.city, customer?.province, customer?.postalCode]);
 
 	const useCurrentDeliveryLocation = () => {
 		if (!navigator.geolocation) {
@@ -1605,7 +1637,7 @@ function OrderPage() {
 							canRetry={Boolean(deliveryAddress)}
 							blocked={shippingPaymentBlocked}
 							currency={currency}
-							onEditAddress={postalCode ? undefined : () => { setStep("address"); setDeliveryAddressEditorOpen(true); }}
+							onEditAddress={postalCode && deliveryLocation ? undefined : () => { setStep("address"); setDeliveryAddressEditorOpen(true); }}
 							onSelect={setDeliveryProvider}
 							onRetry={() => setShippingQuoteRetry((value) => value + 1)}
 							onBack={() => setStep("menu")}

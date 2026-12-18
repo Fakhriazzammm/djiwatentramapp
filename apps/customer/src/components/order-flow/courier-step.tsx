@@ -101,7 +101,7 @@ export function CourierStep({
 							: current ? (current.feeSource === "fallback" ? `Tarif pengantaran tetap ${currency(current.fee)} karena tarif kurir belum bisa dimuat. Berlaku 5 menit.` : `Biaya pengantaran ${currency(current.fee)}${formatDuration(current.duration) ? ` · estimasi ${formatDuration(current.duration)}` : ""}. Berlaku 5 menit.`)
 							: "Lengkapi lokasi dengan kode pos agar tarif pengantaran dapat dihitung."}
 						{!loading && canRetry && (error || !current || current.feeSource === "fallback") ? <button type="button" onClick={onRetry} className="ml-2 inline-flex min-h-8 items-center gap-1 font-bold text-primary underline underline-offset-2"><RefreshCw className="h-3.5 w-3.5" />Muat ulang tarif</button> : null}
-						{!loading && error && onEditAddress ? <button type="button" onClick={onEditAddress} className="ml-2 inline-flex min-h-8 items-center gap-1 font-bold text-primary underline underline-offset-2"><MapPin className="h-3.5 w-3.5" />Isi kode pos</button> : null}
+						{!loading && error && onEditAddress ? <button type="button" onClick={onEditAddress} className="ml-2 inline-flex min-h-8 items-center gap-1 font-bold text-primary underline underline-offset-2"><MapPin className="h-3.5 w-3.5" />Ubah alamat</button> : null}
 					</motion.p>
 				</AnimatePresence>
 			</Rise>
