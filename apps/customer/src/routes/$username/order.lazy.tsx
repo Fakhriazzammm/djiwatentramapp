@@ -50,6 +50,7 @@ import { FlowDock } from "@/components/order-flow/flow-dock";
 import { PrimaryButton } from "@/components/order-flow/step-parts";
 import { FlyToCartLayer, type CartFlight } from "@/components/order-flow/fly-to-cart";
 import { calculateEffectivePrice, isDjiwaPayCampaignActive, isFreeRefillActive } from "@/lib/utils/pricing";
+import { resolveDeliveryPostalCode } from "@/lib/delivery-postal-code";
 import type { Doc, Id } from "@/types/backend-compat";
 
 import { useOrderContext } from "@/hooks/use-order-context";
@@ -247,6 +248,7 @@ function OrderPage() {
 		fields.landmark && `Patokan: ${fields.landmark}`,
 	].filter(Boolean).join(", ");
 	const deliveryAddress = deliveryAddressOverride ?? (formatDeliveryAddress(deliveryAddressFields) || profileDeliveryAddress);
+	const postalCode = resolveDeliveryPostalCode([deliveryLocation?.postalCode, deliveryAddressFields.postalCode, customer?.postalCode, deliveryAddress?.match(/\b\d{5}\b/)?.[0]]);
 	useEffect(() => {
 		if (deliveryAddressEditorOpen && !formatDeliveryAddress(deliveryAddressFields) && profileDeliveryAddress) {
 			setDeliveryAddressFields((current) => ({
@@ -285,10 +287,9 @@ function OrderPage() {
 			setShippingQuoteLoading(false);
 			return;
 		}
-		const postalCode = (deliveryLocation?.postalCode ?? deliveryAddressFields.postalCode ?? customer?.postalCode ?? "").replace(/\D/g, "");
 		if (!/^\d{5}$/.test(postalCode)) {
 			setShippingQuote(null);
-			setShippingQuoteError("Lengkapi kode pos pengantaran yang valid.");
+			setShippingQuoteError("Kode pos pengantaran belum lengkap. Isi kode pos di alamat pengantaran, lalu coba lagi.");
 			setShippingQuoteLoading(false);
 			return;
 		}
@@ -1604,6 +1605,7 @@ function OrderPage() {
 							canRetry={Boolean(deliveryAddress)}
 							blocked={shippingPaymentBlocked}
 							currency={currency}
+							onEditAddress={postalCode ? undefined : () => { setStep("address"); setDeliveryAddressEditorOpen(true); }}
 							onSelect={setDeliveryProvider}
 							onRetry={() => setShippingQuoteRetry((value) => value + 1)}
 							onBack={() => setStep("menu")}
