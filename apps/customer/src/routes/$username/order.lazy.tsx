@@ -69,6 +69,7 @@ import { useCustomerOrders } from "@/hooks/use-customer-data";
 import { assignRecommendationExperiment, markRecommendationImpressions, recordRecommendationEvent } from "@/lib/recommendation-events";
 import { AuthModal } from "@/components/customer/auth-modal";
 import { CustomerPageSkeleton } from "@/components/customer/customer-states";
+import { getMissingDeliveryRequirements } from "@/lib/delivery-requirements";
 import { getCustomerContactMessage, getMissingCustomerFields, hasValidCustomerPhone } from "@/lib/customer-profile-completeness";
 import { reserveDjiwaRunCheckoutReward, releaseDjiwaRunCheckoutReward, finalizeDjiwaRunCheckoutReward } from "@/lib/djiwa-run-client";
 import { getCustomerHiddenCategoryIds } from "@/lib/customer-catalog-visibility";
@@ -249,6 +250,7 @@ function OrderPage() {
 	].filter(Boolean).join(", ");
 	const deliveryAddress = deliveryAddressOverride ?? (formatDeliveryAddress(deliveryAddressFields) || profileDeliveryAddress);
 	const postalCode = resolveDeliveryPostalCode([deliveryLocation?.postalCode, deliveryAddressFields.postalCode, customer?.postalCode, deliveryAddress?.match(/\b\d{5}\b/)?.[0]]);
+	const deliveryMissing = orderMode === "delivery" ? getMissingDeliveryRequirements({ address: deliveryAddress, hasLocation: Boolean(deliveryLocation), postalCode, recipientName: customerName, phone: isAuthenticated ? customer?.phone : guestPhone }) : [];
 	useEffect(() => {
 		if (deliveryAddressEditorOpen && !formatDeliveryAddress(deliveryAddressFields) && profileDeliveryAddress) {
 			setDeliveryAddressFields((current) => ({
@@ -1109,6 +1111,15 @@ function OrderPage() {
 				}
 			} catch { rejectCheckout("Konfigurasi delivery tidak dapat diverifikasi. Coba lagi."); return; }
 		}
+		if (orderMode === "delivery" && deliveryMissing.length > 0) {
+			const first = deliveryMissing[0];
+			const list = deliveryMissing.map((item) => item.message).join(", ");
+			if (first.key === "name") { rejectCheckout(`Lengkapi data pengantaran: ${list}.`, "Nama customer"); return; }
+			if (first.key === "phone" && !isAuthenticated) { rejectCheckout(`Lengkapi data pengantaran: ${list}.`, "Nomor WhatsApp penerima"); return; }
+			rejectCheckout(`Lengkapi data pengantaran: ${list}.`);
+			if (first.key === "phone") navigate({ to: "/$username/profile", params: { username } }); else setStep("address");
+			return;
+		}
 		if (shippingPaymentBlocked || (orderMode === "delivery" && (!shippingQuote || shippingQuote.expiresAt <= Date.now()))) {
 			rejectCheckout(shippingBlockerMessage);
 			return;
@@ -1635,7 +1646,9 @@ function OrderPage() {
 							loading={shippingQuoteLoading}
 							error={shippingQuoteError}
 							canRetry={Boolean(deliveryAddress)}
-							blocked={shippingPaymentBlocked}
+							blocked={shippingPaymentBlocked || (isAuthenticated && deliveryMissing.some((item) => item.key === "phone"))}
+							missing={deliveryMissing.map((item) => item.message)}
+							onCompleteProfile={isAuthenticated && deliveryMissing.some((item) => item.key === "phone") ? () => navigate({ to: "/$username/profile", params: { username } }) : undefined}
 							currency={currency}
 							onEditAddress={postalCode && deliveryLocation ? undefined : () => { setStep("address"); setDeliveryAddressEditorOpen(true); }}
 							onSelect={setDeliveryProvider}

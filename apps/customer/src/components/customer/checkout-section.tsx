@@ -215,6 +215,14 @@ function CheckoutView(props: CheckoutSectionProps) {
 				</Rise>
 			) : null}
 
+			{props.isDelivery && !props.isAuthenticated && !mayarGuest ? (
+				<div className="mb-3 space-y-2 rounded-[22px] bg-primary/5 p-4">
+					<p className="text-sm font-bold text-primary">Kontak penerima</p>
+					<p className="text-xs leading-relaxed text-muted-foreground">Nomor WhatsApp dipakai kurir untuk menghubungi penerima.</p>
+					<Field label="Nomor WhatsApp *"><input aria-label="Nomor WhatsApp penerima" autoComplete="tel" inputMode="tel" className={fieldClass} value={props.guestPhone} onChange={(event) => props.setGuestPhone(event.target.value)} placeholder="08xxxxxxxxxx" /></Field>
+				</div>
+			) : null}
+
 			{/* Tamu yang membayar QRIS tetap bisa melengkapi email/WhatsApp di langkah pembayaran.
 			    Pesan cepat (suara) langsung ke langkah ini, jadi blok ini tidak boleh ikut tersembunyi. */}
 			<AnimatePresence initial={false}>

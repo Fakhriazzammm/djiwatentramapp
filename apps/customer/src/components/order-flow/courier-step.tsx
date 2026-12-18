@@ -25,6 +25,8 @@ export function CourierStep({
 	error,
 	canRetry,
 	blocked,
+	missing = [],
+	onCompleteProfile,
 	currency,
 	onSelect,
 	onRetry,
@@ -39,6 +41,8 @@ export function CourierStep({
 	error: string | null;
 	canRetry: boolean;
 	blocked: boolean;
+	missing?: string[];
+	onCompleteProfile?: () => void;
 	currency: (value: number) => string;
 	onSelect: (key: CourierKey) => void;
 	onRetry: () => void;
@@ -105,6 +109,15 @@ export function CourierStep({
 					</motion.p>
 				</AnimatePresence>
 			</Rise>
+			{missing.length > 0 ? (
+				<Rise className="mt-3">
+					<div role="alert" className="rounded-2xl bg-amber-500/10 px-3.5 py-3 text-[13px] leading-relaxed text-amber-800">
+						<p className="font-bold">Lengkapi data ini agar pengantaran berjalan:</p>
+						<ul className="mt-1 list-disc pl-5">{missing.map((item) => <li key={item}>{item}</li>)}</ul>
+						{onCompleteProfile ? <button type="button" onClick={onCompleteProfile} className="mt-2 inline-flex min-h-8 items-center font-bold text-primary underline underline-offset-2">Lengkapi di profil</button> : null}
+					</div>
+				</Rise>
+			) : null}
 			<Rise className="mt-auto space-y-2 pt-4">
 				<PrimaryButton disabled={blocked} onClick={onNext}>Lanjut ke review</PrimaryButton>
 				<GhostButton onClick={onBack}>Kembali ke menu</GhostButton>
