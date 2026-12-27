@@ -17,6 +17,7 @@
     "@djiwaapps/djiwapay-core": "workspace:*",
     "@djiwaapps/djiwapay-ui": "workspace:*",
     "@djiwaapps/web-shared": "workspace:*",
+    "@fishaudio/agent-client": "^1.2.1",
     "@supabase/supabase-js": "^2.103.3",
     "@tailwindcss/vite": "^4.0.15",
     "better-auth": "^1.6.23",
