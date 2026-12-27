@@ -5,6 +5,7 @@ import { CourierStep, formatDuration } from "./courier-step";
 import { FlowDock } from "./flow-dock";
 import { DeliveryLiveTracker, resolveLiveState } from "./delivery-live-tracker";
 import { renderCheckoutSection } from "@/components/customer/checkout-section";
+import { renderReceiptSection } from "@/components/customer/receipt-section";
 import { CUSTOMER_ORDERING_DEFAULTS } from "@/components/customer/types";
 
 declare const describe: (name: string, fn: () => void) => void;
@@ -75,5 +76,23 @@ describe("checkout render smoke", () => {
 	});
 	test("empty cart state", () => {
 		expect(renderToString(renderCheckoutSection({ ...base, cart: [], mode: "review" }))).toContain("Keranjang masih kosong");
+	});
+});
+
+describe("receipt render smoke", () => {
+	const base: any = {
+		cartSnapshot: [{ productId: "p1", name: "Bubur Ayam", price: 25000, quantity: 2, image: null }],
+		dessertLater: false, logoUrl: "", onOrderAgain: noop, onRetryPayment: async () => undefined,
+		retryPaymentLabel: "Buat link pembayaran baru", retryingPayment: false, onHome: noop,
+		onCashierPaymentExpired: noop, actionsHidden: false, storeName: "Djiwa Tentram", total: 50000,
+	};
+	const paidWalletReceipt: any = { orderId: "ord_1", fallbackReference: "SELF-0001", mode: "paid", paymentChoice: "wallet", dessertLater: false, cartSnapshot: base.cartSnapshot };
+	test("paid Djiwa Pay receipt renders while the order read is still missing", () => {
+		const html = renderToString(renderReceiptSection({ ...base, currentOrder: undefined, receipt: paidWalletReceipt }));
+		expect(html).toContain("Struk lunas");
+	});
+	test("paid Djiwa Pay receipt renders with the loaded order", () => {
+		const html = renderToString(renderReceiptSection({ ...base, currentOrder: { _id: "ord_1", id: "ord_1", status: "paid", paymentMethod: "wallet", createdAt: Date.now(), totalAmount: 50000, items: [] } as any, receipt: paidWalletReceipt }));
+		expect(html).toContain("Struk lunas");
 	});
 });
