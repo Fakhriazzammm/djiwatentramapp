@@ -14,7 +14,6 @@ import { registerStockRoutes } from "./stocks/service.js";
 import { registerRateRoutes } from "./rates/service.js";
 import { weeklyAnalysisRoutes } from "./weekly-analysis.js";
 import { makeCategorizer, registerCategorizeRoutes } from "./categorize.js";
-import { registerMarkRoutes } from "./mark.js";
 import { registerNewsRoutes } from "./news.js";
 import { registerPushRoutes } from "./push.js";
 import { issuerOfWallet, registerDiscoveryRoutes } from "./discoveries.js";
@@ -78,7 +77,6 @@ export function createApp(d: Deps) {
   registerStockRoutes(app, { db: d.db }, uid, json, { driveConnected: (userId) => connected(userId, "drive") });
   registerRateRoutes(app, { db: d.db }, json);
   registerCategorizeRoutes(app, { db: d.db, key: process.env.HELIPOD_AI_KEY, limit: process.env.CATEGORIZE_DAILY_LIMIT ? Number(process.env.CATEGORIZE_DAILY_LIMIT) : undefined }, uid, json);
-  registerMarkRoutes(app, { db: d.db, key: process.env.FISH_API_KEY, agentId: process.env.FISH_AGENT_ID }, uid, json);
 
   app.get("/api/finance/state", async (c) => {
     // The app checks every minute; when nothing changed, answer from one tiny row instead of sending every record again.

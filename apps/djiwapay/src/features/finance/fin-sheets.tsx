@@ -14,8 +14,6 @@ import { accountScope, isCrossScope } from "../../lib/finance/scope";
 import { AI_TAG, refineEntries } from "../../lib/finance/ai-category";
 import { ScanCamera } from "../shell/scan-camera";
 import { VoiceSheet } from "./voice-sheet";
-import { useMarkTalk } from "./use-mark-talk";
-import { NewTag } from "../shell/new-badge";
 import { ReceiptAttachment, ReceiptFlow, ReceiptReview } from "./fin-receipt";
 import type { ScannedReceipt } from "../../lib/finance/receipt";
 import { Breakdown } from "./breakdown";
@@ -134,7 +132,7 @@ export const speechCtor = (): (new () => SpeechRecognitionLike) | null => { cons
 
 const atDaysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); if (n > 0) d.setHours(12, 0, 0, 0); return d.toISOString(); };
 
-export function CatatSheet({ fin, notify, onClose, onManual, onPay, onAsset, balances, userName = "" }: { userName?: string; fin: Finance; notify: Notify; onClose: () => void; onManual: (kind: "out" | "in") => void; onPay: () => void; onAsset: () => void; balances: Record<string, number> }) {
+export function CatatSheet({ fin, notify, onClose, onManual, onPay, onAsset, balances }: { fin: Finance; notify: Notify; onClose: () => void; onManual: (kind: "out" | "in") => void; onPay: () => void; onAsset: () => void; balances: Record<string, number> }) {
   const { state, dispatch } = fin;
   const [text, setText] = useState("");
   const [items, setItems] = useState<(ParsedItem & { key: string })[] | null>(null);
@@ -143,7 +141,6 @@ export function CatatSheet({ fin, notify, onClose, onManual, onPay, onAsset, bal
   const [accountId, setAccountId] = useState(() => state.accounts.find((a) => !a.archived)?.id ?? "tunai");
   const [scanFile, setScanFile] = useState<File | null>(null), [camOpen, setCamOpen] = useState(false);
   const noteInput = useRef<HTMLTextAreaElement>(null);
-  const mark = useMarkTalk(fin, userName);
   const gallery = useRef<HTMLInputElement>(null);
   const choose = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setScanFile(f); };
   const supported = typeof window !== "undefined" && speechCtor() !== null;
@@ -192,14 +189,13 @@ export function CatatSheet({ fin, notify, onClose, onManual, onPay, onAsset, bal
   }
   return <Sheet title="Catat" onClose={onClose}>
     <span className="dpx-bubble">Cukup tulis atau bilang: “kopi 25rb dan parkir 5rb”</span>
-    <button type="button" className="dpx-glow" aria-label={mark.state === "off" ? "Ngobrol dengan Mark" : "Akhiri obrolan dengan Mark"} onClick={() => (mark.state === "off" ? void mark.start() : mark.stop())}
-      style={{ width: 88, height: 88, border: 0, margin: "14px auto 6px", boxShadow: `0 0 0 ${10 + Math.round(mark.level * 14)}px rgba(209,75,26,.10)`, transition: "box-shadow .08s linear" }}>
+    <button type="button" className="dpx-glow" aria-label="Tulis catatan" onClick={() => noteInput.current?.focus()}
+      style={{ width: 88, height: 88, border: 0, margin: "14px auto 6px", boxShadow: "0 0 0 10px rgba(209,75,26,.10)" }}>
       <picture>
-        <source media="(prefers-reduced-motion: no-preference)" srcSet={mark.state !== "off" || text.trim() ? "/assets/djiwapay-studio/catat-writing.gif" : "/assets/djiwapay-studio/catat.gif"} />
+        <source media="(prefers-reduced-motion: no-preference)" srcSet={text.trim() ? "/assets/djiwapay-studio/catat-writing.gif" : "/assets/djiwapay-studio/catat.gif"} />
         <img src="/assets/djiwapay-studio/catat-rest.webp" width={58} height={58} alt="" />
       </picture>
     </button>
-    <p className="dpx-hint dpx-center" role="status" aria-live="polite" style={{ margin: "0 0 8px" }}>{mark.error ?? (mark.state === "connecting" ? "Menyambung ke Mark…" : mark.state === "listening" ? "Mark mendengarkan. Ketuk untuk selesai." : mark.state === "speaking" ? mark.text || "Mark bicara…" : <>Ketuk Mark untuk ngobrol<NewTag id="mark-ngobrol" /></>)}</p>
     <textarea ref={noteInput} className="dpx-textarea" aria-label="Catatan dalam satu kalimat" placeholder="Atau ketik di sini" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }} />
     <div className="dpx-flex dpx-mt">
       <Btn type="button" className="dpx-btn dpx-soft" style={{ margin: 0, flex: 1 }} onClick={() => setVoiceOpen(true)}><Ic n="mic" size="sm" /> Bicara</Btn>
