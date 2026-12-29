@@ -21,6 +21,7 @@ import { buildCoffeePassportStickerPrompt, generateCoffeePassportPng, stickerMod
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHmac } from "node:crypto";
+import { createTravelDomainPaymentEndpoint } from "./travel-domain-payment.js";
 import { createTravelWalletPaymentEndpoint } from "./travel-wallet-payment.js";
 import { checkPin, pinResponse, registerPayAccount } from "./pay-account.js";
 
@@ -1504,6 +1505,35 @@ const travelWalletPaymentEndpoint = createTravelWalletPaymentEndpoint({
 });
 
 app.post("/api/customer/travel-wallet-payment", (c) => travelWalletPaymentEndpoint(c.req.raw));
+
+const travelDomainPaymentEndpoint = createTravelDomainPaymentEndpoint({
+  secret: () => process.env.DJIWA_TRAVEL_WALLET_PAYMENT_SECRET || "",
+  resolveCustomerId: async (headers) => {
+    const session = await requireCustomerSession(headers);
+    return session?.user?.id ?? null;
+  },
+  isActiveCustomer: async (customerId) => {
+    const result = await pool.query(
+      "SELECT 1 FROM pos.customers WHERE source_id = $1 AND is_active = true LIMIT 1",
+      [customerId],
+    );
+    return result.rowCount === 1;
+  },
+  charge: async ({ customerId, domainOrderId, amount }) => {
+    const result = await pool.query("SELECT pos.wallet_charge_travel_domain($1, $2, $3) AS result", [
+      customerId,
+      domainOrderId,
+      amount,
+    ]);
+    return result.rows[0]?.result ?? null;
+  },
+  refund: async ({ domainOrderId }) => {
+    const result = await pool.query("SELECT pos.wallet_refund_travel_domain($1) AS result", [domainOrderId]);
+    return result.rows[0]?.result ?? null;
+  },
+});
+
+app.post("/api/customer/travel-domain-payment", (c) => travelDomainPaymentEndpoint(c.req.raw));
 
 app.get("/api/customer/profile", async (c) => {
   const session = await requireCustomerSession(c.req.raw.headers);

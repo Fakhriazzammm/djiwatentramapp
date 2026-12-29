@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
-const MAX_BODY_BYTES = 4096;
-const MIN_SECRET_BYTES = 32;
+export const MAX_BODY_BYTES = 4096;
+export const MIN_SECRET_BYTES = 32;
 
 type ChargeInput = { customerId: string; orderId: string; amount: number };
 type ChargeResult = {
@@ -20,7 +20,7 @@ type EndpointDependencies = {
   charge: (input: ChargeInput) => Promise<ChargeResult>;
 };
 
-async function readBoundedBody(request: Request): Promise<
+export async function readBoundedBody(request: Request): Promise<
   { kind: "ok"; text: string } | { kind: "too_large" } | { kind: "read_error" }
 > {
   const reader = request.body?.getReader();
@@ -49,7 +49,7 @@ async function readBoundedBody(request: Request): Promise<
   };
 }
 
-function jsonResponse(body: Record<string, unknown>, status: number) {
+export function jsonResponse(body: Record<string, unknown>, status: number) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -76,7 +76,7 @@ function parseChargeInput(rawBody: string): Omit<ChargeInput, "customerId"> | nu
   return { orderId: value.orderId, amount: value.amount };
 }
 
-function hasValidSignature(rawBody: string, timestamp: string | null, signature: string | null, secret: string, now: number) {
+export function hasValidSignature(rawBody: string, timestamp: string | null, signature: string | null, secret: string, now: number) {
   if (!timestamp || !/^\d{13}$/.test(timestamp) || !signature || !/^[a-f\d]{64}$/i.test(signature)) return false;
   const timestampMs = Number(timestamp);
   if (!Number.isSafeInteger(timestampMs) || Math.abs(now - timestampMs) > MAX_CLOCK_SKEW_MS) return false;
