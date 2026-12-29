@@ -22,6 +22,7 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHmac } from "node:crypto";
 import { createTravelDomainPaymentEndpoint } from "./travel-domain-payment.js";
+import { createTravelResellerPaymentEndpoint } from "./travel-reseller-payment.js";
 import { createTravelWalletPaymentEndpoint } from "./travel-wallet-payment.js";
 import { checkPin, pinResponse, registerPayAccount } from "./pay-account.js";
 
@@ -1534,6 +1535,24 @@ const travelDomainPaymentEndpoint = createTravelDomainPaymentEndpoint({
 });
 
 app.post("/api/customer/travel-domain-payment", (c) => travelDomainPaymentEndpoint(c.req.raw));
+
+const travelResellerPaymentEndpoint = createTravelResellerPaymentEndpoint({
+  secret: () => process.env.DJIWA_TRAVEL_WALLET_PAYMENT_SECRET || "",
+  isActiveCustomer: async (customerId) => {
+    const result = await pool.query("SELECT 1 FROM pos.customers WHERE source_id = $1 AND is_active = true LIMIT 1", [customerId]);
+    return result.rowCount === 1;
+  },
+  charge: async ({ customerId, orderId, amount }) => {
+    const result = await pool.query("SELECT pos.wallet_charge_travel_reseller_order($1, $2, $3) AS result", [customerId, orderId, amount]);
+    return result.rows[0]?.result ?? null;
+  },
+  refund: async ({ orderId }) => {
+    const result = await pool.query("SELECT pos.wallet_refund_travel_reseller_order($1) AS result", [orderId]);
+    return result.rows[0]?.result ?? null;
+  },
+});
+
+app.post("/api/customer/travel-reseller-payment", (c) => travelResellerPaymentEndpoint(c.req.raw));
 
 app.get("/api/customer/profile", async (c) => {
   const session = await requireCustomerSession(c.req.raw.headers);
